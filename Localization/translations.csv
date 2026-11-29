@@ -903,6 +903,13 @@ COMIC_5_4_EDMUND_1,May I ask your name?,Szabad megkérdeznem az ön nevét?
 COMIC_5_5_ANNA_1,I'm Anna. The previous owner's granddaughter.,Anna vagyok. A korábbi tulajdonos unokája.
 COMIC_5_6_EDMUND_1,"Ah, his granddaughter! And now you are reopening the shop?","Á, az unokája! És most újranyitja a boltot?"
 COMIC_5_7_ANNA_1,No. I'm selling it. A buyer is coming this afternoon.,Nem. Eladom. Ma délután jön egy vevő.
+JAKUB,Jakub,Jakub
+COMIC_5_9_EDMUND_1,"Jakub, won't you play a game? Since we are here anyway.","Jakub, nem játszanál egy partit? Ha már itt vagyunk."
+COMIC_5_9_JAKUB_1,I would rather not.,Inkább nem.
+COMIC_5_9_EDMUND_2,Just one. Please.,Csak egyet. Kérlek.
+COMIC_5_10_EDMUND_1,"Very well. Then I shall play the young lady myself. If you agree, of course.","No jó. Akkor majd én játszom a kisasszonnyal. Persze csak ha beleegyezik."
+COMIC_5_10_EDMUND_2,"I have my own codex. I always keep it on me, for occasions like this. Oh, come now, please. I saw how well you were playing just now.","Saját kódexem van. Mindig magamnál tartom, ilyen esetekre. Nah... kérem, láttam, milyen ügyesen játszott az előbb is."
+COMIC_5_11_EDMUND_1,"You know, this place meant a great deal to me. Allow me one farewell match, and to make it like the old days, I suggest we play on the clock.","Tudja, sokat jelentett nekem ez a hely. Engedjen meg nekem egy búcsúmeccset, s hogy olyan legyen, mint régen, azt javaslom, mérjük az időt."
 Ok,Ok,Ok
 DONT_SHOW_AGAIN,Don't show again,Ne mutasd többet
 MOVE_ENDS_TURN_TITLE,A stamp is still waiting,Még van felragasztható bélyeged

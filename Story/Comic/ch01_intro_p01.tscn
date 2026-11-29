@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPage.tscn" id="1_comic_page"]
 [ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPanel.tscn" id="2_comic_panel"]
@@ -19,6 +19,14 @@
 [ext_resource type="Texture2D" uid="uid://38wftufqlkdf" path="res://Assets/Comic/5_7_color.png" id="17_color"]
 [ext_resource type="Texture2D" uid="uid://dtq1rno2kvdlp" path="res://Assets/Comic/5_8_line_reveal_mask.png" id="18_mask"]
 [ext_resource type="Texture2D" uid="uid://blcengb7s4db5" path="res://Assets/Comic/5_8_color.png" id="18_color"]
+[ext_resource type="Texture2D" uid="uid://bn1lvcr03tgl2" path="res://Assets/Comic/5_9_line_reveal_mask.png" id="19_mask"]
+[ext_resource type="Texture2D" uid="uid://yfecs2yd5lhg" path="res://Assets/Comic/5_9_color.png" id="19_color"]
+[ext_resource type="Texture2D" uid="uid://syc21yudwln7" path="res://Assets/Comic/5_10_line_reveal_mask.png" id="20_mask"]
+[ext_resource type="Texture2D" uid="uid://drvjkn7egf802" path="res://Assets/Comic/5_10_color.png" id="20_color"]
+[ext_resource type="Texture2D" uid="uid://bj07dfyyfo3vo" path="res://Assets/Comic/5_11_line_reveal_mask.png" id="21_mask"]
+[ext_resource type="Texture2D" uid="uid://cmupijmbymdgy" path="res://Assets/Comic/5_11_color.png" id="21_color"]
+[ext_resource type="Texture2D" uid="uid://bjp2gpqvtnasv" path="res://Assets/Comic/5_12_line_reveal_mask.png" id="22_mask"]
+[ext_resource type="Texture2D" uid="uid://d0lynv7cggaf2" path="res://Assets/Comic/5_12_color.png" id="22_color"]
 
 [sub_resource type="Resource" id="Resource_line_1_1"]
 script = ExtResource("3_dialogue_line")
@@ -54,6 +62,36 @@ text = "COMIC_5_6_EDMUND_1"
 script = ExtResource("3_dialogue_line")
 speaker = "ANNA"
 text = "COMIC_5_7_ANNA_1"
+
+[sub_resource type="Resource" id="Resource_line_9_1"]
+script = ExtResource("3_dialogue_line")
+speaker = "EDMUND"
+text = "COMIC_5_9_EDMUND_1"
+
+[sub_resource type="Resource" id="Resource_line_9_2"]
+script = ExtResource("3_dialogue_line")
+speaker = "JAKUB"
+text = "COMIC_5_9_JAKUB_1"
+
+[sub_resource type="Resource" id="Resource_line_9_3"]
+script = ExtResource("3_dialogue_line")
+speaker = "EDMUND"
+text = "COMIC_5_9_EDMUND_2"
+
+[sub_resource type="Resource" id="Resource_line_10_1"]
+script = ExtResource("3_dialogue_line")
+speaker = "EDMUND"
+text = "COMIC_5_10_EDMUND_1"
+
+[sub_resource type="Resource" id="Resource_line_10_2"]
+script = ExtResource("3_dialogue_line")
+speaker = "EDMUND"
+text = "COMIC_5_10_EDMUND_2"
+
+[sub_resource type="Resource" id="Resource_line_11_1"]
+script = ExtResource("3_dialogue_line")
+speaker = "EDMUND"
+text = "COMIC_5_11_EDMUND_1"
 
 [node name="ComicPage" instance=ExtResource("1_comic_page")]
 
@@ -132,6 +170,8 @@ grow_horizontal = 2
 grow_vertical = 2
 reveal_mask = ExtResource("15_mask")
 fill_texture = ExtResource("15_color")
+hide_when_revealed = NodePath("../Panel9")
+fade_out_seconds = 2.0
 dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_5_1")])
 dialogue_rect = Rect2(636, 60, 440, 180)
 
@@ -146,6 +186,8 @@ grow_horizontal = 2
 grow_vertical = 2
 reveal_mask = ExtResource("16_mask")
 fill_texture = ExtResource("16_color")
+hide_when_revealed = NodePath("../Panel9")
+fade_out_seconds = 2.0
 dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_6_1")])
 dialogue_rect = Rect2(636, 241, 440, 180)
 
@@ -160,6 +202,8 @@ grow_horizontal = 2
 grow_vertical = 2
 reveal_mask = ExtResource("17_mask")
 fill_texture = ExtResource("17_color")
+hide_when_revealed = NodePath("../Panel9")
+fade_out_seconds = 2.0
 dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_7_1")])
 dialogue_rect = Rect2(636, 392, 440, 180)
 
@@ -174,5 +218,61 @@ grow_horizontal = 2
 grow_vertical = 2
 reveal_mask = ExtResource("18_mask")
 fill_texture = ExtResource("18_color")
+hide_when_revealed = NodePath("../Panel10")
+fade_out_seconds = 2.0
+
+[node name="Panel9" parent="Panels" index="8" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("19_mask")
+fill_texture = ExtResource("19_color")
+dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_9_1"), SubResource("Resource_line_9_2"), SubResource("Resource_line_9_3")])
+dialogue_rect = Rect2(188, 366, 440, 200)
+
+[node name="Panel10" parent="Panels" index="9" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("20_mask")
+fill_texture = ExtResource("20_color")
+dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_10_1"), SubResource("Resource_line_10_2")])
+dialogue_rect = Rect2(188, 450, 440, 200)
+
+[node name="Panel11" parent="Panels" index="10" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("21_mask")
+fill_texture = ExtResource("21_color")
+dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_11_1")])
+dialogue_rect = Rect2(636, 496, 440, 190)
+
+[node name="Panel12" parent="Panels" index="11" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("22_mask")
+fill_texture = ExtResource("22_color")
 
 [editable path="Panels"]
