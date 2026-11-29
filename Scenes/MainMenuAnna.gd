@@ -17,6 +17,9 @@ extends Control
 ## Distances are in the art's pixels, which are about screen pixels at 1080p;
 ## angles in degrees.
 
+## Her colour's watercolour, without the ink blot that would make her lines
+## swim (see _paint_as_watercolour).
+const WATERCOLOUR: Material = preload("res://Shaders/watercolour_canvas_art.tres")
 ## The breath's shape, as shares of one breath: in until this point...
 const BREATH_INHALE_END: float = 0.38
 ## ...out until this one, then a still pause until the next breath.
@@ -161,8 +164,18 @@ func _ready() -> void:
 	head_wait = rng.randf_range(0.3, head_hold_seconds.y)
 	arm_wait = rng.randf_range(2.0, arm_hold_seconds.y)
 	blink_wait = rng.randf_range(0.5, blink_interval_seconds.y)
+	_paint_as_watercolour()
 	resized.connect(_lay_over_art)
 	_lay_over_art()
+
+## Her colour painted as watercolour, like the comic pages' (Docs/Style/
+## INK_BLOT.md, "Watercolour"). Set here rather than in the rig, which
+## tools/build_anna_rig.py writes anew whenever she is redrawn.
+func _paint_as_watercolour() -> void:
+	for part in rig.get_children():
+		var polygon := part as Polygon2D
+		if polygon != null and polygon.material == null:
+			polygon.material = WATERCOLOUR
 
 ## Scaled to cover the screen and centred, like the menu's artwork, so she
 ## stands where she was drawn on the background.

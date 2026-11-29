@@ -30,6 +30,15 @@ uniform float effect_opacity : hint_range(0.0, 1.0) = 0.5;
 // opaque white rather than drawn over the cream paper ColorRect the other
 // scenes use. White (the default) leaves the screen as it is.
 uniform vec4 paper_color : source_color = vec4(1.0);
+// A lamp over the screen (the story comic's, Scripts/Story/ComicLamp.gd): the
+// paper's folds and creases are lit from lamp_uv, a point lamp_height above the
+// paper (in screen heights), instead of from light_dir. Only the relief follows
+// the lamp - flat paper keeps the shade light_dir gives it - so the lamp's own
+// overlay alone decides how bright its pool is. 0 (the default) leaves the
+// paper as every other scene has it.
+uniform float lamp_relief : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 lamp_uv = vec2(0.5, 0.5);
+uniform float lamp_height : hint_range(0.05, 2.0) = 0.4;
 
 float pixel_hash(vec2 point) {
 	point = fract(point * vec2(123.34, 456.21));
@@ -66,7 +75,14 @@ void fragment() {
 	float h_dx = height_at(UV + vec2(texel.x, 0.0)) - h;
 	float h_dy = height_at(UV + vec2(0.0, texel.y)) - h;
 	vec3 normal = normalize(vec3(-h_dx * bump_strength, -h_dy * bump_strength, 1.0));
-	float diffuse = dot(normal, normalize(light_dir));
+	vec3 base_light = normalize(light_dir);
+	float diffuse = dot(normal, base_light);
+	if (lamp_relief > 0.0) {
+		float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+		vec3 to_lamp = normalize(vec3((lamp_uv - UV) * vec2(aspect, 1.0), lamp_height));
+		float lamp_diffuse = dot(normal, to_lamp) - to_lamp.z + base_light.z;
+		diffuse = mix(diffuse, lamp_diffuse, lamp_relief);
+	}
 
 	float shade = clamp((diffuse - 0.5) * light_strength + 0.5, 0.0, 1.0);
 	shade = clamp((shade - 0.5) * contrast + 0.5, 0.0, 1.0);

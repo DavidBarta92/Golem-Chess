@@ -63,6 +63,9 @@ lies: a pack shows it only when something of that rarity is inside.
   (the stamps on the table: dealing, turning, captions, leaving), the constants
   of `PackTearInteraction` and `PackFullArtStage`.
 - Colours: `FOIL_LIGHT`, `FULL_ART_LIGHT` in `Scripts/PackOpening/PackRevealFx.gd`.
+- The pack's face is painted as watercolour like the rest of the art: the
+  `watercolour_` uniforms in `Shaders/pack_front_surface.gdshaderinc`, see
+  [INK_BLOT.md](../Style/INK_BLOT.md) (*Watercolour*).
 - Effects stay added light or plain flecks, in the stamp's own nodes: reading the
   screen back on a stamp gives stale pixels under the Compatibility renderer.
 - Trembling follows the Screen Shake setting.

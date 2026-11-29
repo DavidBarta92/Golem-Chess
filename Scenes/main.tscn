@@ -1,16 +1,17 @@
 [gd_scene format=3 uid="uid://cwftxr73pdl8"]
 
-[ext_resource type="Script" path="res://Scripts/MatchView/MatchIntroController.gd" id="1_match_intro"]
+[ext_resource type="Script" uid="uid://d0xqwv3nlwpp2" path="res://Scripts/Story/BossDialogueDirector.gd" id="1_boss_dialogue"]
 [ext_resource type="Script" uid="uid://bmwxm03yki7x2" path="res://Scenes/Multiplayer.gd" id="1_hptm8"]
 [ext_resource type="PackedScene" uid="uid://cc03qg5anporg" path="res://Scenes/MatchBoard.tscn" id="1_jjgbg"]
-[ext_resource type="Script" path="res://Scripts/Story/BossDialogueDirector.gd" id="1_boss_dialogue"]
-[ext_resource type="Script" path="res://Scripts/MatchView/OpponentThinkingChatter.gd" id="1_thinking_chatter"]
+[ext_resource type="Script" uid="uid://b8v6u3pxngl1i" path="res://Scripts/MatchView/MatchIntroController.gd" id="1_match_intro"]
+[ext_resource type="Script" uid="uid://d1unjblyfdj0j" path="res://Scripts/MatchView/OpponentThinkingChatter.gd" id="1_thinking_chatter"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="1_ynf5e"]
 [ext_resource type="Texture2D" uid="uid://b5pm38hexu7g0" path="res://Assets/white_bishop.png" id="2_hptm8"]
 [ext_resource type="PackedScene" uid="uid://bd4avsx325i0l" path="res://Scenes/MatchBackground.tscn" id="2_r3s2l"]
 [ext_resource type="Texture2D" uid="uid://cci8as7fs46ah" path="res://Assets/white_rook.png" id="3_d1ilt"]
 [ext_resource type="Texture2D" uid="uid://dtqaapxigua1r" path="res://Assets/white_queen.png" id="4_6iyac"]
 [ext_resource type="Texture2D" uid="uid://bgvpj6vuqpe0i" path="res://Assets/black_knight.png" id="5_fdnlq"]
+[ext_resource type="Shader" uid="uid://dl2w4peyk1os1" path="res://Shaders/mainmenu_line_reveal.gdshader" id="6_gt3je"]
 [ext_resource type="Texture2D" uid="uid://2afksp26bsr7" path="res://Assets/black_bishop.png" id="6_jkdf5"]
 [ext_resource type="Texture2D" uid="uid://c7arify7j2wfn" path="res://Assets/black_rook.png" id="7_wsu2k"]
 [ext_resource type="Texture2D" uid="uid://c56dxei2cm0ig" path="res://Assets/black_queen.png" id="8_k12tt"]
@@ -19,9 +20,19 @@
 [ext_resource type="Script" uid="uid://ddoy1bnauv504" path="res://Scenes/codex_visual.gd" id="14_codex"]
 [ext_resource type="Shader" uid="uid://cq2wpk53gbihw" path="res://Shaders/paper_texture.gdshader" id="15_paper_texture_shader"]
 [ext_resource type="Script" uid="uid://bk8rxwxvuix45" path="res://Scenes/opponent_codex_visual.gd" id="16_opponent_codex"]
-[ext_resource type="Script" path="res://Scripts/MatchView/MatchCamera.gd" id="20_match_camera"]
-[ext_resource type="Script" path="res://Scripts/MatchView/MatchTabButton.gd" id="21_match_tab"]
-[ext_resource type="ShaderMaterial" path="res://Shaders/vignette_material.tres" id="90_vignette_material"]
+[ext_resource type="Script" uid="uid://b05nuqk54hgag" path="res://Scripts/MatchView/MatchCamera.gd" id="20_match_camera"]
+[ext_resource type="Script" uid="uid://bmwoxrmx4nv7f" path="res://Scripts/MatchView/MatchTabButton.gd" id="21_match_tab"]
+[ext_resource type="Material" path="res://Shaders/vignette_material.tres" id="90_vignette_material"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3pmx8"]
+shader = ExtResource("6_gt3je")
+shader_parameter/time = 1000.0
+shader_parameter/base_duration = 1.6
+shader_parameter/min_duration_frac = 0.45
+shader_parameter/max_delay = 1.4
+shader_parameter/feather = 0.03
+shader_parameter/line_color = Color(0.06, 0.06, 0.08, 1)
+shader_parameter/ink_alpha_scale = 1.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_h1bgf"]
 texture = ExtResource("1_ynf5e")
@@ -91,6 +102,10 @@ shader_parameter/bump_strength = 2.5
 shader_parameter/light_strength = 0.55
 shader_parameter/contrast = 1.25
 shader_parameter/effect_opacity = 0.5
+shader_parameter/paper_color = Color(1, 1, 1, 1)
+shader_parameter/lamp_relief = 0.0
+shader_parameter/lamp_uv = Vector2(0.5, 0.5)
+shader_parameter/lamp_height = 0.4
 
 [node name="Main" type="Node2D" unique_id=806867114]
 script = ExtResource("1_hptm8")
@@ -105,12 +120,22 @@ script = ExtResource("20_match_camera")
 layer = -100
 
 [node name="MatchBackground" parent="BackgroundLayer" unique_id=562392244 instance=ExtResource("2_r3s2l")]
+modulate = Color(0.956863, 0.941176, 0.901961, 1)
 
-[node name="Codex" type="Sprite2D" parent="BackgroundLayer/MatchBackground/OpponentCodexSlot" unique_id=1342260843]
+[node name="Codex" type="Sprite2D" parent="BackgroundLayer/MatchBackground/OpponentCodexSlot" index="0" unique_id=1342260843]
 position = Vector2(778.75, 175.29688)
 scale = Vector2(0.2866927, 0.28669274)
 texture = ExtResource("13_fdnlq")
 script = ExtResource("16_opponent_codex")
+
+[node name="BgTableLine" parent="BackgroundLayer/MatchBackground" index="6"]
+material = SubResource("ShaderMaterial_3pmx8")
+
+[node name="Bg4Color" parent="BackgroundLayer/MatchBackground" index="9"]
+visible = false
+
+[node name="Bg4Line" parent="BackgroundLayer/MatchBackground" index="10"]
+visible = false
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=348762509]
 
@@ -258,71 +283,74 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="CountsRow" type="HBoxContainer" parent="CanvasLayer/CodexPanel"]
+[node name="CountsRow" type="HBoxContainer" parent="CanvasLayer/CodexPanel" unique_id=63504286]
 layout_mode = 0
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="CountSlot0" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
+[node name="CountSlot0" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=1112896626]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot0"]
+[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot0" unique_id=1126766815]
 layout_mode = 2
 theme_type_variation = &"CodexCountLabel"
 text = "1:0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CountSlot1" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
+[node name="CountSlot1" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=334416352]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot1"]
+[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot1" unique_id=1527386123]
 layout_mode = 2
 theme_type_variation = &"CodexCountLabel"
 text = "2:0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CountSlot2" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
+[node name="CountSlot2" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=158477855]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot2"]
+[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot2" unique_id=240676958]
 layout_mode = 2
 theme_type_variation = &"CodexCountLabel"
 text = "3:0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CountSlot3" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
+[node name="CountSlot3" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=1454495654]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot3"]
+[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot3" unique_id=911410250]
 layout_mode = 2
 theme_type_variation = &"CodexCountLabel"
 text = "4:0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CountSlot4" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
+[node name="CountSlot4" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=528629669]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot4"]
+[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot4" unique_id=967232181]
 layout_mode = 2
 theme_type_variation = &"CodexCountLabel"
 text = "5:0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TurnPageButton" type="Button" parent="CanvasLayer/CodexPanel"]
+[node name="TurnPageButton" type="Button" parent="CanvasLayer/CodexPanel" unique_id=1381480053]
 layout_mode = 1
 anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 0
 grow_vertical = 0
 text = "Turn Page"
 script = ExtResource("21_match_tab")
@@ -369,13 +397,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="BossDialogueDirector" type="Node" parent="."]
+[node name="BossDialogueDirector" type="Node" parent="." unique_id=543856316]
 script = ExtResource("1_boss_dialogue")
 
-[node name="OpponentThinkingChatter" type="Node" parent="."]
+[node name="OpponentThinkingChatter" type="Node" parent="." unique_id=345643502]
 script = ExtResource("1_thinking_chatter")
 
-[node name="MatchIntroController" type="Node" parent="."]
+[node name="MatchIntroController" type="Node" parent="." unique_id=958540802]
 script = ExtResource("1_match_intro")
 
 [editable path="BackgroundLayer/MatchBackground"]

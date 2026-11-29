@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/ink_blot_art.gdshader" id="1_art"]
+
+; The watercolour alone, without the ink blot, for art whose lines are in the
+; same texture as its colour: Anna on the main menu (MainMenuAnna.gd puts it on
+; her rig's parts). Her parts are drawn in the menu art's own canvas pixels
+; (1919 wide), not in page units (1280), so every size is set half as large
+; again to look the same as on the comic pages.
+
+[resource]
+shader = ExtResource("1_art")
+shader_parameter/ink_blot = 0.0
+shader_parameter/edge_width = 3.0
+shader_parameter/grain_size = 1.8
+shader_parameter/flow_size = 39.0
+shader_parameter/interior_width = 21.0

@@ -63,7 +63,8 @@ Left out on purpose:
 - The stamp pattern's markers. They show what the stamp does, so they must be
   easy to read.
 - In the match's room, the opponent's body and the two window frames, line
-  and wash alike.
+  and wash alike. Their colour still gets the watercolour (*Watercolour*,
+  below), without the blot.
 - In the tutorial's intro, the figure's colour and the hand's fill: pictures
   of things, which the blot thinned out and bent at the edge
   (`ComicPanelView.plain_fill` turns it off for a panel's fill).
@@ -122,3 +123,92 @@ materials. A shader of its own includes `ink_blot.gdshaderinc`, passes
 **Cost:** two noise samples per pixel, and the shifted sample replaces the
 texture's own. The match's room has several full-screen layers; the noise is
 small and cached, so the fill rate is what counts.
+
+## Watercolour
+
+The game's colour is painted as watercolour on top of the blot. Watercolour
+rather than oil: the art is ink line and wash on paper, and an oil's brush
+relief and sheen would fight both the line and the paper finish. The rules
+are in `Shaders/watercolour.gdshaderinc`, shared by every shader that paints,
+so one rule paints the whole game:
+
+- **The rim.** Pigment pools along a wash's edge and dries darker. The
+  pigment around a point is sampled on two rings (`edge_width` and half of
+  it). Where there is less around than at the point, the point is near the
+  edge of its wash. Only the side with more pigment gets a rim, so a blue
+  stripe against a pale wash has one and the wash does not.
+- **The flow.** A wash is never even: in places the pigment gathered and in
+  others it thinned out. The patches are fairly even inside, with soft edges,
+  like a puddle that dried. Their outlines are bent a little; bent much more,
+  they turn into veins of marble. Dark colours take only a quarter of the
+  flow: on a large dark patch (the opponent in the match room) the full amount
+  reads as tie-dye. Where one flat colour covers a large surface - the board,
+  a portrait's background, a pack's face - the patches are larger, rounder and
+  softer-edged (`flow_detail` low, `flow_softness` high); the pictures' finer
+  patches read as noise there, and on a pack as camouflage.
+- **The grains.** Some pigments settle into the paper in fine grains. Blues
+  and earth browns granulate and yellows hardly do, as with real paint: a
+  grainy yellow reads as dirt. A large patch of one colour (wider than
+  `interior_width`) keeps only a quarter of its grains, because a broad wash
+  speckled all over looks like sandpaper. Large patches show the flow instead.
+
+How much a point changes follows how much pigment it carries (its opacity
+times its darkness). A pale grey wash barely changes, while the stripes and
+the board gain the most. Black ink and near-white are left alone, so line
+work drawn into a colour picture keeps its look. Deepening raises the colour
+to a power, so it grows richer rather than greyer; thinning (negative flow)
+lightens it towards the paper.
+
+### Where it is
+
+| | material or shader | units |
+| --- | --- | --- |
+| the comic and tutorial panels' fills, the main menu's room, the match room's table and memory room, the collection's background | `ink_blot_washes.tres` (with the blot) | page units |
+| the collection's book and magnifier case | `ink_blot_pictures.tres` (with the blot) | page units |
+| the main menu's buttons, covers and extras, the match room's opponent and window frames, the collection's packs | `watercolour_only.tres` (`ink_blot` 0: their lines are in the same pictures, and the blot would make them swim) | page units |
+| Anna on the main menu | `watercolour_canvas_art.tres` (no blot; `MainMenuAnna.gd` puts it on her parts, since `tools/build_anna_rig.py` writes the rig anew) | the menu art's canvas pixels: every size half as large again |
+| the board: tiles, frame, pieces, their shadows, the board's shadow on the table, the crown squares | `board_kuwahara.gdshader`, the board's paint pass, after its Kuwahara filter | board units: a page's sizes divided by 3.2 |
+| every portrait (match, dialogue, Bourse, settings) | `portrait_watercolour.tres` on the portrait's CanvasGroup (`PortraitView.update_picture_group`): the finished picture, so the rims fall where hair meets skin | the portrait's own units (449 x 178 picture) |
+| the pack opening: the pack's printed face and the torn strip | `pack_front_surface.gdshaderinc`, on the albedo before the foil | the pack art's texels (1062 wide) |
+| the main menu's opponent walking up to the window | `mainmenu_opponent_arrival.gdshader`, after its arrival blur and paint | page units |
+| the large piece beside the board when a piece or stamp is hovered | `watercolour_piece.tres` (no blot, the board's calm patches, so it matches the pieces on the board), set in `StampHoverPreviewController.create_piece_preview` | page units |
+
+The board is painted on the screen, in one pass over the board and a margin
+around it, rather than piece by piece. So its flow and grains are fixed to
+the board, the way paper texture is fixed to the paper, and a moving piece
+crosses them. Its rim is worked out from the picture, so the rim moves with
+the piece. The pass fades in from its rect's sides (`edge_fade`), because the
+rect reaches onto the room, whose washes are painted already.
+
+The pack and the portraits are drawn small as well as large, so their grains
+fade out where a grain would be smaller than about a pixel and a half
+(`wc_grain_visible`): finer grains shimmer as the picture moves.
+
+The pack is a 3D picture, and under the Compatibility renderer its albedo
+reaches the shader as the picture's own colours, so it is painted like every
+other picture. Converting it to linear and back first made the pigment read
+too light, and the patches came out twice as strong.
+
+Not painted: the interface (clock, counters, the codex, icons) and the stamps
+(they are printed, not painted). The main menu's street is bare paper.
+
+### Tuning
+
+On each material (the watercolour group, `flow_detail` and `flow_softness`
+included); for the board, the pack and the menu's opponent, at the top of
+their shaders (the pack's are prefixed
+`watercolour_`). 0 in `watercolour` draws the colour flat, as before. The
+table gives the pictures' values, and the board's in brackets.
+
+| | page units (board units) | |
+| --- | --- | --- |
+| `edge_darkening` | 0.5 (0.45) | how much darker the rim dries |
+| `edge_width` | 2 (0.7) | how far in the rim reaches. Keep it under half a stripe's width: a thin stroke that is all rim darkens as a whole, and the stripes turn navy |
+| `flow`, `flow_size` | 0.25, 26 (0.24, 30) | how much the pigment gathers and thins, and how large its patches are |
+| `flow_detail`, `flow_softness` | 0.3, 0.2 (0.08, 0.34) | how much finer noise is in the patches, and how soft their edges are. The board, the portraits and the pack use the calm values |
+| `granulation`, `grain_size` | 0.35, 1.2 (0.15, 0.38) | how strongly the pigment gathers into grains, and their size |
+| `interior_width` | 14 (4.5) | how wide a patch has to be to count as large |
+
+**Cost:** twelve more texture samples per pixel, only where there is colour
+to paint; transparent pixels and black ink skip them. The board's pass runs
+over its rect every frame, as its Kuwahara filter already did.

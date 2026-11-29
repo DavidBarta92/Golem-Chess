@@ -631,6 +631,37 @@ func get_art_rect() -> Rect2:
 	var fitted: Vector2 = art_size * fit
 	return Rect2((size - fitted) * 0.5, fitted)
 
+## Where the drawing itself is inside this panel - its ink and its colour, not
+## the transparent canvas around them - in the panel's own units. What the
+## story comic's lamp shines on. Empty for a panel with nothing drawn.
+func get_light_rect() -> Rect2:
+	if dialogue_only:
+		return Rect2()
+	var light := Rect2()
+	for texture in [_reveal_mask, _fill_texture]:
+		var drawn: Rect2 = _texture_rect_in_panel(texture, ComicArtRects.get_used_rect(texture))
+		if !drawn.has_area():
+			continue
+		light = drawn if !light.has_area() else light.merge(drawn)
+	return light
+
+## A rect in a texture's pixels, placed where that texture is drawn in the
+## panel. Each layer is fitted on its own, so each is mapped with its own size.
+func _texture_rect_in_panel(texture: Texture2D, texture_rect: Rect2) -> Rect2:
+	if texture == null or !texture_rect.has_area():
+		return Rect2()
+	var texture_size: Vector2 = texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return Rect2()
+	var fitted: Rect2
+	if _stretch_to_fit:
+		fitted = Rect2(Vector2.ZERO, size)
+	else:
+		var fit: float = minf(size.x / texture_size.x, size.y / texture_size.y)
+		fitted = Rect2((size - texture_size * fit) * 0.5, texture_size * fit)
+	var scale_to_panel: Vector2 = fitted.size / texture_size
+	return Rect2(fitted.position + texture_rect.position * scale_to_panel, texture_rect.size * scale_to_panel)
+
 func _apply_fill_color() -> void:
 	if _fill_rect == null or !is_instance_valid(_fill_rect):
 		return

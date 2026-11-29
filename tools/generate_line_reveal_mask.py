@@ -324,6 +324,12 @@ def main() -> int:
         print(f"wrote {debug_path}")
 
     print(f"done in {time.time() - t0:.2f}s")
+
+    # A comic panel's lamp needs to know where the new drawing sits.
+    if out_path.resolve().parent.name == "Comic":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import build_comic_art_rects
+        build_comic_art_rects.build()
     return 0
 
 

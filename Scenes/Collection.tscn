@@ -24,6 +24,7 @@
 [ext_resource type="Script" uid="uid://grtkbcln0pvh" path="res://Scripts/Audio/SceneMusicCue.gd" id="93_scene_music_cue"]
 [ext_resource type="Material" path="res://Shaders/ink_blot_washes.tres" id="94_blot_washes"]
 [ext_resource type="Material" path="res://Shaders/ink_blot_pictures.tres" id="95_blot_pictures"]
+[ext_resource type="Material" path="res://Shaders/watercolour_only.tres" id="96_watercolour_only"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_book_shadow"]
 shader = ExtResource("21_flat_shadow")
@@ -248,6 +249,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="PackPreview1" type="TextureRect" parent="PackNoticePanel/PackNoticeRoot/PackInventory" unique_id=265380200]
+material = ExtResource("96_watercolour_only")
 layout_mode = 0
 offset_left = 112.76302
 offset_top = -4.35896
@@ -259,6 +261,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PackPreview2" type="TextureRect" parent="PackNoticePanel/PackNoticeRoot/PackInventory" unique_id=859556305]
+material = ExtResource("96_watercolour_only")
 layout_mode = 0
 offset_left = 122.87712
 offset_top = 58.0843
@@ -270,6 +273,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PackPreview3" type="TextureRect" parent="PackNoticePanel/PackNoticeRoot/PackInventory" unique_id=1412845816]
+material = ExtResource("96_watercolour_only")
 layout_mode = 0
 offset_left = 62.10166
 offset_top = 150.39772
@@ -281,6 +285,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="PackPreview4" type="TextureRect" parent="PackNoticePanel/PackNoticeRoot/PackInventory" unique_id=977433472]
+material = ExtResource("96_watercolour_only")
 layout_mode = 0
 offset_left = 65.55542
 offset_top = 175.03082

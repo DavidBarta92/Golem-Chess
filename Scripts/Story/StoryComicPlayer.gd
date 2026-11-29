@@ -13,6 +13,9 @@ const INPUT_LOCKOUT_SECONDS: float = 0.25
 
 @onready var page_host: Control = $PageHost
 @onready var fade_overlay: ColorRect = $FadeLayer/FadeOverlay
+## The lamp over the page (ComicLamp). This player only tells it where the
+## panels are; how it looks is tuned on the node.
+@onready var lamp: ComicLamp = get_node_or_null("LampLayer/ComicLamp") as ComicLamp
 
 ## Page scene paths. Each page is loaded only when it comes up, behind the
 ## black fade, so a run of pages never holds more than one page's art.
@@ -30,6 +33,9 @@ func _ready() -> void:
 
 	fade_overlay.color.a = 1.0
 	fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if lamp != null:
+		lamp.paper_overlay = get_node_or_null("PaperTextureLayer/PaperTextureOverlay") as CanvasItem
+		lamp.fade_overlay = fade_overlay
 
 	if _page_paths.is_empty():
 		push_warning("StoryComicPlayer opened with no pages; returning to the story flow.")
@@ -82,12 +88,41 @@ func _show_next_page() -> void:
 	_current_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page_host.add_child(_current_page)
 	_current_page.page_finished.connect(_on_page_finished, CONNECT_ONE_SHOT)
+	_current_page.panel_group_started.connect(_on_panel_group_started.bind(_current_page))
+	_current_page.panel_group_revealed.connect(_on_panel_group_revealed.bind(_current_page))
+	# The page comes up out of the fade with the light already where its first
+	# drawing will be.
+	if lamp != null:
+		lamp.snap_to(_current_page.get_first_light_rect())
 
 	await _fade(0.0, PAGE_FADE_IN_SECONDS)
 	if !is_instance_valid(_current_page):
 		return
 	_lock_input_briefly()
 	_current_page.begin()
+
+## The light goes to each group as it starts drawing; a beat with nothing
+## drawn leaves it where it is.
+func _on_panel_group_started(group_index: int, page: ComicPageView) -> void:
+	if lamp == null or page != _current_page:
+		return
+	var rect: Rect2 = page.get_group_light_rect(group_index)
+	if group_index == 0:
+		lamp.snap_to(rect)
+	else:
+		lamp.move_to(rect)
+
+## Once the last group has drawn and the page is left alone for a moment, the
+## light opens up over everything still on it.
+func _on_panel_group_revealed(group_index: int, page: ComicPageView) -> void:
+	if lamp == null or page != _current_page or lamp.overview_delay_seconds < 0.0:
+		return
+	if group_index != page.get_group_count() - 1:
+		return
+	await get_tree().create_timer(lamp.overview_delay_seconds).timeout
+	if !is_instance_valid(page) or page != _current_page or _is_leaving:
+		return
+	lamp.open_over(page.get_shown_light_rect())
 
 func _on_page_finished() -> void:
 	if _is_leaving:

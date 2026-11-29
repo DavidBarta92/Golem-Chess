@@ -162,6 +162,19 @@ is on its way out.
 3. Portrait: tick **Fill portrait from generator** to get a real
    `PortraitConfig` in the slot, then edit its parts and colours like any other
    portrait. Leave the slot empty and the boss uses a generated face.
+
+   A drawn face of its own is a letter set: `Assets/Portraits/<category>/C1.png`
+   for Grandpa, `D1` for Gabi, `E1` for Edmund, pointed at by a
+   `Portraits/<name>.tres` with `portrait_set_id` and `png_part_ids` set (copy
+   `gabi.tres`). Three things it needs, or the face silently falls back to the
+   generator's set A:
+   - a file in **every one** of the ten categories. A layer the face does not
+     have is an empty, transparent 249x316 png - Edmund's `facial_hair/E1.png`
+     is one.
+   - a line per file in `Scripts/PortraitAssetManifest.gd`. Exported builds
+     find the parts only through it.
+   - nothing in `Assets/Portraits/portrait_generation.json`. That file lists the
+     sets random opponents are drawn from, and a boss's face stays its own.
 4. Deck: drag `Stamp` resources from `Stamps/` into `deck_stamps`, in draw
    order. Leave it empty and the boss plays `DeckManager.STARTING_DECK`.
    Either way a boss **never** touches the player's saved decks or collection.
@@ -261,6 +274,17 @@ That writes `1_1_line_reveal_mask.png` next to it. Assign the **mask** to the
 panel's `reveal_mask` (not the raw line art) and the colour png to
 `fill_texture`. Re-run it whenever a drawing changes.
 
+It also rewrites `Assets/Comic/comic_art_rects.json`, where each layer's
+drawing sits on its canvas, which the lamp needs (*The lamp*, below). After
+changing only a colour layer, refresh that by hand:
+
+```
+python tools/build_comic_art_rects.py
+```
+
+A layer missing from the file still works: the game measures it from the
+texture (about 55 ms a layer) and prints a warning naming the script.
+
 **A drawing that fades out needs `--threshold`.** The script only skeletonizes
 ink above the threshold (0.4 by default); everything fainter still *renders*,
 but it borrows its timing from whichever stroke happens to be nearest, so pale
@@ -291,6 +315,50 @@ background does, and once the ink has landed the colour fades in *under* it over
 `fill_fade_duration` (1.5s), so the line art always stays on top. The panel only
 counts as revealed when the colour has arrived too - clicking during either
 stage snaps straight to the finished state.
+
+### The lamp
+
+A lamp hangs over the page (`Scripts/Story/ComicLamp.gd`, the `ComicLamp`
+node under `LampLayer` in `Scenes/Comic/StoryComicScene.tscn`). It lights a
+soft pool around the panel that is drawing; the rest of the page goes a little
+darker and cooler, and dust floats in the light.
+
+- A page comes up out of the fade with the light already on its first drawing,
+  so a page that opens on a line over the empty paper is lit where the
+  drawing will appear.
+- When a group starts drawing, the light glides to it over `move_seconds`
+  (1.1 s). A beat with nothing drawn (`dialogue_only`) leaves it where it is.
+- `overview_delay_seconds` (2.5 s) after the last group has drawn, the light
+  opens over everything still on the page, so the page can be read as a whole
+  before it is turned. Negative keeps it on the last panel.
+- The paper finish's folds are lit from the lamp's side (`lamp_relief` on
+  `paper_texture.gdshader`, 0 everywhere else).
+
+Nothing has to be set up per page: the pool is the drawing's own rectangle
+(`ComicPanelView.get_light_rect()`, from `comic_art_rects.json`) plus `margin`,
+never smaller than `min_half_size`. For a group, it covers all the group's
+panels.
+
+How it looks is tuned on the `ComicLamp` node. Every value is read each frame,
+so the running game's remote inspector shows a change at once:
+
+| | |
+| --- | --- |
+| `lit_tint` / `shade_tint` | what the page is multiplied by inside and outside the pool. Nothing is brightened; the light is the contrast between the two |
+| `margin`, `min_half_size`, `corner_radius`, `feather` | the pool's shape, in page units (1280x720 at the base window) |
+| `dust_amount`, `dust_density`, `dust_size`, `dust_speed`, `dust_color` | the dust. `dust_amount` 0 turns it off |
+| `paper_relief`, `lamp_height` | the paper's folds. Below a height of about 0.5 the paper away from the lamp looks rough |
+| `strength` | 0 turns the lamp, its dust and its light on the paper off |
+
+The light (`Shaders/comic_lamp.gdshader`, a multiply) is under the page fade
+and the paper finish, so every fade covers it. The dust
+(`Shaders/comic_lamp_dust.gdshader`) is drawn **above** the paper finish, on
+its own CanvasLayer (`dust_canvas_layer`, 1211): the motes hang in the air
+rather than being printed on the page, and under the paper's grain, specks
+this small disappear. Because it is above the page fade, the lamp fades the
+dust out with the page fade itself, and lets it drift back in over
+`dust_fade_in_seconds` as the next page arrives. The motes are warm, a little
+golden: white ones vanish on the cream paper.
 
 ### Building the page
 

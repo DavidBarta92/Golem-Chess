@@ -35,6 +35,8 @@ const PNG_EYELASH_OCCLUSION_BASE_Y: float = 125.0
 ## wide, cut at the chest. A plain rectangle.
 const PICTURE_SIZE: Vector2 = Vector2(449, 178)
 const EYE_OCCLUSION_SHADER = preload("res://Shaders/portrait_eye_occlusion.gdshader")
+## The group's shader: the finished picture painted as watercolour.
+const PICTURE_WATERCOLOUR: Material = preload("res://Shaders/portrait_watercolour.tres")
 
 @export var portrait_config: PortraitConfig:
 	set(value):
@@ -187,11 +189,12 @@ func build_node_tree() -> void:
 
 ## The layers are drawn as one picture by their CanvasGroup's own shader, and
 ## faded through its self_modulate - so the picture fades as a whole, and no
-## layer shows through the one above it on the way in or out.
+## layer shows through the one above it on the way in or out. The shader also
+## paints that picture as watercolour (portrait_watercolour.gdshader).
 func update_picture_group() -> void:
 	if picture_group == null:
 		return
-	picture_group.material = null
+	picture_group.material = PICTURE_WATERCOLOUR
 	picture_group.self_modulate.a = _picture_alpha
 
 func update_background_style() -> void:
@@ -403,12 +406,8 @@ func add_layer(parent: Node2D, category: String, part_id: String, tint: Color, l
 		return null
 
 	var sprite := get_or_create_layer(parent, category, resolved_id)
-	var created_by_code: bool = bool(sprite.get_meta("_created_by_code", false))
-	var base_position: Vector2 = sprite.position
-	if created_by_code:
-		base_position = layer_offset
-		sprite.position = layer_offset
-		sprite.remove_meta("_created_by_code")
+	var base_position: Vector2 = get_layer_rest_for_build(sprite, layer_offset)
+	sprite.position = base_position
 	sprite.name = get_layer_node_name(category, resolved_id)
 	sprite.texture = texture
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -424,6 +423,23 @@ func add_layer(parent: Node2D, category: String, part_id: String, tint: Color, l
 	sprite.set_meta("base_modulate", sprite.modulate)
 	layer_base_positions[sprite] = base_position
 	return sprite
+
+## Where a layer rests in the face being built. A layer placed by hand in the
+## scene rests where it was put - read once, the first time it is built, and
+## kept. Any other layer rests at the offset the face asks for. Never the
+## layer's position at the time: the layers are reused from face to face, and
+## by then a blink, the look down in the owner's turn or the eyes wandering
+## have moved it, so every new face (each speaker's line) would take that pose
+## as its rest and the eyelids and eyes would creep down the face.
+func get_layer_rest_for_build(sprite: Sprite2D, layer_offset: Vector2) -> Vector2:
+	if sprite.has_meta("_created_by_code"):
+		sprite.remove_meta("_created_by_code")
+		sprite.set_meta("_rest_from_offset", true)
+	if bool(sprite.get_meta("_rest_from_offset", false)):
+		return layer_offset
+	if !sprite.has_meta("scene_rest_position"):
+		sprite.set_meta("scene_rest_position", sprite.position)
+	return PortraitConfig.value_to_vector2(sprite.get_meta("scene_rest_position"), layer_offset)
 
 ## A CanvasGroup only gathers the children drawn at its own depth: a layer
 ## with a z_index of its own is drawn outside it, past the picture's alpha and

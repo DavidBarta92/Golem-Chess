@@ -11,6 +11,28 @@ uniform float blur_radius_px : hint_range(0.0, 64.0) = 24.0;
 uniform float paint_amount : hint_range(0.0, 1.0) = 0.0;
 uniform int paint_radius = 2;
 
+// Once the arrival look is applied, the colour is painted as watercolour like
+// every other drawing (watercolour.gdshaderinc, Docs/Style/INK_BLOT.md,
+// "Watercolour"). Sizes in page units, as on the rest of the menu.
+group_uniforms watercolour;
+uniform float watercolour : hint_range(0.0, 1.0) = 1.0;
+uniform float edge_darkening : hint_range(0.0, 1.5) = 0.5;
+uniform float edge_width : hint_range(0.5, 20.0) = 2.0;
+uniform float flow : hint_range(0.0, 1.5) = 0.25;
+uniform float flow_size : hint_range(2.0, 200.0) = 26.0;
+uniform float granulation : hint_range(0.0, 1.5) = 0.35;
+uniform float grain_size : hint_range(0.3, 8.0) = 1.2;
+uniform float interior_width : hint_range(2.0, 80.0) = 14.0;
+group_uniforms;
+
+varying vec2 local_position;
+
+void vertex() {
+	local_position = VERTEX;
+}
+
+#include "res://Shaders/watercolour.gdshaderinc"
+
 const float TAU_CONST = 6.28318530718;
 const int BLUR_RING_TAPS = 8;
 const int BLUR_RINGS = 4;
@@ -152,6 +174,10 @@ void fragment() {
 	// meant it got partially overridden by the blur pass's own raw alpha
 	// whenever blur_amount was high, which is what caused the sprite to
 	// flash visible at the start regardless of how transparent it was set.
+	// One page unit as a step in UV, taken before the discard, outside any
+	// branch.
+	vec2 unit_x = wc_units_to_uv(vec2(1.0, 0.0), UV, local_position);
+	vec2 unit_y = wc_units_to_uv(vec2(0.0, 1.0), UV, local_position);
 	vec4 tex_color = texture(TEXTURE, UV);
 	if (tex_color.a * COLOR.a <= 0.01) {
 		discard;
@@ -169,6 +195,29 @@ void fragment() {
 	if (paint_amount > 0.001) {
 		vec3 painted = sample_oil_paint(TEXTURE, UV, TEXTURE_PIXEL_SIZE, paint_radius);
 		base_rgb = mix(base_rgb, painted, paint_amount);
+	}
+
+	float pigment = wc_pigment(vec4(base_rgb, base_a));
+	float paintable = wc_paintable(pigment) * watercolour;
+	if (paintable > 0.0) {
+		float turn = wc_hash(floor(local_position)) * 0.785;
+		float around = 0.0;
+		float wide_around = 0.0;
+		for (int i = 0; i < 8; i++) {
+			vec2 offset = wc_ring_offset(i, turn, edge_width);
+			around += wc_pigment(texture(TEXTURE, UV + unit_x * offset.x + unit_y * offset.y));
+		}
+		for (int i = 0; i < 4; i++) {
+			vec2 offset = wc_ring_offset(i * 2, turn, interior_width);
+			wide_around += wc_pigment(texture(TEXTURE, UV + unit_x * offset.x + unit_y * offset.y));
+		}
+		float rim = wc_rim(pigment, around / 8.0);
+		float interior = wc_interior(pigment, wide_around / 4.0);
+		float grains = wc_grains(local_position, grain_size, base_rgb) * mix(1.0, 0.25, interior);
+		float deepen = edge_darkening * rim
+			+ flow * wc_flow_weight(pigment) * wc_flow(local_position, flow_size, 0.3, 0.2)
+			+ granulation * grains;
+		base_rgb = wc_deepen(base_rgb, deepen * paintable);
 	}
 
 	COLOR = vec4(base_rgb * COLOR.rgb, base_a * COLOR.a);

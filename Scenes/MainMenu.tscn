@@ -31,6 +31,7 @@
 [ext_resource type="Script" uid="uid://grtkbcln0pvh" path="res://Scripts/Audio/SceneMusicCue.gd" id="93_scene_music_cue"]
 [ext_resource type="Script" uid="uid://blivqay078t0e" path="res://Scripts/Audio/MusicStemCycle.gd" id="94_music_stem_cycle"]
 [ext_resource type="PackedScene" uid="uid://bannamenu1scn" path="res://Scenes/MainMenuAnna.tscn" id="95_anna"]
+[ext_resource type="Material" path="res://Shaders/watercolour_only.tres" id="96_watercolour_only"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_bg_lines"]
 shader = ExtResource("4_bg_line_shader")
@@ -123,6 +124,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="CollectionButton" type="TextureButton" parent="." unique_id=1578044637]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 texture_normal = ExtResource("11_if7li")
 script = ExtResource("2_feature_btn_script")
@@ -131,6 +133,7 @@ target_scene_path = "res://Scenes/Collection.tscn"
 metadata/sfx_click = "collection_button_click"
 
 [node name="PuzzlesButton" type="TextureButton" parent="."]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 texture_normal = ExtResource("20_puzzles_tex")
 script = ExtResource("2_feature_btn_script")
@@ -139,6 +142,7 @@ locked_look = 1
 target_scene_path = "res://Scenes/Puzzles.tscn"
 
 [node name="BourseExtra" type="TextureRect" parent="."]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -151,6 +155,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="BourseButton" type="TextureButton" parent="."]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 texture_normal = ExtResource("21_bourse_tex")
 script = ExtResource("2_feature_btn_script")
@@ -160,6 +165,7 @@ extra_paths = Array[NodePath]([NodePath("../BourseExtra")])
 target_scene_path = "res://Scenes/Bourse.tscn"
 
 [node name="PlayButton" type="TextureButton" parent="." unique_id=1578044638]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 disabled = true
 texture_normal = ExtResource("7_play_btn_tex")
@@ -167,6 +173,7 @@ script = ExtResource("6_play_btn_script")
 slide_end_offset = Vector2(-20, -60)
 
 [node name="MultiplayerButton" type="TextureButton" parent="."]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 texture_normal = ExtResource("23_multiplayer_tex")
 script = ExtResource("2_feature_btn_script")
@@ -176,6 +183,7 @@ cover_path = NodePath("../MultiplayerCover")
 available = false
 
 [node name="MultiplayerCover" type="TextureRect" parent="."]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -188,6 +196,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="DrawButton" type="TextureButton" parent="."]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 texture_normal = ExtResource("25_draw_tex")
 script = ExtResource("2_feature_btn_script")
@@ -197,6 +206,7 @@ cover_path = NodePath("../DrawCover")
 target_scene_path = "res://Scenes/StampPainter/StampPainter.tscn"
 
 [node name="DrawCover" type="TextureRect" parent="."]
+material = ExtResource("96_watercolour_only")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

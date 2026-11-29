@@ -7,6 +7,7 @@ const TEXTURES: Dictionary = {
 		"B1": preload("res://Assets/Portraits/body/B1.png"),
 		"C1": preload("res://Assets/Portraits/body/C1.png"),
 		"D1": preload("res://Assets/Portraits/body/D1.png"),
+		"E1": preload("res://Assets/Portraits/body/E1.png"),
 	},
 	"eyebrows": {
 		"A1": preload("res://Assets/Portraits/eyebrows/A1.png"),
@@ -15,6 +16,7 @@ const TEXTURES: Dictionary = {
 		"B3": preload("res://Assets/Portraits/eyebrows/B3.png"),
 		"C1": preload("res://Assets/Portraits/eyebrows/C1.png"),
 		"D1": preload("res://Assets/Portraits/eyebrows/D1.png"),
+		"E1": preload("res://Assets/Portraits/eyebrows/E1.png"),
 	},
 	"eyelash": {
 		"A1": preload("res://Assets/Portraits/eyelash/A1.png"),
@@ -25,6 +27,7 @@ const TEXTURES: Dictionary = {
 		"B1": preload("res://Assets/Portraits/eyelash/B1.png"),
 		"C1": preload("res://Assets/Portraits/eyelash/C1.png"),
 		"D1": preload("res://Assets/Portraits/eyelash/D1.png"),
+		"E1": preload("res://Assets/Portraits/eyelash/E1.png"),
 	},
 	"facial_hair": {
 		"A1": preload("res://Assets/Portraits/facial_hair/A1.png"),
@@ -41,6 +44,7 @@ const TEXTURES: Dictionary = {
 		"B2": preload("res://Assets/Portraits/facial_hair/B2.png"),
 		"C1": preload("res://Assets/Portraits/facial_hair/C1.png"),
 		"D1": preload("res://Assets/Portraits/facial_hair/D1.png"),
+		"E1": preload("res://Assets/Portraits/facial_hair/E1.png"),
 	},
 	"hair": {
 		"A1": preload("res://Assets/Portraits/hair/A1.png"),
@@ -49,6 +53,7 @@ const TEXTURES: Dictionary = {
 		"B1": preload("res://Assets/Portraits/hair/B1.png"),
 		"C1": preload("res://Assets/Portraits/hair/C1.png"),
 		"D1": preload("res://Assets/Portraits/hair/D1.png"),
+		"E1": preload("res://Assets/Portraits/hair/E1.png"),
 	},
 	"head": {
 		"A1": preload("res://Assets/Portraits/head/A1.png"),
@@ -60,6 +65,7 @@ const TEXTURES: Dictionary = {
 		"B1": preload("res://Assets/Portraits/head/B1.png"),
 		"C1": preload("res://Assets/Portraits/head/C1.png"),
 		"D1": preload("res://Assets/Portraits/head/D1.png"),
+		"E1": preload("res://Assets/Portraits/head/E1.png"),
 	},
 	"mouth": {
 		"A1": preload("res://Assets/Portraits/mouth/A1.png"),
@@ -67,12 +73,14 @@ const TEXTURES: Dictionary = {
 		"B1": preload("res://Assets/Portraits/mouth/B1.png"),
 		"C1": preload("res://Assets/Portraits/mouth/C1.png"),
 		"D1": preload("res://Assets/Portraits/mouth/D1.png"),
+		"E1": preload("res://Assets/Portraits/mouth/E1.png"),
 	},
 	"neck": {
 		"A1": preload("res://Assets/Portraits/neck/A1.png"),
 		"B1": preload("res://Assets/Portraits/neck/B1.png"),
 		"C1": preload("res://Assets/Portraits/neck/C1.png"),
 		"D1": preload("res://Assets/Portraits/neck/D1.png"),
+		"E1": preload("res://Assets/Portraits/neck/E1.png"),
 	},
 	"nose": {
 		"A1": preload("res://Assets/Portraits/nose/A1.png"),
@@ -83,12 +91,14 @@ const TEXTURES: Dictionary = {
 		"B2": preload("res://Assets/Portraits/nose/B2.png"),
 		"C1": preload("res://Assets/Portraits/nose/C1.png"),
 		"D1": preload("res://Assets/Portraits/nose/D1.png"),
+		"E1": preload("res://Assets/Portraits/nose/E1.png"),
 	},
 	"pupils": {
 		"A1": preload("res://Assets/Portraits/pupils/A1.png"),
 		"B1": preload("res://Assets/Portraits/pupils/B1.png"),
 		"C1": preload("res://Assets/Portraits/pupils/C1.png"),
 		"D1": preload("res://Assets/Portraits/pupils/D1.png"),
+		"E1": preload("res://Assets/Portraits/pupils/E1.png"),
 	},
 }
 

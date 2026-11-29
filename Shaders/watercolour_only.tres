@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/ink_blot_art.gdshader" id="1_art"]
+
+; The watercolour alone, without the ink blot, in page units: for the drawn,
+; coloured things that stay out of the blot - the main menu's buttons, covers
+; and extras, the match room's opponent and window frames, the collection's
+; packs. Their lines are drawn into the same pictures as their colour, and the
+; blot's wandering edge would make those lines swim. The watercolour leaves
+; black ink alone, so the lines keep their look.
+
+[resource]
+shader = ExtResource("1_art")
+shader_parameter/ink_blot = 0.0

@@ -30,6 +30,8 @@ class_name ComicPageView
 ## the portrait - and then waits for the page's own Continue button rather than
 ## a click anywhere, so the player cannot skip past unread text.
 
+## A group starts drawing (or speaking, for a dialogue-only beat).
+signal panel_group_started(group_index: int)
 signal panel_group_revealed(group_index: int)
 signal page_finished
 
@@ -264,6 +266,42 @@ func get_panels() -> Array[ComicPanelView]:
 func get_group_count() -> int:
 	return _panel_groups.size()
 
+## Where a group's drawings are on screen, in canvas units: what the lamp
+## lights while that group draws. Empty for a beat with nothing drawn.
+func get_group_light_rect(group_index: int) -> Rect2:
+	if group_index < 0 or group_index >= _panel_groups.size():
+		_collect_panel_groups()
+	return _union_light_rect(_get_group_panels(group_index))
+
+## Where the page's first drawing will be: the first group that draws
+## anything, for a page that opens on a line spoken over the empty paper.
+func get_first_light_rect() -> Rect2:
+	_collect_panel_groups()
+	for group_index in range(_panel_groups.size()):
+		var rect: Rect2 = _union_light_rect(_get_group_panels(group_index))
+		if rect.has_area():
+			return rect
+	return Rect2()
+
+## Where everything still on the page is - drawn or drawing, and not sent away
+## by a later panel - in canvas units.
+func get_shown_light_rect() -> Rect2:
+	var shown: Array = []
+	for panel in get_panels():
+		if (panel.is_revealed() or panel.is_revealing()) and !panel.is_hidden_by_other() and !panel.is_fading_out():
+			shown.append(panel)
+	return _union_light_rect(shown)
+
+func _union_light_rect(panels: Array) -> Rect2:
+	var union := Rect2()
+	for panel in panels:
+		var local: Rect2 = (panel as ComicPanelView).get_light_rect()
+		if !local.has_area():
+			continue
+		var on_screen: Rect2 = (panel as ComicPanelView).get_global_transform_with_canvas() * local
+		union = on_screen if !union.has_area() else union.merge(on_screen)
+	return union
+
 func is_finished() -> bool:
 	return _is_finished
 
@@ -362,6 +400,7 @@ func _reveal_next_group() -> bool:
 
 	_is_group_revealing = true
 	_pending_group_panels = group_panels.size()
+	panel_group_started.emit(_current_group_index)
 	for panel in group_panels:
 		if !panel.reveal_finished.is_connected(_on_panel_reveal_finished):
 			panel.reveal_finished.connect(_on_panel_reveal_finished, CONNECT_ONE_SHOT)

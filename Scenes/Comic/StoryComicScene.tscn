@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Story/StoryComicPlayer.gd" id="1_comic_player"]
 [ext_resource type="Shader" uid="uid://cq2wpk53gbihw" path="res://Shaders/paper_texture.gdshader" id="2_paper_texture_shader"]
 [ext_resource type="ShaderMaterial" path="res://Shaders/vignette_material.tres" id="90_vignette_material"]
+[ext_resource type="Script" path="res://Scripts/Story/ComicLamp.gd" id="3_comic_lamp"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_comic_paper"]
 
@@ -55,6 +56,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="LampLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="ComicLamp" type="Control" parent="LampLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_comic_lamp")
 
 [node name="PaperTextureLayer" type="CanvasLayer" parent="."]
 layer = 1210

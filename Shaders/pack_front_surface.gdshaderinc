@@ -4,6 +4,7 @@
 // paper in the same light, so the strip is never a different colour from the pack.
 
 #include "res://Shaders/pack_tear.gdshaderinc"
+#include "res://Shaders/watercolour.gdshaderinc"
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D height_texture : filter_linear_mipmap, repeat_disable;
@@ -31,6 +32,26 @@ uniform float foil_color_mix = 0.58;
 uniform float foil_emission_scale = 0.20;
 uniform float foil_layer_opacity = 0.0;
 uniform vec2 foil_tilt_offset = vec2(0.0, 0.0);
+
+// The printed face's colour painted as watercolour, like every other drawing
+// (Docs/Style/INK_BLOT.md, "Watercolour"). Sizes are in the pack art's own
+// texels (booster.png is 1062 wide; framed on the whole screen, a texel is
+// about two thirds of a pixel at 1080p).
+group_uniforms watercolour;
+uniform float watercolour : hint_range(0.0, 1.0) = 1.0;
+uniform float watercolour_edge_darkening : hint_range(0.0, 1.5) = 0.5;
+uniform float watercolour_edge_width : hint_range(0.5, 30.0) = 4.5;
+// The pack's face is one large flat colour, like the board: it gets the
+// board's calmer patches (large, round, soft-edged). The pictures' finer ones
+// came out as camouflage here.
+uniform float watercolour_flow : hint_range(0.0, 1.5) = 0.2;
+uniform float watercolour_flow_size : hint_range(4.0, 400.0) = 140.0;
+uniform float watercolour_flow_detail : hint_range(0.0, 1.0) = 0.08;
+uniform float watercolour_flow_softness : hint_range(0.05, 0.5) = 0.34;
+uniform float watercolour_granulation : hint_range(0.0, 1.5) = 0.35;
+uniform float watercolour_grain_size : hint_range(0.5, 12.0) = 2.6;
+uniform float watercolour_interior_width : hint_range(4.0, 120.0) = 30.0;
+group_uniforms;
 
 #ifdef PACK_TEAR_FLAP
 uniform float pack_width = 1.965;
@@ -90,11 +111,45 @@ void vertex() {
 #endif
 }
 
+// The printed colour at uv, painted as watercolour. position is uv in the
+// art's texels; footprint how many texels one pixel covers, which hides the
+// grains while the pack is small on screen.
+vec3 paint_printed_colour(vec4 base, vec2 uv, vec2 position, vec2 texel_uv, float footprint) {
+	float pigment = wc_pigment(base);
+	float paintable = wc_paintable(pigment) * watercolour;
+	if (paintable <= 0.0) {
+		return base.rgb;
+	}
+	float turn = wc_hash(floor(position)) * 0.785;
+	float around = 0.0;
+	float wide_around = 0.0;
+	for (int i = 0; i < 8; i++) {
+		around += wc_pigment(texture(albedo_texture, uv + wc_ring_offset(i, turn, watercolour_edge_width) * texel_uv));
+	}
+	for (int i = 0; i < 4; i++) {
+		wide_around += wc_pigment(texture(albedo_texture, uv + wc_ring_offset(i * 2, turn, watercolour_interior_width) * texel_uv));
+	}
+	float rim = wc_rim(pigment, around / 8.0);
+	float interior = wc_interior(pigment, wide_around / 4.0);
+	float grains = wc_grains(position, watercolour_grain_size, base.rgb)
+		* mix(1.0, 0.25, interior)
+		* wc_grain_visible(footprint, watercolour_grain_size);
+	float deepen = watercolour_edge_darkening * rim
+		+ watercolour_flow * wc_flow_weight(pigment) * wc_flow(position, watercolour_flow_size, watercolour_flow_detail, watercolour_flow_softness)
+		+ watercolour_granulation * grains;
+	return wc_deepen(base.rgb, deepen * paintable);
+}
+
 void fragment() {
+	vec2 art_texels = vec2(textureSize(albedo_texture, 0));
+	vec2 art_position = UV * art_texels;
+	// Taken before the discard below, outside any branch.
+	float art_footprint = length(fwidth(art_position));
 	vec4 base = texture(albedo_texture, UV);
 	if (base.a < 0.025) {
 		discard;
 	}
+	base.rgb = paint_printed_colour(base, UV, art_position, vec2(1.0) / art_texels, art_footprint);
 	float alpha = smoothstep(0.035, 0.18, base.a);
 	float cut_line = tear_curve(UV.x);
 	float passed = tear_passed(UV.x);

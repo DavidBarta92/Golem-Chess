@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/portrait_watercolour.gdshader" id="1_shader"]
+
+; Every portrait's CanvasGroup shares this (PortraitView.update_picture_group).
+
+[resource]
+shader = ExtResource("1_shader")

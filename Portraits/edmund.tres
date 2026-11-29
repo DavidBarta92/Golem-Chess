@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PortraitConfig" format=3]
+
+[ext_resource type="Script" uid="uid://prxce8kchyxi" path="res://Scripts/PortraitConfig.gd" id="1_portrait_config"]
+
+[resource]
+script = ExtResource("1_portrait_config")
+portrait_id = "edmund"
+display_name = "Edmund"
+use_asset_colors = true
+portrait_set_id = "E"
+png_part_ids = {
+"body": "E1",
+"eyebrows": "E1",
+"eyelash": "E1",
+"facial_hair": "E1",
+"hair": "E1",
+"head": "E1",
+"mouth": "E1",
+"neck": "E1",
+"nose": "E1",
+"pupils": "E1"
+}
+blink_style = "move_eyes"

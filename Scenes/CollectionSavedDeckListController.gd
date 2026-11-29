@@ -15,6 +15,16 @@ const MIN_MATCHES_FOR_WIN_RATE: int = 3
 const CODEX_PREVIEW_STAMP_SCALE: float = 0.38
 const CODEX_ICON_BUTTON_SIZE: Vector2 = Vector2(40, 40)
 const CODEX_ICON_BUTTON_ICON_MARGIN: float = 10.0
+## A codex holds stamps of one set; its mark sits on the fold before the count.
+const SET_ICONS: Dictionary = {
+	"Animals": preload("res://Assets/animals_icon.png"),
+	"Flora": preload("res://Assets/flora_icon.png"),
+	"Celestials": preload("res://Assets/celestials_icon.png"),
+	"Archetypes": preload("res://Assets/archetypes_icon.png"),
+	"Courtyard": preload("res://Assets/courtyard_icon.png"),
+	"Structures": preload("res://Assets/structures_icon.png"),
+}
+const CODEX_SET_ICON_SIZE: Vector2 = Vector2(34, 44)
 # Layout inside a codex, in the codex art's own pixels (the art is 551 x 208:
 # rings along the top, paper down to y 110, the fold below that). The name
 # sits on the paper, the stamps peek out of the fold, count and buttons sit
@@ -119,6 +129,8 @@ func create_saved_deck_row(deck_data: Dictionary) -> Control:
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	footer.add_theme_constant_override("separation", 8)
 
+	footer.add_child(create_set_icon(ownership_info.get("stamp_sets", [])))
+
 	var count_label := Label.new()
 	footer.add_child(count_label)
 	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -144,6 +156,28 @@ func create_saved_deck_row(deck_data: Dictionary) -> Control:
 	delete_button.pressed.connect(on_delete_deck_pressed.bind(str(deck_data.get("deck_id", ""))))
 
 	return row_frame
+
+## The mark of the codex's set. The art is a little woodcut with its own
+## printed grain, so it takes no ink stamp (thin lines would break up). A codex
+## with no stamps yet, or one saved with mixed sets, keeps the room but shows
+## none, so the counts still line up.
+func create_set_icon(stamp_sets: Array) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = CODEX_SET_ICON_SIZE
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if stamp_sets.size() != 1 or !SET_ICONS.has(stamp_sets[0]):
+		return icon
+	var set_id: String = stamp_sets[0]
+	icon.texture = SET_ICONS[set_id]
+	# The art is pure white; the lightest the UI goes is its paper, as the count.
+	icon.self_modulate = UiPalette.PAPER
+	icon.tooltip_text = tr(set_id)
+	icon.mouse_filter = Control.MOUSE_FILTER_PASS
+	return icon
 
 ## Share of the matches won with the codex since it last changed. Too few to
 ## mean anything shows a dash rather than a 100% after a single win.

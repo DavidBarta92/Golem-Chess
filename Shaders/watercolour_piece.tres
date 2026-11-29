@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/ink_blot_art.gdshader" id="1_art"]
+
+; The piece shown large beside the board when a piece or stamp is hovered
+; (StampHoverPreviewController.create_piece_preview). Painted the way the
+; pieces on the board are by the board's paint pass: the calm, large patches
+; and a light grain, so the two read as the same painted figure. No ink blot:
+; the piece's outline is drawn into the same picture. Page units.
+
+[resource]
+shader = ExtResource("1_art")
+shader_parameter/ink_blot = 0.0
+shader_parameter/flow = 0.2
+shader_parameter/flow_size = 60.0
+shader_parameter/flow_detail = 0.08
+shader_parameter/flow_softness = 0.34
+shader_parameter/granulation = 0.25

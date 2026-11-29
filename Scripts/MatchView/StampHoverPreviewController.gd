@@ -11,6 +11,8 @@ const DURATION_BUBBLE_TEXTURE = preload("res://Assets/dot.svg")
 # reads as no blur at all. This shader instead computes the falloff purely
 # from UV, so it looks identically soft at any display size.
 const DURATION_BUBBLE_SHADER = preload("res://Shaders/move_option_dot.gdshader")
+## The large piece beside the board, painted like the pieces on it.
+const PIECE_WATERCOLOUR: Material = preload("res://Shaders/watercolour_piece.tres")
 
 ## The info coming up from nothing: the stamp flutters in from the right -
 ## this far, turned this much further, over this long - and the piece pops up
@@ -271,6 +273,8 @@ func create_piece_preview() -> void:
 	hover_piece_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hover_piece_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hover_piece_preview.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Painted like the pieces on the board (Docs/Style/INK_BLOT.md, "Watercolour").
+	hover_piece_preview.material = PIECE_WATERCOLOUR
 	hover_piece_preview.z_index = 899
 
 func create_stamp_preview() -> void:

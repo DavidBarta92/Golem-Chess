@@ -11,7 +11,8 @@
   type roles, line weight, the ink-stamp texture, and the order to roll them out.
 - [Docs/Style/INK_BLOT.md](Docs/Style/INK_BLOT.md) — the ink blot: uneven ink
   density and wandering edges on the UI, the scenes' line art and washes, and
-  the stamps, and where to tune it.
+  the stamps; the watercolour on the game's colour (darker rims, uneven
+  washes, granulating pigment), the board included; and where to tune both.
 - [Docs/Style/FREEZE_ICE.md](Docs/Style/FREEZE_ICE.md) — the ice on frozen
   pieces: how it animates, reflects and bends, and where to tune it.
 - [Docs/PackOpening/PACK_OPENING.md](Docs/PackOpening/PACK_OPENING.md) — opening a
