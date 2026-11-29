@@ -1,10 +1,14 @@
 extends RefCounted
 
 const RESULT_MESSAGE_DELAY_SECONDS: float = 0.25
+const MATCH_REWARD_PRESENTER = preload("res://Scripts/MatchView/MatchRewardPresenter.gd")
 
 const MATCH_END_FEEDBACK_SCENE: String = "res://Scenes/MatchEndFeedback.tscn"
 
 var match_board
+## What record_rated_result settled, for the result screen.
+var last_match_rated: bool = false
+var last_rating_change: int = 0
 var main_menu_scene: String = "res://Scenes/MainMenu.tscn"
 
 func configure(config: Dictionary) -> void:
@@ -25,16 +29,22 @@ func finish_game(winner_color: int) -> void:
 	match_board.hide_hover_piece_details()
 	match_board.get_stamp_hand_state_controller().update_stamp_drag_permissions()
 	match_board.get_turn_hud_controller().update_end_turn_button()
-	award_win_points_if_applicable(winner_color)
+	var coins_awarded: int = award_win_points_if_applicable(winner_color)
+	var draw_awarded: int = award_win_draw_points_if_applicable(winner_color)
 	var rating_change_text: String = record_rated_result(winner_color)
 	record_codex_result(winner_color)
 	record_quest_result(winner_color)
+	# The rating's change is shown in the reward line under the result
+	# (MatchRewardPresenter) unless that is skipped; then as a line of text.
+	var rewards_presented: bool = will_present_rewards()
 
 	var result_message_delay: float = 0.0 if match_board.should_skip_visual_animations() else RESULT_MESSAGE_DELAY_SECONDS
 	await match_board.get_tree().create_timer(result_message_delay).timeout
 	if match_board == null or !is_instance_valid(match_board):
 		return
-	show_result_message(winner_color, rating_change_text)
+	show_result_message(winner_color, "" if rewards_presented else rating_change_text)
+	if rewards_presented:
+		present_match_reward(coins_awarded, draw_awarded, last_rating_change if last_match_rated else 0, last_match_rated)
 	notify_boss_dialogue_of_result(did_local_player_win(winner_color))
 	match_board.game_finished.emit(winner_color)
 	if match_board.hold_after_result:
@@ -100,19 +110,51 @@ func get_next_scene_after_game(winner_color: int) -> String:
 
 	return MATCH_END_FEEDBACK_SCENE
 
-func award_win_points_if_applicable(winner_color: int) -> void:
+## Pays a win's coins when they are due; returns how many (0 for none).
+func award_win_points_if_applicable(winner_color: int) -> int:
 	if !should_award_win_points(winner_color):
-		return
+		return 0
 
 	PlayerProgressStore.add_points(PlayerProgressStore.WIN_POINTS_PER_WIN)
+	return PlayerProgressStore.WIN_POINTS_PER_WIN
+
+## A win's draw points, once the story has revealed their counter; returns
+## how many (0 for none).
+func award_win_draw_points_if_applicable(winner_color: int) -> int:
+	if !should_award_win_points(winner_color) or !StoryProgressStore.is_feature_unlocked(StoryFeatures.DRAW_COUNTER):
+		return 0
+	PlayerProgressStore.add_draw_points(PlayerProgressStore.DRAW_POINTS_PER_WIN)
+	return PlayerProgressStore.DRAW_POINTS_PER_WIN
+
+## Whether the result screen pays out with MatchRewardPresenter: not in a
+## hurried AI batch, nor on the tutorial's or a puzzle's board.
+func will_present_rewards() -> bool:
+	return !match_board.should_skip_visual_animations() and !match_board.tutorial_mode_active and !GameConfig.is_ai_vs_ai_batch
+
+## What the match paid and changed, shown on the result screen: the coins and
+## draw points fly or are written into a scrap of the top bar, the rating
+## rolls over, the quests that moved on show it (MatchRewardPresenter, which
+## leaves when there is nothing to show).
+func present_match_reward(coins_awarded: int, draw_awarded: int, rating_change: int, rated: bool) -> void:
+	var hud = match_board.get_turn_hud_controller()
+	if hud == null or hud.result_overlay == null or !is_instance_valid(hud.result_overlay):
+		return
+	var presenter: Control = MATCH_REWARD_PRESENTER.new()
+	presenter.name = "MatchRewardPresenter"
+	hud.result_overlay.add_child(presenter)
+	presenter.begin(hud.result_label, coins_awarded, draw_awarded, rating_change, rated)
 
 ## Settles the rated match this was, if any - so far only a story boss fight
 ## begins one (StoryManager). Returns the line telling the player what it did
 ## to their rating, or "" for an unrated match.
 func record_rated_result(winner_color: int) -> String:
+	last_match_rated = false
+	last_rating_change = 0
 	if !PlayerProgressStore.has_pending_rated_match():
 		return ""
 	var change: int = PlayerProgressStore.finish_rated_match(did_local_player_win(winner_color))
+	last_match_rated = true
+	last_rating_change = change
 	GlobalTopBar.refresh_rating()
 	return tr("RATING_CHANGE").format({"change": "%+d" % change})
 

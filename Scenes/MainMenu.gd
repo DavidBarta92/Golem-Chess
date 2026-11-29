@@ -15,6 +15,9 @@ const TOP_BAR_LAYER_UNDER_DIALOGS: int = 1000
 const DEV_TOOLS_PADDING: int = 18
 const DEV_TOOLS_SCREEN_MARGIN: int = 8
 const BourseSaleNotice = preload("res://Scripts/Bourse/BourseSaleNotice.gd")
+## For its timings: the developer window plays the draw point's payout as a
+## match's result does.
+const MatchRewardPresenter = preload("res://Scripts/MatchView/MatchRewardPresenter.gd")
 ## Compiled once a session, at launch (SceneTransition.warm_up): the match,
 ## the AI's script, which a match loads only when it deals, and the Collection.
 const WARM_UP_PATHS: Array[String] = [
@@ -77,6 +80,7 @@ var next_boss_stakes_label: Label
 var quest_dev_status_label: Label
 var bourse_dev_status_label: Label
 var story_lock_dev_button: Button
+var dev_draw_point_playing: bool = false
 
 func _ready():
 	if should_start_dedicated_server_from_launch():
@@ -365,6 +369,7 @@ func _build_quest_dev_tools() -> void:
 		["Expire newest daily", _on_dev_quest_expire_pressed],
 		["Clear quests", _on_dev_quest_clear_pressed],
 		["Reveal draw counter", _on_dev_reveal_draw_counter_pressed],
+		["+1 draw point (written in)", _on_dev_draw_point_written_pressed],
 		["+ Generated daily", _on_dev_generated_quest_pressed.bind(true)],
 		["+ Generated regular", _on_dev_generated_quest_pressed.bind(false)],
 		["New quest day", _on_dev_new_quest_day_pressed],
@@ -436,6 +441,24 @@ func _on_dev_quest_clear_pressed() -> void:
 
 func _on_dev_reveal_draw_counter_pressed() -> void:
 	StoryProgressStore.unlock_feature(StoryFeatures.DRAW_COUNTER)
+	_update_quest_dev_status()
+
+## A won match's draw point, paid in on the bar as the result's scrap pays it
+## (MatchRewardPresenter): one draw point is really added, the counter's old
+## number fades, the new one is written in with the pencil wiggling, and the
+## counter hops with "+1".
+func _on_dev_draw_point_written_pressed() -> void:
+	if !StoryProgressStore.is_feature_unlocked(StoryFeatures.DRAW_COUNTER):
+		quest_dev_status_label.text = "The draw counter is still hidden in the story: press Reveal draw counter first."
+		return
+	if dev_draw_point_playing:
+		return
+	dev_draw_point_playing = true
+	var draw_points: int = PlayerProgressStore.add_draw_points(1)
+	GlobalTopBar.write_counter("draw", draw_points, MatchRewardPresenter.WRITE_SECONDS)
+	await get_tree().create_timer(MatchRewardPresenter.WRITE_SECONDS + MatchRewardPresenter.STEP_GAP_SECONDS).timeout
+	GlobalTopBar.bump_counter("draw", 1)
+	dev_draw_point_playing = false
 	_update_quest_dev_status()
 
 ## A quest drawn from the templates as the director would hand it out, but

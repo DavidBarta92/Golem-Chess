@@ -31,6 +31,8 @@ const BADGE_RADIUS: float = 10.0
 const BADGE_ICON_SIZE: float = 11.0
 ## The icon's margin above the foot, and the stitching's above the icon.
 const ICON_MARGIN: float = 5.25
+## How long the stitching takes to grow to a quest's new progress.
+const PROGRESS_GROW_SECONDS: float = 0.55
 
 var quest_id: String = ""
 var kind: String = "story"
@@ -38,7 +40,10 @@ var reward: String = "story"
 var done: bool = false
 var urgent: bool = false
 var show_seam: bool = false
-var progress_ratio: float = 0.0
+var progress_ratio: float = 0.0:
+	set(value):
+		progress_ratio = value
+		queue_redraw()
 var length: float = TopBarStyle.RIBBON_REST:
 	set(value):
 		length = value
@@ -101,6 +106,23 @@ func set_retracted(retracted: bool) -> void:
 	_retracted = retracted
 	_refresh_length()
 	_refresh_sway()
+
+## The quest has moved on since `before` (an earlier copy of it): shows
+## `before` first, then after `delay` the stitching grows to the new share;
+## a quest done meanwhile then gets its seal, drops and sways (configure).
+## Used on a match's result (GlobalTopBar.play_quest_progress).
+func play_progress(before: Dictionary, after: Dictionary, delay: float) -> void:
+	configure(before, false)
+	var target: int = maxi(1, int(after.get("target", 1)))
+	var to_ratio: float = clampf(float(after.get("progress", 0)) / float(target), 0.0, 1.0)
+	var grow := create_tween()
+	grow.tween_interval(delay)
+	if show_seam:
+		grow.tween_property(self, "progress_ratio", to_ratio, PROGRESS_GROW_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	grow.tween_callback(func() -> void:
+		configure(after, false)
+		if bool(after.get("done", false)) and !bool(before.get("done", false)):
+			SFXManager.play("stamp_glue"))
 
 ## Drops in from above the screen with a slight overshoot.
 func play_arrival() -> void:

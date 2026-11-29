@@ -14,6 +14,9 @@ extends CanvasLayer
 
 const MAIN_MENU_MODE: String = "main_menu"
 const COLLECTION_MODE: String = "collection"
+## The paper has torn on after the bar came up from nothing (_arrive_bar).
+signal bar_arrived
+
 ## Just the counters, for screens that pay coins out (reward scenes).
 const POINTS_ONLY_MODE: String = "points_only"
 ## The Bourse: Back, then its two tabs (the player's lots, the day's market).
@@ -102,6 +105,10 @@ var _open_token: int = 0
 var _target_x: Dictionary = {}
 var _slide_tweens: Dictionary = {}
 var _layout_queued: bool = false
+## The paper lifting off as the bar leaves (_leave_bar).
+var _leave_tween: Tween
+## A newer arrival cancels one still waiting for quick frames.
+var _arrival_token: int = 0
 var _logo_reveal_material: ShaderMaterial
 ## The button whose window is open over its screen (set_window_open).
 var _window_opener: Button
@@ -115,6 +122,12 @@ var back_only_items: HBoxContainer
 var back_only_button: Button
 ## The counters show_points_only() shows whether the story has revealed them.
 var _points_only_kinds: Array[String] = ["coin"]
+## Each active quest's progress when the bar last went away (a match began),
+## so the match's result can show what moved on: id -> {progress, done}.
+var _quest_baseline: Dictionary = {}
+## On a match's scrap only these ribbons show: id -> {before, after}. Empty:
+## every ribbon, as usual.
+var _ribbon_filter: Dictionary = {}
 
 
 func _ready() -> void:
@@ -165,6 +178,7 @@ func _ready() -> void:
 	QuestStore.quest_changed.connect(_on_quest_changed)
 	QuestStore.quest_removed.connect(_on_quest_removed)
 	QuestStore.quest_claimed.connect(_on_quest_claimed)
+	top_background.torn_in.connect(func() -> void: bar_arrived.emit())
 	BourseStore.changed.connect(_queue_sale_sync)
 	StoryProgressStore.feature_unlocked.connect(_on_feature_unlocked)
 
@@ -293,8 +307,10 @@ func _keep_window_opener_pressed(pressed: bool, button: Button) -> void:
 ## `kinds` (the coin's, unless told otherwise) show here even before the story
 ## has revealed them. Leaving the scene hides it again through
 ## prepare_for_scene_change like any other mode.
-func show_points_only(kinds: Array[String] = ["coin"]) -> void:
+func show_points_only(kinds: Array[String] = ["coin"], as_scrap: bool = false) -> void:
 	_points_only_kinds = kinds.duplicate()
+	if !as_scrap:
+		_clear_ribbon_filter()
 	if scene_items_tween != null and scene_items_tween.is_valid():
 		scene_items_tween.kill()
 	_close_quest_panel(false)
@@ -307,6 +323,8 @@ func show_points_only(kinds: Array[String] = ["coin"]) -> void:
 	collection_items.visible = false
 	bourse_items.visible = false
 	back_only_items.visible = false
+	if !root.visible or _is_bar_leaving() or top_background.is_scrap() != as_scrap:
+		_arrive_bar(Callable(), as_scrap)
 	root.visible = true
 	top_background.visible = true
 	menu.visible = false
@@ -316,6 +334,93 @@ func show_points_only(kinds: Array[String] = ["coin"]) -> void:
 	_set_ribbons_shown(false)
 	refresh_points()
 	_layout_right_group(false)
+
+## A match's result pays out into the counters: a torn scrap of the bar in
+## the top-right corner with just these counters on it, rather than the whole
+## strip. It tears on from the right; bar_arrived when it has. Leaving the
+## match lifts it off like the bar.
+##
+## `progressed` (get_progressed_quests) are the quests the match moved on: their
+## ribbons hang from the scrap, at their state from before the match and out of
+## use, until play_quest_progress() moves them on.
+func show_match_reward(kinds: Array[String] = ["coin"], progressed: Array = []) -> void:
+	_ribbon_filter.clear()
+	for entry in progressed:
+		_ribbon_filter[str(entry["after"].get("id", ""))] = entry
+	show_points_only(kinds, true)
+	if _ribbon_filter.is_empty():
+		return
+	_set_ribbons_shown(true)
+	for quest_id in _ribbon_filter:
+		var ribbon = _ribbons.get(quest_id, null)
+		if ribbon != null:
+			ribbon.configure(_ribbon_filter[quest_id]["before"], false)
+			ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layout_right_group(false)
+
+## The quests that moved on since the bar went away: [{before, after}], in the
+## ribbons' order. Before is the quest as it was, after as it is.
+func get_progressed_quests() -> Array:
+	var progressed: Array = []
+	for quest_id in _ribbon_order:
+		if !_quest_baseline.has(quest_id):
+			continue
+		var after: Dictionary = QuestStore.get_quest(quest_id)
+		if after.is_empty():
+			continue
+		var was: Dictionary = _quest_baseline[quest_id]
+		var moved: bool = int(after.get("progress", 0)) > int(was.get("progress", 0)) or (bool(after.get("done", false)) and !bool(was.get("done", false)))
+		if !moved:
+			continue
+		var before: Dictionary = after.duplicate(true)
+		before["progress"] = int(was.get("progress", 0))
+		before["done"] = bool(was.get("done", false))
+		progressed.append({"before": before, "after": after})
+	return progressed
+
+## Notes every quest's progress now, as the base the next match's result
+## compares against.
+func remember_quest_progress() -> void:
+	_quest_baseline.clear()
+	for quest in QuestStore.get_active_quests():
+		_quest_baseline[str(quest.get("id", ""))] = {"progress": int(quest.get("progress", 0)), "done": bool(quest.get("done", false))}
+
+## The scrap's quest ribbons move on, one after another: the stitching grows,
+## a quest done gets its seal. instant: all at once, with no growing.
+func play_quest_progress(stagger: float = 0.25, instant: bool = false) -> void:
+	var index: int = 0
+	for quest_id in _ribbon_order:
+		if !_ribbon_filter.has(quest_id):
+			continue
+		var ribbon = _ribbons.get(quest_id, null)
+		var after: Dictionary = QuestStore.get_quest(quest_id)
+		if ribbon == null or after.is_empty():
+			continue
+		if instant:
+			ribbon.configure(after, false)
+		else:
+			ribbon.play_progress(_ribbon_filter[quest_id]["before"], after, index * stagger)
+		index += 1
+
+## A counter's number rolls over to a new value (TopBarCounter.roll_to).
+func roll_counter(kind: String, from: int, to: int, seconds: float) -> void:
+	if counters.has(kind):
+		counters[kind].roll_to(from, to, seconds)
+
+## A counter's new number is written in (TopBarCounter.write_in).
+func write_counter(kind: String, to: int, seconds: float) -> void:
+	if counters.has(kind):
+		counters[kind].write_in(to, seconds)
+
+## A counter steps up or down and back (TopBarCounter.nudge).
+func nudge_counter(kind: String, direction: int) -> void:
+	if counters.has(kind):
+		counters[kind].nudge(direction)
+
+## A counter's hop and floating "+50", for a payout that has just landed.
+func bump_counter(kind: String, amount: int) -> void:
+	if counters.has(kind) and counters[kind].visible and root.is_visible_in_tree():
+		counters[kind].play_bump(amount)
 
 ## Centre of the coin icon in screen space - the target for flying coins.
 func get_coin_global_center() -> Vector2:
@@ -356,13 +461,15 @@ func prepare_for_scene_change(target_scene_path: String) -> void:
 	# A screen's window does not outlive the screen.
 	_release_window_opener()
 	var target_mode: String = _mode_for_scene_path(target_scene_path)
+	if target_mode.is_empty() and _quests_synced:
+		remember_quest_progress()
 	if target_mode == current_mode:
 		return
 
 	pending_mode = target_mode
 	if current_mode.is_empty() or active_items == null:
 		if target_mode.is_empty():
-			root.visible = false
+			_leave_bar()
 		return
 
 	_dissolve_items_out(active_items, target_mode.is_empty())
@@ -435,7 +542,8 @@ func _show_mode(mode: String) -> void:
 		return
 
 	# Already up (another bar screen, or a reward scene's counters): slide into the new layout.
-	var bar_was_visible: bool = root.visible
+	# A match's corner scrap does not count: the whole strip tears on instead.
+	var bar_was_visible: bool = root.visible and !_is_bar_leaving() and !top_background.is_scrap()
 	root.visible = true
 	top_background.visible = true
 	# Off the main menu the menu button stays, out of use, so nothing shifts.
@@ -443,6 +551,7 @@ func _show_mode(mode: String) -> void:
 	menu.button.disabled = mode != MAIN_MENU_MODE
 	if menu.button.disabled:
 		menu.close_now()
+	_clear_ribbon_filter()
 	_set_ribbons_shown(true)
 	refresh_points()
 	_layout_right_group(bar_was_visible)
@@ -451,6 +560,8 @@ func _show_mode(mode: String) -> void:
 		target_items.visible = true
 		_settle_items(target_items)
 		_set_container_items_interactive(target_items, !scene_transition_active)
+		if !bar_was_visible:
+			_arrive_bar()
 		return
 
 	# The other row too when the bar first comes up on this screen, not the
@@ -462,7 +573,111 @@ func _show_mode(mode: String) -> void:
 	current_mode = mode
 	pending_mode = ""
 	active_items = target_items
-	_stamp_items_in(target_items)
+	if bar_was_visible:
+		_stamp_items_in(target_items)
+	else:
+		# Stamped in as the paper tears on under them.
+		_arrive_bar(_stamp_items_in.bind(target_items))
+
+
+# --- The paper: arriving and leaving ------------------------------------------
+
+## The bar comes up where there was none: nothing shows until frames come
+## quick again (a screen's first frames, and the game's very first, can take
+## half a second each and would skip the tear), then its paper tears on from
+## the left (TornPaperStrip.tear_in) and the left zone and the right group fade
+## in as the tear reaches them. on_tear runs as the tear starts: the left
+## zone's items stamp in then. As a scrap (show_match_reward) only the corner
+## right of the counters tears on, from the right.
+func _arrive_bar(on_tear: Callable = Callable(), as_scrap: bool = false) -> void:
+	_stop_bar_leaving()
+	_arrival_token += 1
+	var token: int = _arrival_token
+	top_background.scrap_left = -1.0
+	top_background.hold()
+	scene_items_clip.modulate.a = 0.0
+	right_group.modulate.a = 0.0
+	await _wait_for_quick_frames()
+	if token != _arrival_token or !root.visible:
+		return
+	if as_scrap:
+		top_background.scrap_left = _scrap_left_edge()
+		top_background.tear_in(TopBarStyle.SCRAP_TEAR_SECONDS, -1)
+		_fade_in_behind_tear(right_group, 0.3, TopBarStyle.SCRAP_TEAR_SECONDS)
+	else:
+		top_background.tear_in()
+		_fade_in_behind_tear(scene_items_clip, 0.3)
+		_fade_in_behind_tear(right_group, 0.7)
+	if on_tear.is_valid():
+		on_tear.call()
+
+
+## Waits for TEAR_WAIT_FRAMES quick frames in a row (TopBarStyle).
+func _wait_for_quick_frames() -> void:
+	var tree: SceneTree = get_tree()
+	var started_msec: int = Time.get_ticks_msec()
+	var quick_frames: int = 0
+	var last_usec: int = Time.get_ticks_usec()
+	while quick_frames < TopBarStyle.TEAR_WAIT_FRAMES or Time.get_ticks_msec() - started_msec < int(TopBarStyle.TEAR_WAIT_MIN_SECONDS * 1000.0):
+		if Time.get_ticks_msec() - started_msec >= int(TopBarStyle.TEAR_WAIT_MAX_SECONDS * 1000.0):
+			return
+		await tree.process_frame
+		var now_usec: int = Time.get_ticks_usec()
+		quick_frames = quick_frames + 1 if float(now_usec - last_usec) / 1000000.0 <= TopBarStyle.TEAR_WAIT_FRAME_SECONDS else 0
+		last_usec = now_usec
+
+
+## The scrap's torn side: a margin left of the leftmost counter showing.
+func _scrap_left_edge() -> float:
+	var left: float = root.size.x - TopBarStyle.BAR_MARGIN
+	for kind in COUNTER_ORDER:
+		var counter: Control = counters[kind]
+		if counter.visible:
+			left = minf(left, _target_x.get(counter, counter.position.x))
+	# The quest ribbons a match's result shows hang from the scrap too.
+	if _ribbons_shown:
+		for ribbon in _ribbons.values():
+			if ribbon.visible:
+				left = minf(left, _target_x.get(ribbon, ribbon.position.x))
+	return maxf(0.0, left - TopBarStyle.SCRAP_MARGIN)
+
+
+## Clear until the tear is `share` of the way, then in.
+func _fade_in_behind_tear(item: CanvasItem, share: float, tear_seconds: float = TopBarStyle.TEAR_SECONDS) -> void:
+	item.modulate.a = 0.0
+	var fade := item.create_tween()
+	fade.tween_property(item, "modulate:a", 1.0, TopBarStyle.TEAR_GROUP_FADE_SECONDS).set_delay(tear_seconds * share)
+
+
+## The bar goes: the paper lifts off the top of the screen and fades, then the
+## bar is hidden and put back in place for next time.
+func _leave_bar() -> void:
+	if !root.visible or _is_bar_leaving():
+		return
+	_leave_tween = create_tween()
+	_leave_tween.set_parallel(true)
+	_leave_tween.tween_property(root, "position:y", -(TopBarStyle.BAR_HEIGHT + TopBarStyle.TORN_SHADOW_DEPTH + 12.0), TopBarStyle.LIFT_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_leave_tween.tween_property(root, "modulate:a", 0.0, TopBarStyle.LIFT_SECONDS).set_ease(Tween.EASE_IN)
+	_leave_tween.chain().tween_callback(func() -> void:
+		root.visible = false
+		_reset_bar_place())
+
+
+func _is_bar_leaving() -> bool:
+	return _leave_tween != null and _leave_tween.is_valid()
+
+
+func _stop_bar_leaving() -> void:
+	if _is_bar_leaving():
+		_leave_tween.kill()
+	_reset_bar_place()
+
+
+func _reset_bar_place() -> void:
+	root.position.y = 0.0
+	root.modulate.a = 1.0
+	if !root.visible:
+		top_background.scrap_left = -1.0
 
 
 # --- Right group layout ---------------------------------------------------------
@@ -508,6 +723,8 @@ func _layout_right_group(animate: bool) -> void:
 		cursor -= TopBarStyle.RIBBON_CLEARANCE
 		for quest_id in _ribbon_order:
 			var ribbon: Control = _ribbons[quest_id]
+			if !ribbon.visible:
+				continue
 			left_edge = cursor - TopBarStyle.RIBBON_WIDTH
 			_place(ribbon, Vector2(left_edge, 0.0), animate, false)
 			cursor = left_edge - TopBarStyle.RIBBON_GAP
@@ -615,8 +832,18 @@ func _set_ribbons_shown(shown: bool) -> void:
 	_ribbons_shown = shown
 	if !shown:
 		_close_quest_panel(false)
-	for ribbon in _ribbons.values():
-		ribbon.visible = shown
+	for item_id in _ribbons:
+		_ribbons[item_id].visible = shown and (_ribbon_filter.is_empty() or _ribbon_filter.has(item_id))
+
+
+## Back to every ribbon, each showing its quest as it is now (a match's scrap
+## may have left some at their state from before the match).
+func _clear_ribbon_filter() -> void:
+	if _ribbon_filter.is_empty():
+		return
+	_ribbon_filter.clear()
+	_sync_ribbons()
+	_set_right_group_interactive(!scene_transition_active)
 
 
 ## Matches the ribbons to the store without animation: for a first showing,
@@ -1024,7 +1251,7 @@ func _finish_items_out(container: HBoxContainer, hide_shell_after: bool) -> void
 	current_mode = ""
 
 	if hide_shell_after and pending_mode.is_empty():
-		root.visible = false
+		_leave_bar()
 
 
 ## Arriving, a scene's items are stamped onto the paper: from nothing, a

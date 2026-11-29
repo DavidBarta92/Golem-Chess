@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bb2vr4ui84kxa" path="res://Scenes/GlobalTopBar.gd" id="1_global_top_bar"]
 [ext_resource type="Texture2D" uid="uid://cn5e1f7amlgkn" path="res://Assets/golem_painted_vector_transparent_2.svg" id="3_logo"]
 [ext_resource type="Shader" path="res://Shaders/top_bar_gradient.gdshader" id="4_top_bar_gradient"]
+[ext_resource type="Script" path="res://Scripts/TopBar/TornPaperStrip.gd" id="5_torn_strip"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_top_bar_gradient"]
 shader = ExtResource("4_top_bar_gradient")
@@ -34,6 +35,7 @@ anchor_right = 1.0
 offset_bottom = 60.0
 grow_horizontal = 2
 mouse_filter = 2
+script = ExtResource("5_torn_strip")
 
 [node name="SceneItemsClip" type="Control" parent="Root" unique_id=2003226033]
 clip_contents = true

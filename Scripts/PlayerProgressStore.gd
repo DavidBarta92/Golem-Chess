@@ -6,6 +6,9 @@ const PROGRESS_PATH: String = "user://player_progress.json"
 const PACK_COST: int = 150
 const LEGACY_PACK_ID: String = "basic_pack"
 const WIN_POINTS_PER_WIN: int = 50
+## A won match's draw points, once the story has revealed their counter
+## (GameResultController.award_win_draw_points_if_applicable).
+const DRAW_POINTS_PER_WIN: int = 1
 ## Coins are counted ten times finer than they were up to the Bourse, so a
 ## single stamp can have a price of its own. A save from before (no
 ## "coin_scale", or a smaller one) has its coins multiplied up once on load.

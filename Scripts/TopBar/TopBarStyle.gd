@@ -24,6 +24,88 @@ const PANEL_FILL: Color = Color(PAPER, 0.96)
 const STROKE: float = 2.0
 
 const BAR_HEIGHT: float = 60.0
+## The bar's paper is a strip torn off a sheet (TornPaperStrip): its bottom
+## edge wanders around BAR_HEIGHT + TORN_EDGE_OFFSET by a slow wander, mid-sized
+## jags and a fine fibrous roughness (lengths and depths in units; the deepest
+## dip and the highest point stay within about 5.5 of the average, clear of
+## the buttons, which end at 50). Change TORN_SEED for another tear.
+const TORN_SEED: int = 2611
+const TORN_EDGE_OFFSET: float = 0.5
+const TORN_WANDER_LENGTH: float = 170.0
+const TORN_WANDER_DEPTH: float = 3.0
+const TORN_JAG_LENGTH: float = 20.0
+const TORN_JAG_DEPTH: float = 1.8
+const TORN_FIBRE_LENGTH: float = 3.0
+const TORN_FIBRE_DEPTH: float = 0.6
+## A soft fringe below the edge, so it does not stair-step.
+const TORN_SOFT_EDGE: float = 0.8
+## The band of lifted, lighter fibres just inside the edge.
+const TORN_BAND_MIN: float = 1.0
+const TORN_BAND_MAX: float = 3.6
+const TORN_BAND: Color = Color(1.0, 0.988, 0.955, 0.8)
+## Stray fibres sticking out past the edge: about one every TORN_FIBRE_SPACING,
+## slanting (never straight down, or they read as a comb) and faint.
+const TORN_FIBRE_SPACING: float = 10.0
+const TORN_FIBRE_MIN: float = 0.5
+const TORN_FIBRE_MAX: float = 1.9
+const TORN_FIBRE_WIDTH: float = 0.6
+const TORN_FIBRE_ALPHA_MIN: float = 0.25
+const TORN_FIBRE_ALPHA_MAX: float = 0.6
+## Here and there the paper has split in two as it tore (a peel): the top
+## layer gave way higher up, and a wider, whiter band of the sheet's core shows
+## below the top layer's own ragged edge, which casts a faint line on it.
+## TORN_PEEL_LENGTH is how long the stretches run; TORN_PEEL_START / FULL (on
+## the noise's -1..1) how much of the edge they take: higher, fewer.
+const TORN_PEEL_LENGTH: float = 95.0
+const TORN_PEEL_START: float = 0.28
+const TORN_PEEL_FULL: float = 0.55
+const TORN_PEEL_WIDTH: float = 6.5
+const TORN_PEEL_EDGE_LENGTH: float = 7.0
+const TORN_PEEL_RAGGED: float = 1.6
+const TORN_PEEL_CORE: Color = Color(1.0, 0.996, 0.98, 0.92)
+const TORN_PEEL_LINE: Color = Color(0.36, 0.29, 0.2, 0.32)
+const TORN_PEEL_LINE_WIDTH: float = 0.7
+## The corner scrap the match's result shows the counters on
+## (GlobalTopBar.show_match_reward): its torn left side, and the room between
+## that side and the leftmost counter.
+## The side runs SCRAP_SIDE_SLANT further right at the bottom than at the
+## top, as a corner piece tears; SCRAP_SIDE_DEPTH must stay above slant plus
+## wander, or the body would straighten the side.
+const SCRAP_SIDE_SLANT: float = 10.0
+const SCRAP_SIDE_DEPTH: float = 16.0
+const SCRAP_SIDE_WANDER: float = 3.5
+const SCRAP_SIDE_SHADOW: float = 3.0
+const SCRAP_MARGIN: float = 26.0
+## The strip lies on the scene: a soft shadow below the edge.
+const TORN_SHADOW: Color = Color(0.22, 0.17, 0.1, 0.22)
+const TORN_SHADOW_DEPTH: float = 5.0
+## Arriving from nothing, the strip tears on from left to right: the front
+## crosses in TEAR_SECONDS, the strip narrows to a TEAR_TIP_HEIGHT tongue over
+## the TEAR_TAPER behind it, and what has just torn off sits TEAR_RISE high and
+## settles over TEAR_SETTLE. The pack's tear sound plays TEAR_SOUNDS times.
+const TEAR_SECONDS: float = 0.6
+const TEAR_TAPER: float = 110.0
+const TEAR_TIP_HEIGHT: float = 22.0
+const TEAR_RISE: float = 3.0
+const TEAR_SETTLE: float = 180.0
+const TEAR_SOUNDS: int = 3
+const TEAR_VOLUME_DB: float = -9.0
+## The tear waits until frames come quick again - TEAR_WAIT_FRAMES in a row
+## of at most TEAR_WAIT_FRAME_SECONDS, after at least TEAR_WAIT_MIN_SECONDS -
+## since a screen's first frames, and the game's very first, can take half a
+## second each and would skip most of the tear. Never longer than
+## TEAR_WAIT_MAX_SECONDS.
+const TEAR_WAIT_FRAMES: int = 4
+const TEAR_WAIT_FRAME_SECONDS: float = 0.04
+const TEAR_WAIT_MIN_SECONDS: float = 0.15
+const TEAR_WAIT_MAX_SECONDS: float = 2.5
+## The corner scrap is narrow: it tears on quicker.
+const SCRAP_TEAR_SECONDS: float = 0.42
+## The left zone's items and the right group fade in as the tear reaches
+## them, so nothing shows before there is paper under it.
+const TEAR_GROUP_FADE_SECONDS: float = 0.15
+## Leaving, the strip lifts off the top of the screen and fades.
+const LIFT_SECONDS: float = 0.28
 const BAR_MARGIN: float = 24.0
 ## Ribbons <-> counters, counter <-> counter, counters <-> menu.
 const GROUP_GAP: float = 18.0
@@ -39,8 +121,9 @@ const RIBBON_CLEARANCE: float = RIBBON_WIDTH
 ## top never shows when the ribbon moves down: the arrival overshoots by about
 ## 8, a claim tugs it down by 6, and the sway dips one corner.
 const RIBBON_OVERHANG: float = 24.0
-## Measured from the top of the screen, so a resting ribbon hangs 12 below the bar.
-const RIBBON_REST: float = 72.0
+## Measured from the top of the screen, so a resting ribbon hangs 16 below the
+## bar: a little lower than the design's 72.
+const RIBBON_REST: float = 76.0
 const RIBBON_LIFT: float = 4.5
 const RIBBON_DONE_DROP: float = 9.0
 const RIBBON_RETRACTED: float = 54.0
