@@ -13,9 +13,9 @@ class_name TutorialIntro
 ##             grid is coloured
 ##   PENTAGON  the circle fades; the pentagon (2C) and the star (2D) draw, the
 ##             star is coloured
-##   SEEKER    the figure hops onto the star like a piece taking a step, while
+##   RETURNER    the figure hops onto the star like a piece taking a step, while
 ##             the pentagon closes in and cuts away everything outside it,
-##             ending on the pentagon of a seeker stamp; two more stamps join
+##             ending on the pentagon of a returner stamp; two more stamps join
 ##             it, and the three behave like a codex page in a match
 ##   CODEX     the notebook appears under the page, with a shadow, still in
 ##             the middle of the screen
@@ -47,7 +47,7 @@ class_name TutorialIntro
 
 signal finished
 
-enum Beat { STAMPS, SIGILLUM, PENTAGON, SEEKER, CODEX, BOARD, INTERFACE }
+enum Beat { STAMPS, SIGILLUM, PENTAGON, RETURNER, CODEX, BOARD, INTERFACE }
 
 const STAMP_VISUAL_SCENE = preload("res://Scenes/StampVisual.tscn")
 const MATCH_BOARD_SCRIPT = preload("res://Scenes/MatchBoard.gd")
@@ -65,7 +65,7 @@ const ART_PENTAGON: Array[Vector2] = [
 	Vector2(788.0, 752.0),
 	Vector2(666.0, 380.0),
 ]
-## The corners of the pentagon in Assets/seeker_frame.svg, in a stamp's own
+## The corners of the pentagon in Assets/returner_frame.svg, in a stamp's own
 ## pixels (the frame is stretched over the whole 168.7 x 229 stamp).
 const STAMP_PENTAGON: Array[Vector2] = [
 	Vector2(84.51, 25.84),
@@ -102,10 +102,10 @@ const INVALID_BOARD_POS: Vector2 = Vector2(-1, -1)
 ## One per entry of line_keys, in the same order, played as that line appears.
 ## Leave a slot empty for a line that changes nothing.
 @export var line_music_cues: Array[MusicCue] = []
-## The codex page the pentagon turns into. The seeker the pentagon lands on
-## is the one at seeker_stamp_index; the others join it afterwards.
+## The codex page the pentagon turns into. The returner the pentagon lands on
+## is the one at returner_stamp_index; the others join it afterwards.
 @export var codex_stamp_names: Array[String] = ["Knight", "Silver General", "Warlord"]
-@export var seeker_stamp_index: int = 1
+@export var returner_stamp_index: int = 1
 ## Where the codex sits in the match, so the page lands exactly there.
 @export var match_codex_path: NodePath = NodePath("../CanvasLayer/Codex")
 
@@ -233,8 +233,8 @@ func _on_continue_requested() -> void:
 		Beat.SIGILLUM:
 			_play_pentagon()
 		Beat.PENTAGON:
-			_play_seeker()
-		Beat.SEEKER:
+			_play_returner()
+		Beat.RETURNER:
 			_play_codex()
 		Beat.CODEX:
 			_play_board()
@@ -274,8 +274,8 @@ func _play_pentagon() -> void:
 	_star_panel.reveal()
 	_say(2)
 
-func _play_seeker() -> void:
-	_beat = Beat.SEEKER
+func _play_returner() -> void:
+	_beat = Beat.RETURNER
 	_hop_figure()
 	_shrink_pentagon()
 
@@ -419,14 +419,14 @@ func _shrink_pentagon() -> void:
 	pentagon_fade.tween_callback(_pentagon_panel.fade_out)
 
 ## Moves the drawn pentagon and the mask together, from where the drawing
-## sits to the pentagon on the seeker stamp. Worked out afresh every frame, so
+## sits to the pentagon on the returner stamp. Worked out afresh every frame, so
 ## the pentagon follows the codex page if it sways.
 func _apply_shrink(progress: float) -> void:
 	var eased: float = pow(clampf(progress, 0.0, 1.0), shrink_ease_power)
 	var start_centre: Vector2 = _art_to_local(_get_centre(ART_PENTAGON))
 	var start_width: float = _get_width(ART_PENTAGON) * _art_scale()
 
-	var stamp: StampVisual = _get_seeker_stamp()
+	var stamp: StampVisual = _get_returner_stamp()
 	var target_centre: Vector2 = start_centre
 	var target_scale: float = 1.0
 	if stamp != null:
@@ -455,7 +455,7 @@ func _start_final_fades() -> void:
 		elif child is CanvasItem:
 			create_tween().tween_property(child, "modulate:a", 0.0, maxf(0.05, final_fade_seconds))
 
-	var stamp: StampVisual = _get_seeker_stamp()
+	var stamp: StampVisual = _get_returner_stamp()
 	if stamp != null:
 		create_tween().tween_property(stamp, "modulate:a", 1.0, maxf(0.05, final_fade_seconds))
 
@@ -464,7 +464,7 @@ func _on_shrink_finished() -> void:
 	_art_clip.visible = false
 	_pentagon_panel.finish_fade_out_now()
 
-	var stamp: StampVisual = _get_seeker_stamp()
+	var stamp: StampVisual = _get_returner_stamp()
 	if stamp != null:
 		stamp.modulate.a = 1.0
 
@@ -472,7 +472,7 @@ func _on_shrink_finished() -> void:
 	tween.tween_interval(side_stamps_delay)
 	var has_side_stamps: bool = false
 	for index in range(_codex_stamps.size()):
-		if index == seeker_stamp_index:
+		if index == returner_stamp_index:
 			continue
 		var side_stamp: StampVisual = _codex_stamps[index]
 		if has_side_stamps:
@@ -527,7 +527,7 @@ func _place_pointer(board_pos: Vector2) -> void:
 
 ## Lays the page out the way the match does, then moves the whole codex so the
 ## page sits in the middle of the screen with the notebook hidden. Everything
-## starts invisible; the seeker appears as the pentagon lands on it.
+## starts invisible; the returner appears as the pentagon lands on it.
 func _build_codex() -> void:
 	_match_codex_layout()
 
@@ -663,17 +663,17 @@ func _on_codex_stamp_exited() -> void:
 		_hover.hide()
 
 ## Off while the page is still being formed: the stamps ignore the mouse and
-## the codex does not lift, so nothing moves the seeker the pentagon is
+## the codex does not lift, so nothing moves the returner the pentagon is
 ## aiming for.
 func _set_codex_interactive(enabled: bool) -> void:
 	for stamp_visual in _codex_stamps:
 		stamp_visual.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
 	_codex_art.set_process(enabled)
 
-func _get_seeker_stamp() -> StampVisual:
-	if seeker_stamp_index < 0 or seeker_stamp_index >= _codex_stamps.size():
+func _get_returner_stamp() -> StampVisual:
+	if returner_stamp_index < 0 or returner_stamp_index >= _codex_stamps.size():
 		return null
-	return _codex_stamps[seeker_stamp_index]
+	return _codex_stamps[returner_stamp_index]
 
 # --- Helpers ------------------------------------------------------------------
 

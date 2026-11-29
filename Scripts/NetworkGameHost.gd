@@ -432,23 +432,23 @@ func handle_move_piece(action: Dictionary):
 		return
 
 	var captured_piece = game_state.get_piece(to_pos)
-	var captured_seeker: bool = is_seeker_piece(captured_piece)
+	var captured_returner: bool = is_returner_piece(captured_piece)
 	var captured_piece_owner_player_id: int = BoardConfig.get_player_id_for_color(captured_piece.color) if captured_piece != null else -1
 	var move_log_context: Dictionary = create_move_log_context(player_id, from_pos, to_pos, piece, captured_piece)
 	var moving_piece_visible_to_enemy: bool = !StampEffectResolver.piece_has_affixed_effect(piece, StampEffect.TYPE_INVISIBLE_TO_ENEMY)
 
 	if captured_piece != null:
 		DebugLog.info("Piece captured at: %s" % to_pos)
-		if captured_seeker && captured_piece.affixed_stamp != null:
-			return_stamp_to_player_deck(captured_piece_owner_player_id, captured_piece.affixed_stamp, "captured_seeker", to_pos)
+		if captured_returner && captured_piece.affixed_stamp != null:
+			return_stamp_to_player_deck(captured_piece_owner_player_id, captured_piece.affixed_stamp, "captured_returner", to_pos)
 
 	game_state.remove_piece(from_pos)
 	piece.position = to_pos
 	game_state.set_piece(to_pos, piece)
 	record_last_move(player_id, from_pos, to_pos, moving_piece_visible_to_enemy, captured_piece)
 
-	if captured_seeker:
-		DebugLog.info("Seeker piece captured. Seeker stamp returned to player %d deck." % captured_piece_owner_player_id)
+	if captured_returner:
+		DebugLog.info("Returner piece captured. Returner stamp returned to player %d deck." % captured_piece_owner_player_id)
 
 	# The captured stamp's on_captured effect fires once the capturing golem
 	# stands on its square, so a bomb there takes the capturing golem too.
@@ -588,8 +588,8 @@ func clear_piece_exhaustion_for_player(player_id: int) -> void:
 				continue
 			piece.exhausted_this_turn = false
 
-func handle_expired_seeker_stamp(player_id: int, expired_stamp: Stamp, piece_pos: Vector2) -> void:
-	return_stamp_to_player_deck(player_id, expired_stamp, "expired_seeker", piece_pos)
+func handle_expired_returner_stamp(player_id: int, expired_stamp: Stamp, piece_pos: Vector2) -> void:
+	return_stamp_to_player_deck(player_id, expired_stamp, "expired_returner", piece_pos)
 
 func consume_moved_piece_duration(player_id: int, piece: Piece, piece_pos: Vector2) -> void:
 	if piece == null or piece.affixed_stamp == null:
@@ -599,8 +599,8 @@ func consume_moved_piece_duration(player_id: int, piece: Piece, piece_pos: Vecto
 	if expired_stamp == null:
 		return
 
-	if MoveRules.is_seeker_stamp(expired_stamp):
-		handle_expired_seeker_stamp(player_id, expired_stamp, piece_pos)
+	if MoveRules.is_returner_stamp(expired_stamp):
+		handle_expired_returner_stamp(player_id, expired_stamp, piece_pos)
 		return
 
 	register_stamp_expiration(player_id, expired_stamp, piece_pos)
@@ -754,8 +754,8 @@ func clear_exchanged_stamp_names_this_turn(player_id: int) -> void:
 func should_hold_turn_for_optional_exchange(player_id: int) -> bool:
 	return false
 
-func is_seeker_piece(piece: Piece) -> bool:
-	return piece != null && MoveRules.is_seeker_stamp(piece.affixed_stamp)
+func is_returner_piece(piece: Piece) -> bool:
+	return piece != null && MoveRules.is_returner_stamp(piece.affixed_stamp)
 
 func get_hand_stamps_for_player(player_id: int) -> Array[Stamp]:
 	var hand_stamps: Array[Stamp] = []
@@ -946,7 +946,9 @@ func return_stamp_to_player_deck(player_id: int, stamp: Stamp, reason: String, p
 		return
 	var page_index: int = int(stamp.get_meta("codex_page_index", -1))
 	var stamp_index: int = int(stamp.get_meta("codex_stamp_index", -1))
-	game_state.return_stamp_to_codex_page(player_id, stamp.stamp_name, page_index, stamp_index)
+	# The print goes back with it, as in StampEffectResolver.return_stamp_to_owner_deck.
+	var print_id: String = str(stamp.get_meta("print_id", ""))
+	game_state.return_stamp_to_codex_page(player_id, stamp.stamp_name, page_index, stamp_index, print_id)
 	StampEffectResolver.register_stamp_transfer(game_state, player_id, player_id, stamp.stamp_name, "piece", "codex", piece_pos)
 	log_stamp_returned_to_deck(player_id, stamp, piece_pos, reason)
 

@@ -52,7 +52,7 @@ codex, and its picture is sent to the opponent's game once, by hash
 - **Mask guide.** Shades what the stamp will not show and draws the role's
   frame. It maps the canvas onto the stamp the way `stamp_art_mask.gdshader`
   does (the art covers the stamp and is cropped in the middle) and uses the
-  role's mask, so a Unit shows a circle and a Seeker a pentagon. Over it, a
+  role's mask, so a Unit shows a circle and a Returner a pentagon. Over it, a
   `StampVisual` with only its markings left (name, number, pattern, effect
   icons) shows what is printed over the art. The guide can be turned off (M)
   and its strength changed.

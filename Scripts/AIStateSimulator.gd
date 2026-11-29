@@ -462,16 +462,16 @@ static func refill_played_stamps_for_player(game_state: GameStateData, player_id
 	game_state.played_stamp_hand_slots_this_turn[player_id] = []
 	game_state.exchanged_stamp_names_this_turn[player_id] = []
 
-static func handle_expired_seeker_stamp(game_state: GameStateData, player_id: int, expired_stamp: Stamp, piece_pos: Vector2) -> void:
-	StampEffectResolver.return_stamp_to_owner_deck(game_state, player_id, expired_stamp.stamp_name, piece_pos, "expired_seeker", expired_stamp)
+static func handle_expired_returner_stamp(game_state: GameStateData, player_id: int, expired_stamp: Stamp, piece_pos: Vector2) -> void:
+	StampEffectResolver.return_stamp_to_owner_deck(game_state, player_id, expired_stamp.stamp_name, piece_pos, "expired_returner", expired_stamp)
 
 static func handle_captured_piece_stamp(game_state: GameStateData, captured_piece: Piece, captured_player_id: int, piece_pos: Vector2) -> void:
 	if captured_piece == null or captured_piece.affixed_stamp == null:
 		return
 
 	var captured_stamp: Stamp = captured_piece.affixed_stamp
-	var captured_was_seeker: bool = StampEffectResolver.is_seeker_piece(captured_piece)
-	if captured_was_seeker:
+	var captured_was_returner: bool = StampEffectResolver.is_returner_piece(captured_piece)
+	if captured_was_returner:
 		StampEffectResolver.return_stamp_to_owner_deck(game_state, captured_player_id, captured_stamp.stamp_name, piece_pos, "effect_capture", captured_stamp)
 
 	captured_piece.detach_stamp()
@@ -493,8 +493,8 @@ static func consume_moved_piece_duration(game_state: GameStateData, player_id: i
 	if expired_stamp == null:
 		return
 
-	if MoveRules.is_seeker_stamp(expired_stamp):
-		handle_expired_seeker_stamp(game_state, player_id, expired_stamp, piece_pos)
+	if MoveRules.is_returner_stamp(expired_stamp):
+		handle_expired_returner_stamp(game_state, player_id, expired_stamp, piece_pos)
 		return
 
 	simulate_trigger_effect(game_state, StampEffect.TRIGGER_ON_EXPIRE, player_id, piece, piece_pos, expired_stamp, board_size)

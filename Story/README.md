@@ -125,7 +125,7 @@ level of the last boss beaten.
 
 `Decks/` holds `DeckDefinition` resources (`deck_id`, `set_name`, `stamps`),
 loaded by the `DeckDefinitionLibrary` autoload. The thirty there are
-single-set, 15 stamps, max two copies, two Seekers (borrowed `Prince` /
+single-set, 15 stamps, max two copies, two Returners (borrowed `Prince` /
 `Numero_3` for Structures and Celestials, which have none of their own) — the
 same rules as the boss decks. Add more by dropping a `.tres` in the folder.
 

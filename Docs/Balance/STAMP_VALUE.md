@@ -9,7 +9,7 @@ from its movement pattern, duration, role and effect:
 | --- | --- |
 | M | each reachable cell: type (m, c, X) × distance (near/outer ring) × direction (forward/side/back), summed |
 | T(D) | D ^ exponent; an infinite (-1) duration counts as a fixed D |
-| S | role factor: Seeker, Shared, Se-tenant, Overseal, or Unit |
+| S | role factor: Returner, Shared, Se-tenant, Overseal, or Unit |
 | R | role ability: a Se-tenant stamp's share of its set; 0 for the other roles |
 | E | effect base value × trigger factor; `on_move` and `on_capture` scale with D |
 
@@ -36,7 +36,7 @@ they happen instead.
 One estimate point is worth 5 score points
 (`AIStampValues.STAMP_ESTIMATE_POINT_SCORE`):
 
-- A captured stamp is worth 10 + 5 × remaining. A Seeker goes back to its
+- A captured stamp is worth 10 + 5 × remaining. A Returner goes back to its
   owner's codex, so it counts at half of the 5 × remaining. At 5, an average
   fresh stamp is worth what the old flat 75 + 8 per turn was. On top comes the
   `on_expire` effect it has still to set off, scored on the board for its

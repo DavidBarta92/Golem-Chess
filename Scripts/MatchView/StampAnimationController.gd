@@ -31,7 +31,7 @@ var tween_owner: Node
 var stamp_visual_scene: PackedScene
 var stamp_ui_size: Vector2 = Vector2(168.7, 229)
 var return_to_deck_end_scale: float = 0.324
-## A stamp leaving a piece - a seeker that ran out or was taken - is quicker
+## A stamp leaving a piece - a returner that ran out or was taken - is quicker
 ## about it than one handed back from the hand, and fades on the way, so it
 ## reads as going home rather than as something to follow.
 var piece_stamp_return_duration: float = 0.4
@@ -128,7 +128,7 @@ func animate_recent_stamp_transfers(recent_stamp_transfers: Array, previous_whit
 			play_transfer_source_pulse(transfer)
 			queue_stamp_transfer_burn_animation(transfer)
 			continue
-		# Off a piece into its owner's codex: a seeker going home when it runs
+		# Off a piece into its owner's codex: a returner going home when it runs
 		# out or its piece is taken, or a stamp a grant_stamp effect glues onto
 		# a codex page. Without a codex it goes to the deck, the same trip.
 		if (target_zone == "deck" or target_zone == "codex") and str(transfer.get("source_zone", "")) == "piece":
@@ -204,7 +204,7 @@ func animate_recent_stamp_expirations(recent_stamp_expirations: Array) -> void:
 			continue
 		if !str(expiration.get("print_id", "")).is_empty():
 			expired_stamp.set_meta("print_id", str(expiration.get("print_id", "")))
-		if MoveRules.is_seeker_stamp(expired_stamp):
+		if MoveRules.is_returner_stamp(expired_stamp):
 			continue
 		if expired_stamp.effect_type == StampEffect.TYPE_GIVE_STAMP && expired_stamp.effect_trigger == StampEffect.TRIGGER_ON_EXPIRE:
 			continue

@@ -30,7 +30,7 @@ class_name StampValueWeights
 @export var infinite_duration: float = 10.0
 
 @export_group("Role")
-@export var role_seeker: float = 1.4
+@export var role_returner: float = 1.4
 @export var role_shared: float = 0.6
 # Se-tenant's worth is its set's share (the Se-tenant group), not this factor.
 @export var role_se_tenant: float = 1.0

@@ -13,12 +13,12 @@ const STAMP_FRONT_TEXTURE = preload("res://Assets/stamp_base.svg")
 const STAMP_BACK_TEXTURE = preload("res://Assets/stamp_back.svg")
 const BASIC_TYPE_FRAME_TEXTURE = preload("res://Assets/basic_frame.svg")
 const SHARED_TYPE_FRAME_TEXTURE = preload("res://Assets/shared_frame.svg")
-const SEEKER_TYPE_FRAME_TEXTURE = preload("res://Assets/seeker_frame.svg")
+const RETURNER_TYPE_FRAME_TEXTURE = preload("res://Assets/returner_frame.svg")
 const SE_TENANT_TYPE_FRAME_TEXTURE = preload("res://Assets/se_tenant_frame.svg")
 const OVERSEAL_TYPE_FRAME_TEXTURE = preload("res://Assets/overseal_frame.svg")
 const BASIC_TYPE_MASK_TEXTURE = preload("res://Assets/basic_mask.svg")
 const SHARED_TYPE_MASK_TEXTURE = preload("res://Assets/shared_mask.svg")
-const SEEKER_TYPE_MASK_TEXTURE = preload("res://Assets/seeker_mask.svg")
+const RETURNER_TYPE_MASK_TEXTURE = preload("res://Assets/returner_mask.svg")
 const SE_TENANT_TYPE_MASK_TEXTURE = preload("res://Assets/se_tenant_mask.svg")
 const OVERSEAL_TYPE_MASK_TEXTURE = preload("res://Assets/overseal_mask.svg")
 ## The size of Scenes/StampVisual.tscn at scale 1: change both together.
@@ -64,7 +64,7 @@ signal burn_finished(stamp_visual: StampVisual)
 @onready var foil_tint: ColorRect = $FoilTint
 @onready var foil_shine: ColorRect = $FoilShine
 @onready var duration_label: Label = $DurationLabel
-@onready var seeker_icon_label: Label = $SeekerIconLabel
+@onready var returner_icon_label: Label = $ReturnerIconLabel
 @onready var effect_art: TextureRect = $EffectArt
 @onready var trigger_art: TextureRect = $TriggerArt
 @onready var name_label: Label = $NameLabel
@@ -728,7 +728,7 @@ func set_stamp_content_visible(value: bool) -> void:
 	duration_label.visible = value && !face_down
 	effect_art.visible = value && !face_down && _get_effect_art_texture() != null
 	trigger_art.visible = value && !face_down && _get_trigger_art_texture() != null
-	seeker_icon_label.visible = false
+	returner_icon_label.visible = false
 	name_label.visible = value && !face_down
 	pattern_view.visible = value && !face_down
 	_apply_foil_state(value)
@@ -737,7 +737,7 @@ func _apply_stamp() -> void:
 	if stamp == null:
 		name_label.text = ""
 		duration_label.text = ""
-		seeker_icon_label.visible = false
+		returner_icon_label.visible = false
 		pattern_view.set_stamp(null)
 	else:
 		name_label.text = stamp.stamp_name
@@ -923,8 +923,8 @@ func _is_stamp_shimmer_enabled() -> bool:
 func _get_type_frame_texture() -> Texture2D:
 	if stamp != null && MoveRules.is_shared_stamp(stamp):
 		return SHARED_TYPE_FRAME_TEXTURE
-	if stamp != null && MoveRules.is_seeker_stamp(stamp):
-		return SEEKER_TYPE_FRAME_TEXTURE
+	if stamp != null && MoveRules.is_returner_stamp(stamp):
+		return RETURNER_TYPE_FRAME_TEXTURE
 	if stamp != null && MoveRules.is_se_tenant_stamp(stamp):
 		return SE_TENANT_TYPE_FRAME_TEXTURE
 	if stamp != null && MoveRules.is_overseal_stamp(stamp):
@@ -935,8 +935,8 @@ func _get_type_frame_texture() -> Texture2D:
 func _get_type_mask_texture() -> Texture2D:
 	if stamp != null && MoveRules.is_shared_stamp(stamp):
 		return SHARED_TYPE_MASK_TEXTURE
-	if stamp != null && MoveRules.is_seeker_stamp(stamp):
-		return SEEKER_TYPE_MASK_TEXTURE
+	if stamp != null && MoveRules.is_returner_stamp(stamp):
+		return RETURNER_TYPE_MASK_TEXTURE
 	if stamp != null && MoveRules.is_se_tenant_stamp(stamp):
 		return SE_TENANT_TYPE_MASK_TEXTURE
 	if stamp != null && MoveRules.is_overseal_stamp(stamp):
@@ -947,7 +947,7 @@ func _get_type_mask_texture() -> Texture2D:
 func _apply_face_state() -> void:
 	name_label.visible = !face_down
 	duration_label.visible = !face_down
-	seeker_icon_label.visible = false
+	returner_icon_label.visible = false
 	pattern_view.visible = !face_down
 	shimmer.visible = _is_stamp_shimmer_enabled() && !face_down
 	_apply_foil_state()

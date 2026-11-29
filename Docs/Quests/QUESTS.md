@@ -32,7 +32,7 @@ Every quest that moves on by itself has a **condition** (what), a **param**
 | `WIN_MATCHES` | a match won | `singleplayer` / `multiplayer` / `random` |
 | `PLAY_MATCHES` | a match finished, won or lost | `singleplayer` / `multiplayer` / `random` |
 | `AFFIX_STAMPS` | a stamp the player puts on a golem of theirs | a set: `Animals`, `Flora`, … |
-| `AFFIX_ROLE` | the same, of a role | a role: `Seeker`, `Shared`, `Se-tenant`, `Overseal` (needed) |
+| `AFFIX_ROLE` | the same, of a role | a role: `Returner`, `Shared`, `Se-tenant`, `Overseal` (needed) |
 | `AFFIX_EFFECT` | the same, with an effect | an effect type: `bomb`, `frozen_squares`, … (needed) |
 | `AFFIX_SPECIFIC` | the same, one stamp | a stamp's name (needed) |
 | `CAPTURE_PIECES` | a move of the player's takes a golem | the capturing stamp's name |
@@ -57,6 +57,11 @@ losses are a move's: a bomb's do not count, as in the puzzles. The codex of
 `WIN_WITH_STAMP` is the one played: the player's own, or the one the story lent.
 `CODEX_WITH_STAMP` is a level, not a sum: its progress is the most copies a
 saved codex has held.
+
+In a quest's text, `{param}` shows a role as `QUEST_ROLE_<ROLE>` (the
+Returner is Visszatérő in Hungarian) and an effect as `QUEST_EFFECT_<TYPE>`.
+A saved quest that still asks for the old `Seeker` role reads as `Returner`
+when the quests load (`QuestCondition.migrate_param`).
 
 **Where the XY comes from.** A template names its values in `param_pool`. A
 template that names none, for a condition that needs one, takes them from

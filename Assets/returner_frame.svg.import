@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgkoqxncgq46f"
-path="res://.godot/imported/seeker_mask.svg-163dcf1c7e0834a4ad2f7f9336592fdf.ctex"
+uid="uid://bank2mpcl76hy"
+path="res://.godot/imported/returner_frame.svg-0ec7a26e54af31351b52ac644d403956.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/seeker_mask.svg"
-dest_files=["res://.godot/imported/seeker_mask.svg-163dcf1c7e0834a4ad2f7f9336592fdf.ctex"]
+source_file="res://Assets/returner_frame.svg"
+dest_files=["res://.godot/imported/returner_frame.svg-0ec7a26e54af31351b52ac644d403956.ctex"]
 
 [params]
 

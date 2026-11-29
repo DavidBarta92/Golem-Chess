@@ -21,8 +21,8 @@ const SCORE_FROZEN_ENEMY_PIECE: float = 34.0
 const SCORE_MOVE_BASE_MIN_DISTANCE: float = 24.0
 const SCORE_MOVE_BASE_AVG_DISTANCE: float = 8.0
 const PENALTY_MOVE_BASE_NOOP: float = 20.0
-## A captured Seeker goes back to its owner's codex: only this share is lost.
-const SEEKER_CAPTURE_VALUE_SHARE: float = 0.5
+## A captured Returner goes back to its owner's codex: only this share is lost.
+const RETURNER_CAPTURE_VALUE_SHARE: float = 0.5
 ## A step added to (or taken from) the end of a stamp only counts if its golem
 ## makes every step before it; this is the chance it makes each next one
 ## (get_duration_step_value).
@@ -176,14 +176,14 @@ func score_expiry_at_stake(game_state: GameStateData, piece: Piece) -> float:
 	return value * pow(DURATION_STEP_REACH_CHANCE, piece.turns_remaining - 1)
 
 ## What the stamp on a golem is worth to its owner: a flat part plus the part
-## of its estimate still ahead of it. A Seeker goes back to its owner's codex
+## of its estimate still ahead of it. A Returner goes back to its owner's codex
 ## when taken, so only part of it is lost.
 func score_stamp_material(piece: Piece) -> float:
 	if piece == null or piece.affixed_stamp == null:
 		return 0.0
 	var value: float = AIStampValues.get_stamp_remaining_value(piece.affixed_stamp, piece.turns_remaining) * STAMP_ESTIMATE_POINT_SCORE
-	if MoveRules.is_seeker_stamp(piece.affixed_stamp):
-		value *= SEEKER_CAPTURE_VALUE_SHARE
+	if MoveRules.is_returner_stamp(piece.affixed_stamp):
+		value *= RETURNER_CAPTURE_VALUE_SHARE
 	return SCORE_CAPTURE_STAMP + value
 
 ## What the capture does to the victim's golems beyond the lost stamp. A

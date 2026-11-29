@@ -474,7 +474,7 @@ portrait initial (44): sizes in `LabelSettings`, the face from `DisplayLabel`.
 
 **The world's own lettering and drawing - out of scope by the plan:**
 
-- `StampVisual.tscn` - the duration (OLDENGL), name (Rosemartin) and seeker
+- `StampVisual.tscn` - the duration (OLDENGL), name (Rosemartin) and returner
   labels.
 - `DialoguePanel.tscn` - the speaker's Rosemartin name, and the dialogue
   text's black ink (its face and size are Flavor's).

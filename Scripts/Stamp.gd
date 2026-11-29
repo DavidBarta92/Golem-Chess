@@ -7,7 +7,7 @@ const PLACEHOLDER_PIECE_VISUALS = preload("res://PieceVisualSets/placeholder.tre
 
 enum Role {
 	UNIT,
-	SEEKER,
+	RETURNER,
 	SHARED,
 	SE_TENANT,
 	OVERSEAL,
@@ -15,7 +15,7 @@ enum Role {
 
 @export var stamp_name: String = "New Stamp"
 @export var stamp_code: String = "New Stamp"
-@export_enum("Unit", "Seeker", "Shared", "Se-tenant", "Overseal") var role: int = Role.UNIT
+@export_enum("Unit", "Returner", "Shared", "Se-tenant", "Overseal") var role: int = Role.UNIT
 @export_enum("Animals", "Flora", "Celestials", "Archetypes", "Courtyard", "Structures") var Set: String = "Archetypes"
 @export var enabled: bool = true
 @export var duration: int = 3

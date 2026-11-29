@@ -564,8 +564,8 @@ static func expire_piece_stamp_due_to_duration_adjustment(game_state: GameStateD
 
 	piece.detach_stamp()
 
-	if MoveRules.is_seeker_stamp(expired_stamp):
-		return_stamp_to_owner_deck(game_state, piece_owner_player_id, expired_stamp.stamp_name, piece_pos, "expired_seeker", expired_stamp)
+	if MoveRules.is_returner_stamp(expired_stamp):
+		return_stamp_to_owner_deck(game_state, piece_owner_player_id, expired_stamp.stamp_name, piece_pos, "expired_returner", expired_stamp)
 		return
 
 	register_stamp_expiration(game_state, piece_owner_player_id, expired_stamp.stamp_name, piece_pos)
@@ -578,14 +578,14 @@ static func expire_piece_stamp_due_to_duration_adjustment(game_state: GameStateD
 	}, board_size)
 
 ## An Overseal going onto a golem that already has a stamp covers it: the
-## covered stamp is lost without firing anything, except a Seeker, which goes
+## covered stamp is lost without firing anything, except a Returner, which goes
 ## back to its owner's codex as it does when it runs out. The crown stays.
 static func cover_piece_stamp(game_state: GameStateData, owner_player_id: int, piece: Piece, piece_pos: Vector2) -> void:
 	if piece == null or piece.affixed_stamp == null:
 		return
 	var covered_stamp: Stamp = piece.detach_stamp()
-	if MoveRules.is_seeker_stamp(covered_stamp):
-		return_stamp_to_owner_deck(game_state, owner_player_id, covered_stamp.stamp_name, piece_pos, "covered_seeker", covered_stamp)
+	if MoveRules.is_returner_stamp(covered_stamp):
+		return_stamp_to_owner_deck(game_state, owner_player_id, covered_stamp.stamp_name, piece_pos, "covered_returner", covered_stamp)
 
 static func register_stamp_expiration(game_state: GameStateData, player_id: int, stamp_name: String, piece_pos: Vector2) -> void:
 	if game_state == null:
@@ -604,7 +604,7 @@ static func remove_piece_as_effect_capture(game_state: GameStateData, effect_own
 
 	var target_player_id: int = BoardConfig.get_player_id_for_color(target_piece.color)
 	var target_stamp: Stamp = target_piece.affixed_stamp
-	var target_was_seeker: bool = is_seeker_piece(target_piece)
+	var target_was_returner: bool = is_returner_piece(target_piece)
 
 	# Off the board before its own on_captured effect fires: a bomb there must
 	# not find it again, so a chain of bombs ends.
@@ -616,14 +616,14 @@ static func remove_piece_as_effect_capture(game_state: GameStateData, effect_own
 			"piece_pos": target_pos,
 			"stamp": target_stamp,
 		})
-		if target_was_seeker:
+		if target_was_returner:
 			return_stamp_to_owner_deck(game_state, target_player_id, target_stamp.stamp_name, target_pos, "effect_capture", target_stamp)
 
 	target_piece.detach_stamp()
 	respawn_captured_piece(game_state, target_piece, target_player_id)
 
-	if target_was_seeker:
-		DebugLog.info("Seeker removed by effect. Seeker stamp returned to player=%d deck. Effect owner=%d" % [target_player_id, effect_owner_player_id])
+	if target_was_returner:
+		DebugLog.info("Returner removed by effect. Returner stamp returned to player=%d deck. Effect owner=%d" % [target_player_id, effect_owner_player_id])
 
 static func respawn_captured_piece(game_state: GameStateData, captured_piece: Piece, player_id: int) -> bool:
 	if captured_piece == null or player_id < 0:
@@ -879,8 +879,8 @@ static func count_symbol_pieces_for_player(game_state: GameStateData, player_id:
 			count += 1
 	return count
 
-static func is_seeker_piece(piece: Piece) -> bool:
-	return piece != null && MoveRules.is_seeker_stamp(piece.affixed_stamp)
+static func is_returner_piece(piece: Piece) -> bool:
+	return piece != null && MoveRules.is_returner_stamp(piece.affixed_stamp)
 
 static func get_base_field_for_player(game_state: GameStateData, player_id: int) -> Vector2:
 	if game_state.player_base_fields.has(player_id):

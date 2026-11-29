@@ -55,7 +55,7 @@ Egy golemen egyszerre csak egy bélyeg lehet. A bélyeg nem vehető le és nem c
 Minden bélyegnek van:
 
 - **neve és szettje** – Udvar (Courtyard), Állatok (Animals), Flóra (Flora), Égitestek (Celestials), Építmények (Structures), Archetípusok (Archetypes), lásd 5.5;
-- **szerepe** – Egység, Kereső, Megosztott, Se-tenant vagy Overseal (lásd 5.4);
+- **szerepe** – Egység, Visszatérő, Megosztott, Se-tenant vagy Overseal (lásd 5.4);
 - **mozgásmintája** – egy 5×5-ös rács, a közepén a golemmel (lásd 5.1);
 - **időtartama** – hány lépést tehet vele a golem (lásd 5.2);
 - esetleg egy **hatása** és annak **kiváltója** (lásd 7.).
@@ -195,8 +195,8 @@ Ha az időtartam 0-ra csökken, a bélyeg **lejár**:
 
 - A bélyeg lekerül a golemről; a golem újra **üres** lesz (nem léphet, de új bélyeget kaphat).
 - A lejáró bélyeg **lejáratkor** kiváltódó hatása (ha van) érvényesül.
-- A nem Kereső bélyeg **végleg** kikerül a játékból – nem kerül vissza a kódexbe.
-- A **Kereső** bélyeg visszakerül a kódexbe, pontosan arra az oldalra és helyre, ahonnan felragasztották (lásd 5.4).
+- A nem Visszatérő bélyeg **végleg** kikerül a játékból – nem kerül vissza a kódexbe.
+- A **Visszatérő** bélyeg visszakerül a kódexbe, pontosan arra az oldalra és helyre, ahonnan felragasztották (lásd 5.4).
 
 Ha a lejárat lépés miatt történik, az a lépés még teljes értékű (a golem odalép, üt, vagy ha nem üt, kiváltja a „lépéskor” hatását), és csak utána jár le a bélyeg.
 
@@ -205,10 +205,10 @@ Ha a lejárat lépés miatt történik, az a lépés még teljes értékű (a go
 | Szerep | Szabály |
 |---|---|
 | **Egység (Unit)** | Alap bélyeg, nincs külön szabálya. |
-| **Kereső (Seeker)** | Ha a Kereső bélyeg lejár, vagy a golemet leütik (akár bomba által), a bélyeg **visszakerül a kódexbe** az eredeti oldalára és helyére, így később újra felragasztható. A győzelemhez nincs köze: nyerni a koronával lehet (lásd 2.5). |
+| **Visszatérő (Returner)** | Ha a Visszatérő bélyeg lejár, vagy a golemet leütik (akár bomba által), a bélyeg **visszakerül a kódexbe** az eredeti oldalára és helyére, így később újra felragasztható. A győzelemhez nincs köze: nyerni a koronával lehet (lásd 2.5). |
 | **Megosztott (Shared)** | A bélyeges golemet **mindkét játékos** irányíthatja a saját körében. A minta és az ütés az éppen irányító játékos szemszögéből értendő (a mintát az ő „előre” iránya szerint kell olvasni, és az ő színétől eltérő golemeket ütheti). A golem színe nem változik: csak a tulajdonosa nyerhet vele, és a tulajdonos alapsorára éled újra. |
 | **Se-tenant** | Ha egyszerre legalább **3** saját golemeden Se-tenant bélyeg van (a „sor”), a koronamérőd **mindig tele van**: koronázás után azonnal újratelik, és a −1 ellenséges koronapont sem csökkenti. Koronázni így is körönként egyszer lehet. Ha a sor megszakad, mert egy Se-tenant bélyeget leütnek, lejár vagy egy Overseal letakarja, és 3 alá csökken a számuk, a mérő **0-ra esik**, és onnan körönként töltődik tovább. (Egy bélyegből 2 példány is lehet a kódexben: 4 Se-tenant golemből egy elvesztése még nem szakítja meg a sort.) |
-| **Overseal** | **Bármelyik saját**, nem zárolt golemre felragasztható, akkor is, ha már van rajta bélyeg – ellenséges golemre nem. A letakart bélyeg **hatás nélkül elvész** (a „lejáratkor” hatása sem sül el), kivéve a **Kereső** bélyeget, amely visszakerül a kódexbe az eredeti oldalára és helyére. A golem koronája megmarad, és az Overseal bélyeg teljes időtartamával indul. |
+| **Overseal** | **Bármelyik saját**, nem zárolt golemre felragasztható, akkor is, ha már van rajta bélyeg – ellenséges golemre nem. A letakart bélyeg **hatás nélkül elvész** (a „lejáratkor” hatása sem sül el), kivéve a **Visszatérő** bélyeget, amely visszakerül a kódexbe az eredeti oldalára és helyére. A golem koronája megmarad, és az Overseal bélyeg teljes időtartamával indul. |
 
 ### 5.5 A szettek karaktere
 
@@ -247,7 +247,7 @@ Tempóval nyer: korán nyomást gyakorol, és nem hagy időt az ellenfélnek. B�
 - **Mozgás:** ugrások és vonalak a külső gyűrűig, főleg `X` mezőkkel.
 - **Élettartam:** főleg 1–2 lépés.
 - **Hatáscsalád:** morál, vagyis +1 időtartam a saját bélyegeknek. Minden kiváltóra másik bélyeg jut: felragasztáskor War Drummer, ütéskor Warlord, leütéskor Skirmisher, koronázáskor The Golem. A Berserk csak önmagát hosszabbítja. Kiegészítésként láthatatlanság: Prince, Assassin.
-- **Szerepek:** itt van a legtöbb Kereső (3).
+- **Szerepek:** itt van a legtöbb Visszatérő (3).
 - **Új bélyeg:** rövid élet, sok `X`, messzire érő minta. Hatásként morált kapjon, vagy maradjon hatás nélküli erős harcos.
 
 #### Építmények (Structures) – az erődítmény
@@ -318,7 +318,7 @@ Hosszú távra tervez: az időt és a koronát irányítja. Keveset üt, de kor�
 1. Az ütő golem a célmezőre lép, a leütött golem lekerül a tábláról.
 2. A leütött golem bélyegének **„ha leütik”** hatása (ha van) kiváltódik – már az ütő golemmel a mezőjén, így az ottani mezőt is jelölő bomba az ütő golemet is leüti (lásd 7.1).
 3. Kiváltódik az ütő golem **„ha üt”** hatása (ha van).
-4. A leütött golem elveszíti a bélyegét. A nem Kereső bélyeg végleg elvész; a **Kereső** bélyeg visszakerül a tulajdonosa kódexébe. Ha a golemen **korona** volt, az is lekerül, és a tulajdonos mérője 0-ról kezd újra töltődni.
+4. A leütött golem elveszíti a bélyegét. A nem Visszatérő bélyeg végleg elvész; a **Visszatérő** bélyeg visszakerül a tulajdonosa kódexébe. Ha a golemen **korona** volt, az is lekerül, és a tulajdonos mérője 0-ról kezd újra töltődni.
 5. A leütött golem újraéled az alábbi szabályok szerint.
 
 ### 6.2 Újraéledés és zárolás
@@ -341,7 +341,7 @@ Ezért minden második ütés ténylegesen csökkenti az ellenfél golemjeinek s
 
 ### 6.3 Ütés hatás által
 
-A **bomba** hatás által eltávolított golemek (saját és ellenséges egyaránt) ugyanúgy leütöttnek számítanak: bélyegüket és koronájukat elveszítik (a Kereső visszakerül a kódexbe), és a fenti újraéledési szabályok vonatkoznak rájuk. A bomba a **nem üthető** golemeket is eltávolítja. A bomba által leütött golem előbb lekerül a tábláról, és csak utána sül el a saját „ha leütik” hatása: egy újabb bomba így láncreakciót indíthat, de ugyanazt a golemet nem találja el kétszer.
+A **bomba** hatás által eltávolított golemek (saját és ellenséges egyaránt) ugyanúgy leütöttnek számítanak: bélyegüket és koronájukat elveszítik (a Visszatérő visszakerül a kódexbe), és a fenti újraéledési szabályok vonatkoznak rájuk. A bomba a **nem üthető** golemeket is eltávolítja. A bomba által leütött golem előbb lekerül a tábláról, és csak utána sül el a saját „ha leütik” hatása: egy újabb bomba így láncreakciót indíthat, de ugyanazt a golemet nem találja el kétszer.
 
 ---
 
@@ -382,7 +382,7 @@ Több hatás egy 5×5-ös **hatásmintát** használ, amely ugyanúgy értendő,
 | **Nem üthető** (uncapturable) | 3 kör-lépésig a golemet nem lehet lépéssel leütni. A bomba ellen nem véd. |
 | **+1 saját időtartam** (increase_own_durations) | Minden bélyeges golemed időtartama 1-gyel nő. |
 | **+1 ellenséges időtartam** (increase_enemy_durations) | Az ellenfél minden bélyeges golemjének időtartama 1-gyel nő. |
-| **−1 saját időtartam** (decrease_own_durations) | Minden bélyeges golemed időtartama 1-gyel csökken. Ami 0-ra ér, lejár (a Kereső visszakerül a kódexbe). |
+| **−1 saját időtartam** (decrease_own_durations) | Minden bélyeges golemed időtartama 1-gyel csökken. Ami 0-ra ér, lejár (a Visszatérő visszakerül a kódexbe). |
 | **−1 ellenséges időtartam** (decrease_enemy_durations) | Az ellenfél minden bélyeges golemjének időtartama 1-gyel csökken; ami 0-ra ér, lejár. |
 | **+1 saját bélyeg** (increase_self_duration) | Csak ennek a bélyegnek az időtartama nő 1-gyel. |
 | **+1 saját koronapont** (gain_crown_point) | A koronamérőd 1 ponttal nő, legfeljebb a teli mérőig – akkor is, ha a koronád a táblán van. |
@@ -406,7 +406,7 @@ A tiltott és lefagyasztott mezők, valamint a láthatatlan és nem üthető vé
 Haladó játékosoknak – egy lépés eseményei ebben a sorrendben történnek:
 
 1. A leütendő golem **„ha leütik”** hatása.
-2. A leütött golem Kereső bélyege visszakerül a kódexbe.
+2. A leütött golem Visszatérő bélyege visszakerül a kódexbe.
 3. Az ütő golem a célmezőre kerül.
 4. Az ütő golem **„ha üt”** hatása.
 5. A leütött golem elveszíti a bélyegét és újraéled (zárolás / feloldás).
@@ -457,7 +457,7 @@ A kezdőpakli („Nagyapa kódexe”) sorrendben: Lance, Archer, Monk / Silver G
 4. Első kör: legalább egy bélyeg felragasztása, majd Kör vége (3 felragasztás után automatikus).
 5. Későbbi körök: (lapozás) → (felragasztás, koronázás) → **lépés, ami kötelező és lezárja a kört**.
 6. A most bélyegzett golem a körben kimerült. Kör vége gomb csak akkor, ha nincs lépés, de van kimerült vagy lefagyasztott golem.
-7. Lépésenként −1 időtartam; 0-nál a bélyeg lejár (a Kereső visszakerül a kódexbe, a többi elvész). Az Overseal bélyeges golemre is ragasztható, és hatás nélkül letakarja a régi bélyeget.
+7. Lépésenként −1 időtartam; 0-nál a bélyeg lejár (a Visszatérő visszakerül a kódexbe, a többi elvész). Az Overseal bélyeges golemre is ragasztható, és hatás nélkül letakarja a régi bélyeget.
 8. A leütött golem zárolva éled újra az alapsoron; a következő leütés feloldja, de az az újabb golem végleg elvész.
 9. Korona: saját körönként +1 pont (a fekete 1 ponttal indul); 6 pontnál feltehető bármelyik golemre, ami arra a körre kimeríti. Újabb 6 ponttal áthelyezhető egy másik golemre. Leütéskor elvész, és a pontok 0-ról gyűlnek újra. 3 Se-tenant bélyeges golemmel a mérő mindig tele van; ha a sor megszakad, 0-ra esik.
 10. Győzelem: megkoronázott golem az ellenfél bázisán. Vereség: nincs akció a kör elején, vagy lejárt óra.
@@ -478,12 +478,12 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Berserk ★** | Egység | 1 | <code>..X..<br>.X.X.<br>..@..<br>.X.X.<br>..X..</code> | *ha üt:* +1 időtartam erre a bélyegre |
 | **Bishop** | Egység | 1 | <code>X...X<br>.X.X.<br>..@..<br>.X.X.<br>X...X</code> | – |
 | **Duke** | Egység | 1 | <code>.X.X.<br>..X..<br>X.@.X<br>..X..<br>.X.X.</code> | – |
-| **Gold General ★** | Kereső | 2 | <code>X...X<br>.XXX.<br>.m@m.<br>.mmm.<br>.....</code> | – |
+| **Gold General ★** | Visszatérő | 2 | <code>X...X<br>.XXX.<br>.m@m.<br>.mmm.<br>.....</code> | – |
 | **Knight ★** | Egység | 2 | <code>.X.X.<br>X...X<br>..@..<br>X...X<br>.X.X.</code> | – |
 | **Lance ★** | Egység | 1 | <code>.XXX.<br>..X..<br>..@..<br>..X..<br>.....</code> | – |
 | **Monk ★** | Egység | 1 | <code>..X..<br>.X.X.<br>..@..<br>.XXX.<br>.....</code> | – |
-| **Prince** | Kereső | 2 | <code>.....<br>.mmm.<br>.m@m.<br>..m..<br>.....</code> | *felragasztáskor:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
-| **Silver General ★** | Kereső | 2 | <code>c...c<br>.XXX.<br>.m@m.<br>.mmm.<br>.....</code> | – |
+| **Prince** | Visszatérő | 2 | <code>.....<br>.mmm.<br>.m@m.<br>..m..<br>.....</code> | *felragasztáskor:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
+| **Silver General ★** | Visszatérő | 2 | <code>c...c<br>.XXX.<br>.m@m.<br>.mmm.<br>.....</code> | – |
 | **Skirmisher** | Egység | 1 | <code>..c..<br>c...c<br>..@..<br>..m..<br>m...m</code> | *ha leütik:* +1 időtartam minden bélyeges golemedre |
 | **The Golem ★** | Egység | 2 | <code>.....<br>..X..<br>.X@X.<br>..X..<br>.....</code> | *ha megkoronázzák:* +1 időtartam minden bélyeges golemedre |
 | **War Drummer ★** | Egység | 3 | <code>.....<br>.m.m.<br>..@..<br>.m.m.<br>.....</code> | *felragasztáskor:* +1 időtartam minden bélyeges golemedre |
@@ -495,7 +495,7 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 |---|---|:---:|---|---|
 | **Bear** | Egység | 2 | <code>X...X<br>..X..<br>..@..<br>..m..<br>m...m</code> | – |
 | **Blackbird** | Egység | 2 | <code>m.m.m<br>.....<br>m.@.m<br>.....<br>m.m.m</code> | – |
-| **Cat** | Kereső | 2 | <code>X...X<br>.X.X.<br>..@..<br>..m..<br>.....</code> | *ha üt:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
+| **Cat** | Visszatérő | 2 | <code>X...X<br>.X.X.<br>..@..<br>..m..<br>.....</code> | *ha üt:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
 | **Crocodile** | Egység | 2 | <code>.....<br>.cXc.<br>.c@c.<br>..m..<br>.....</code> | *felragasztáskor:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
 | **Dog** | Egység | 2 | <code>m...m<br>.ccc.<br>..@..<br>..m..<br>.....</code> | – |
 | **Dragon** | Egység | 2 | <code>.....<br>.X.X.<br>.X@X.<br>.X.X.<br>.....</code> | *ha üt:* Nem üthető: ezt a golemet 3 kör-lépésig nem lehet leütni |
@@ -519,7 +519,7 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Cherry tree** | Egység | 3 | <code>.....<br>.mXm.<br>.m@m.<br>.mmm.<br>.....</code> | *lépéskor:* +1 időtartam erre a bélyegre |
 | **Fly agaric** | Overseal | 2 | <code>.....<br>.m.m.<br>.m@m.<br>..m..<br>.....</code> | *ha leütik:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.....<br>.....<br>..#..<br>.....<br>.....</code> |
 | **Larch** | Egység | 4 | <code>.....<br>.mXm.<br>.X@X.<br>.mmm.<br>.....</code> | – |
-| **Lotus** | Kereső | 1 | <code>.....<br>.XmX.<br>.m@m.<br>.mmm.<br>.....</code> | *ha megkoronázzák:* −1 koronapont az ellenfélnek |
+| **Lotus** | Visszatérő | 1 | <code>.....<br>.XmX.<br>.m@m.<br>.mmm.<br>.....</code> | *ha megkoronázzák:* −1 koronapont az ellenfélnek |
 | **Magnolia** | Egység | 3 | <code>..X..<br>..X..<br>mm@mm<br>..m..<br>..X..</code> | – |
 | **Oak** | Egység | 4 | <code>.....<br>.mmm.<br>.m@m.<br>.mmm.<br>.....</code> | *lépéskor:* Bázis áthelyezése: a bázisod a jelölt mezőre kerül <code>.....<br>..#..<br>..@..<br>.....<br>.....</code> |
 | **Olive tree** | Egység | 3 | <code>.....<br>.mXm.<br>.m@m.<br>.mmm.<br>.....</code> | *lejáratkor:* Bélyeglopás: egy véletlen bélyeg az ellenfél nyitott oldaláról a tiédre kerül |
@@ -573,7 +573,7 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 
 | Bélyeg | Szerep | Időtartam | Mozgásminta | Hatás |
 |---|---|:---:|---|---|
-| **Adventurer** | Kereső | 1 | <code>.....<br>.ccc.<br>.c@m.<br>.mmm.<br>.....</code> | – |
+| **Adventurer** | Visszatérő | 1 | <code>.....<br>.ccc.<br>.c@m.<br>.mmm.<br>.....</code> | – |
 | **Advocate** | Egység | 2 | <code>.....<br>.mcm.<br>.c@m.<br>.cmc.<br>.....</code> | *lejáratkor:* Előhívás: egy új **Sun** bélyeget ragaszt a kódexed legközelebbi üres helyére |
 | **Architect** | Egység | 2 | <code>.....<br>.mcm.<br>.m@c.<br>.cmc.<br>.....</code> | *felragasztáskor:* Előhívás: egy új **Architect** bélyeget ragaszt a kódexed legközelebbi üres helyére |
 | **Campaigner** | Egység | 2 | <code>.....<br>.cmm.<br>.c@m.<br>.ccm.<br>.....</code> | *lépéskor:* −1 koronapont az ellenfélnek |
@@ -587,6 +587,6 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Logistician** | Egység | 2 | <code>.....<br>.mcc.<br>.m@c.<br>.mmc.<br>.....</code> | – |
 | **Mediator** | Egység | 1 | <code>.....<br>.ccm.<br>.c@m.<br>.cmm.<br>.....</code> | *lejáratkor:* +1 időtartam minden bélyeges golemedre |
 | **Protagonist** | Egység | 4 | <code>.....<br>.mmm.<br>.c@m.<br>.ccc.<br>.....</code> | *lépéskor:* Bélyeglopás: egy véletlen bélyeg az ellenfél nyitott oldaláról a tiédre kerül |
-| **Virtuoso** | Kereső | 3 | <code>.....<br>.ccc.<br>.m@c.<br>.mmm.<br>.....</code> | *ha üt:* Bélyeglopás: egy véletlen bélyeg az ellenfél nyitott oldaláról a tiédre kerül |
+| **Virtuoso** | Visszatérő | 3 | <code>.....<br>.ccc.<br>.m@c.<br>.mmm.<br>.....</code> | *ha üt:* Bélyeglopás: egy véletlen bélyeg az ellenfél nyitott oldaláról a tiédre kerül |
 
 ★ = a kezdőpakli („Nagyapa kódexe”) része.

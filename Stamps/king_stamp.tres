@@ -13,6 +13,6 @@ enabled = false
 estimated_value = 45.19
 white_piece_texture = ExtResource("3_ywkix")
 black_piece_texture = ExtResource("1_4ea1p")
-description = "A Seeker stamp: it returns to your codex when it is captured or runs out."
+description = "A Returner stamp: it returns to your codex when it is captured or runs out."
 movement_pattern = Array[Array]([[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 0, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]])
 metadata/_custom_type_script = "uid://ceu346mj3mqc5"

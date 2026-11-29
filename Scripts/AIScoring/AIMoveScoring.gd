@@ -344,7 +344,7 @@ func score_affix_setup_with_stamp_value_weight(
 	return score
 
 ## What an Overseal throws away when it goes onto a golem that already has a
-## stamp: the turns the covered stamp had left and, unless it is a Seeker that
+## stamp: the turns the covered stamp had left and, unless it is a Returner that
 ## goes back to the codex, the stamp itself, at what it is still worth. Weighed
 ## like the new stamp's own value, so a nearly spent stamp costs little to
 ## cover, though never less than an empty golem.
@@ -352,7 +352,7 @@ func score_covered_stamp_loss(piece: Piece, stamp_value_weight: float) -> float:
 	if piece == null or piece.affixed_stamp == null:
 		return 0.0
 	var loss: float = float(maxi(0, piece.turns_remaining)) * 2.0
-	if !MoveRules.is_seeker_stamp(piece.affixed_stamp):
+	if !MoveRules.is_returner_stamp(piece.affixed_stamp):
 		var value_above_average: float = (AIStampValues.get_stamp_remaining_value(piece.affixed_stamp, piece.turns_remaining) - AIStampValues.stamp_value_fresh_mean) * STAMP_ESTIMATE_POINT_SCORE
 		loss += SCORE_AFFIX_STAMP + value_above_average * stamp_value_weight
 	return maxf(0.0, loss)

@@ -126,8 +126,8 @@ static func duration_factor(duration: float, weights: StampValueWeights) -> floa
 
 static func role_factor(role: int, weights: StampValueWeights) -> float:
 	match role:
-		Stamp.Role.SEEKER:
-			return weights.role_seeker
+		Stamp.Role.RETURNER:
+			return weights.role_returner
 		Stamp.Role.SHARED:
 			return weights.role_shared
 		Stamp.Role.SE_TENANT:

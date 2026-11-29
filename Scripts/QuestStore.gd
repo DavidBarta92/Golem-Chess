@@ -376,6 +376,7 @@ func _normalize_quest(raw: Dictionary) -> Dictionary:
 	var done: bool = bool(raw.get("done", false)) or progress >= target
 	if done:
 		progress = target
+	var condition: String = str(raw.get("condition", "")).strip_edges()
 	return {
 		"id": quest_id,
 		"key": str(raw.get("key", "")).strip_edges(),
@@ -389,7 +390,7 @@ func _normalize_quest(raw: Dictionary) -> Dictionary:
 		"done": done,
 		"created_at": maxi(0, int(raw.get("created_at", 0))),
 		"expires_at": maxi(0, int(raw.get("expires_at", 0))) if kind == KIND_DAILY else 0,
-		"condition": str(raw.get("condition", "")).strip_edges(),
-		"param": str(raw.get("param", "")).strip_edges(),
+		"condition": condition,
+		"param": QuestCondition.migrate_param(condition, str(raw.get("param", "")).strip_edges()),
 		"template": str(raw.get("template", "")).strip_edges(),
 	}

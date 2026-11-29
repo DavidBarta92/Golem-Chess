@@ -16,7 +16,7 @@ class_name QuestCondition
 ##   SOLVE_PUZZLES     puzzle_solved    -  (a new puzzle; a solved one again only
 ##                                         once every puzzle is solved)
 ##   OPEN_SCREEN       screen_opened    "collection" / "bourse" / "puzzles"
-##   AFFIX_ROLE        stamp_affixed    a role ("Seeker", ...)
+##   AFFIX_ROLE        stamp_affixed    a role ("Returner", ...)
 ##   AFFIX_EFFECT      stamp_affixed    an effect type ("bomb", ...)
 ##   AFFIX_SPECIFIC    stamp_affixed    a stamp's name
 ##   CAPTURE_PIECES    piece_captured   the capturing stamp's name; empty: any
@@ -106,8 +106,10 @@ const MODE_MULTIPLAYER: String = "multiplayer"
 const MODE_RANDOM: String = "random"
 const SETS: Array[String] = ["Animals", "Flora", "Celestials", "Archetypes", "Courtyard", "Structures"]
 ## Stamp.role, by its number. Unit is every plain stamp: a quest asks for the others.
-const ROLES: Array[String] = ["Unit", "Seeker", "Shared", "Se-tenant", "Overseal"]
+const ROLES: Array[String] = ["Unit", "Returner", "Shared", "Se-tenant", "Overseal"]
 const ROLE_UNIT: String = "Unit"
+## Role names a saved quest may still carry from before a role was renamed.
+const ROLE_RENAMES: Dictionary = {"Seeker": "Returner"}
 const EFFECTS: Array[String] = [
 	"steal_stamp", "grant_stamp", "give_stamp", "move_base", "invisible_to_enemy",
 	"invalid_squares", "frozen_squares", "bomb", "uncapturable",
@@ -307,6 +309,14 @@ static func param_label(type: int, param: String) -> String:
 			return str(SCREEN_LABELS.get(param, param))
 		Type.AFFIX_EFFECT:
 			return "QUEST_EFFECT_%s" % param.to_upper()
+		Type.AFFIX_ROLE:
+			return "QUEST_ROLE_%s" % param.to_upper().replace("-", "_")
+	return param
+
+## A saved quest's param as it reads now: an old role name becomes the new one.
+static func migrate_param(condition_id: String, param: String) -> String:
+	if condition_id == id_of(Type.AFFIX_ROLE):
+		return str(ROLE_RENAMES.get(param, param))
 	return param
 
 ## The type's own title and text, for a quest that does not bring its own:

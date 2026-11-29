@@ -21,8 +21,8 @@ static func has_any_piece(pieces: Dictionary, player_color: int) -> bool:
 static func stamp_can_be_used(stamp: Stamp) -> bool:
 	return stamp != null && (stamp.duration > 0 || stamp.duration == -1)
 
-static func is_seeker_stamp(stamp: Stamp) -> bool:
-	return stamp != null && stamp.role == Stamp.Role.SEEKER
+static func is_returner_stamp(stamp: Stamp) -> bool:
+	return stamp != null && stamp.role == Stamp.Role.RETURNER
 
 static func is_shared_stamp(stamp: Stamp) -> bool:
 	return stamp != null && stamp.role == Stamp.Role.SHARED

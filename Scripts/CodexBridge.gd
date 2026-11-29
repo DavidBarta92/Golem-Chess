@@ -165,7 +165,7 @@ func serialize_stamp(stamp: Stamp) -> Dictionary:
 		"name": stamp.stamp_name,
 		"code": stamp.stamp_code,
 		"role": stamp.role,
-		"is_seeker": MoveRules.is_seeker_stamp(stamp),
+		"is_returner": MoveRules.is_returner_stamp(stamp),
 		"duration": stamp.duration,
 		"symbol": stamp.symbol,
 		"description": stamp.description,
