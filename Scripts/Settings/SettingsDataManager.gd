@@ -8,7 +8,7 @@ var PATH: String = "user://" + FILE_NAME
 const CRT_OVERLAY_SCENE = preload("res://Scenes/CrtOverlay.tscn")
 ## The CRT pass reworks the finished frame, so it sits above every other canvas
 ## layer: the scene transition (1000), the embedded popup windows (1024), the
-## top bar (1200), the scenes' paper (1210) and the hint arrows (1250) included.
+## top bar (1200) and the scenes' paper (1210) included.
 const CRT_LAYER: int = RenderingServer.CANVAS_LAYER_MAX
 
 var settingsData_: Dictionary = {}

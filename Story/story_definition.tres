@@ -136,6 +136,7 @@ auto_continue_after_completion = true
 
 [sub_resource type="Resource" id="Resource_comic_ch01_buy_packs"]
 script = ExtResource("6_comic_node")
+page_paths = Array[String](["res://Story/Comic/ch01_buy_packs_p01.tscn"])
 id = "comic_ch01_buy_packs"
 display_name = "A Buy Pack bemutatása"
 completion_scene_path = "res://Scenes/Collection.tscn"

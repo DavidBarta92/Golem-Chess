@@ -74,6 +74,9 @@ var pull_yaw: float = 0.0
 var shake_amount: float = 0.0
 ## Where the pack is moved to, on top of its sway.
 var drop_offset: Vector3 = Vector3.ZERO
+## A lean held on top of the sway, in degrees (pitch, yaw, roll): how a pack
+## handed over in a comic stands in the drawing, before it settles upright.
+var pose_offset_degrees: Vector3 = Vector3.ZERO
 var on_stage: bool = false
 var stage_pack_area: Rect2 = Rect2()
 var tear_front: float = 0.0
@@ -265,7 +268,7 @@ func _process(delta: float) -> void:
 	current_pitch = lerpf(current_pitch, target_pitch * motion_amount, smoothing)
 	current_roll = lerpf(current_roll, target_roll * motion_amount, smoothing)
 	current_float = lerpf(current_float, target_float * motion_amount, smoothing)
-	pack_pivot.rotation_degrees = Vector3(current_pitch, current_yaw + pull_yaw, current_roll)
+	pack_pivot.rotation_degrees = Vector3(current_pitch, current_yaw + pull_yaw, current_roll) + pose_offset_degrees
 	var tremble := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * shake_amount
 	pack_pivot.position = Vector3(0.0, current_float, 0.0) + drop_offset + tremble
 	_update_foil_tilt_offset()

@@ -395,7 +395,7 @@ func _reveal_next_group() -> bool:
 	var speaking_panel: ComicPanelView = _find_speaking_panel(_current_group_index)
 	if speaking_panel != null:
 		_show_dialogue(speaking_panel)
-	else:
+	elif !_group_keeps_previous_line(group_panels):
 		_hide_dialogue()
 
 	_is_group_revealing = true
@@ -693,6 +693,17 @@ func _settle_dialogue_box() -> void:
 		push_warning("ComicPage '%s': a line needs %d px but the layout reserves %d at (%d, %d)." % [
 			name, int(root.size.y), int(_dialogue_rect.size.y),
 			int(_dialogue_rect.position.x), int(_dialogue_rect.position.y)])
+
+func _group_keeps_previous_line(group_panels: Array) -> bool:
+	for panel in group_panels:
+		if (panel as ComicPanelView).keeps_previous_line:
+			return true
+	return false
+
+## Sends the line on screen away, for a panel that keeps it up for a while
+## (ComicPanelView.keeps_previous_line).
+func hide_dialogue() -> void:
+	_hide_dialogue()
 
 func _hide_dialogue() -> void:
 	_dialogue_queue.clear()

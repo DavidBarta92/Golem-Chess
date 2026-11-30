@@ -11,7 +11,7 @@ class_name RewardSceneBase
 ##   * the left column: a preset image with a character talking underneath it
 ##   * paying the reward out exactly once, no matter how often the scene is
 ##     re-entered (a crash, an alt-f4, a retried fight)
-##   * unlocking menu features, which is what makes the FeatureHint arrows in
+##   * unlocking menu features, which is what makes the FeatureHint glows in
 ##     the main menu appear
 ##   * completing the story node when the player clicks past the last line
 

@@ -169,6 +169,11 @@ const PLACEHOLDER_UNREVEALED_ALPHA: float = 0.18
 ## opening line spoken over an empty page.
 @export var dialogue_only: bool = false
 
+## A panel with no line of its own sends the last line away as it starts. On,
+## the line stays up until the page is told to hide it (ComicPageView.hide_dialogue)
+## - for a beat that takes the words away at a moment of its own choosing.
+@export var keeps_previous_line: bool = false
+
 ## Seconds after this panel's last line has finished typing before the page
 ## moves on by itself. Negative waits for a click, which is the normal case.
 ## Use it for a closing run that should play out on its own.

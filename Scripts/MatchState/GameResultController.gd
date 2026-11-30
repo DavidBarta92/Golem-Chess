@@ -49,6 +49,14 @@ func finish_game(winner_color: int) -> void:
 	match_board.game_finished.emit(winner_color)
 	if match_board.hold_after_result:
 		return
+	if should_offer_retry(winner_color):
+		# The question waits under the result for as long as it takes.
+		match_board.get_turn_hud_controller().show_retry_prompt(
+			rewards_presented and last_match_rated,
+			Callable(self, "_on_retry_answered").bind(true),
+			Callable(self, "_on_retry_answered").bind(false)
+		)
+		return
 
 	var result_wait_seconds: float = 0.05 if match_board.should_skip_visual_animations() else 8.0
 	await match_board.get_tree().create_timer(result_wait_seconds).timeout
@@ -66,6 +74,25 @@ func finish_game(winner_color: int) -> void:
 	var scene_tree: SceneTree = match_board.get_tree()
 	if scene_tree != null:
 		SceneTransition.change_scene(next_scene)
+
+## A lost story boss fight whose node asks "play again right away?"
+## (PROMPT_RETRY): the question goes under the result, on this board.
+func should_offer_retry(winner_color: int) -> bool:
+	if match_board.tutorial_mode_active or GameConfig.is_ai_vs_ai_batch:
+		return false
+	if !StoryManager.is_story_match_active() or did_local_player_win(winner_color):
+		return false
+	return StoryManager.should_prompt_retry_after_loss()
+
+func _on_retry_answered(again: bool) -> void:
+	if match_board != null and is_instance_valid(match_board):
+		var match_parent: Node = match_board.get_parent()
+		if match_parent != null and is_instance_valid(match_parent) and match_parent.has_method("close_game_connection"):
+			match_parent.close_game_connection()
+	if again:
+		StoryManager.retry_lost_match()
+	else:
+		StoryManager.leave_lost_match()
 
 ## Gives a story boss the last word. On a loss it speaks over the finished
 ## board during the wait before the defeat comic; on a win it hands its line to

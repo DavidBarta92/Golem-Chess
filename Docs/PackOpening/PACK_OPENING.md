@@ -24,6 +24,36 @@ as if it had come from behind it. Rendering the pack on the whole screen is what
 lets the torn strip fly anywhere; it costs more than the small picture, so only the
 opened pack does it.
 
+## A pack handed over in a comic
+
+`present_handed_pack` opens a pack that someone gives the player on a comic page,
+without the collection. After Boss 3, Edmund gives a Citadel Guard pack. The
+page's `ComicPackHandover` beat (see
+[Story/README.md](../../Story/README.md), *A pack handed over*) adds the pack to
+the player's unopened packs, and hands the overlay the pose of the drawn pack in
+the viewport's units.
+
+From there it differs from the collection's opening in a few ways:
+
+- The pack fades in where it is drawn, turned and leaning as in the drawing
+  (`Pack3DView.pose_offset_degrees`). A drawing of other proportions is met by
+  stretching or squashing it along its length (`start_squash`, the control's
+  scale.y against scale.x). Its sway is held at 0 meanwhile (`motion_amount`), so that it sits
+  exactly in the drawing's pose. It then settles over the travel time into the
+  spot a single pack takes in the selection: upright, unsquashed and swaying,
+  while the dim comes up behind it. It cannot be clicked until it has arrived.
+- It is the only pack shown, whatever else the player has. There are no Back or
+  Open all buttons, and Back does nothing while the pack is waiting to be
+  opened.
+- When the stamps have gone, the overlay does not show the player's other packs.
+  It fades out over `HANDED_CLOSE_SECONDS` and emits `closed`, and the comic moves
+  on under it. The stamps fly to the middle of the screen, since there is no
+  album to fly to.
+
+The overlay hangs its layer on whatever Control it is given (`collection`). That
+Control also lends it its theme, so the handover beat sets the collection's theme
+on itself first.
+
 ## Keeping it smooth
 
 The player must never see a stop, least of all when the mouse comes down on a pack.

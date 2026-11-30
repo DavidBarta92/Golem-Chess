@@ -60,6 +60,9 @@ const OVERLAY_STATE_FOCUSED: String = "focused"
 const OVERLAY_STATE_TEARING: String = "tearing"
 const OVERLAY_STATE_OPENING: String = "opening"
 const OVERLAY_STATE_REWARDS: String = "rewards"
+## A handed pack's overlay ends by fading into the scene under it, which then
+## moves on: slower than the collection's, where the room is simply back.
+const HANDED_CLOSE_SECONDS: float = 0.6
 
 ## The room the overlay opens over: it holds the overlay's layer, and lends it its
 ## theme and viewport.
@@ -92,6 +95,9 @@ var opening_speed: float = 1.0
 var focused_pack_node: Control
 var overlay_state: String = ""
 var overlay_animating: bool = false
+## Set while a pack someone handed over is being opened (present_handed_pack):
+## the only pack shown, whatever else the player has.
+var handed_pack_id: String = ""
 
 func _init(new_collection: Control, new_book_node: Control) -> void:
 	collection = new_collection
@@ -111,9 +117,87 @@ func open() -> void:
 		return
 	_show_pack_selection_overlay(true)
 
+func is_handing() -> bool:
+	return !handed_pack_id.is_empty()
+
+## A pack someone hands over in a scene, already among the player's unopened
+## packs. It shows up where it is drawn (`start_centre`, `start_face_height`,
+## `start_rotation`, `start_tilt_degrees`, in the viewport's units;
+## `start_squash` is its height against its width, for a drawing of other
+## proportions than the pack), fades in there over `appear_seconds`, and then settles over
+## `travel_seconds` into the spot a single pack takes in the collection, while
+## the dark comes up behind it. From there it opens as any pack does - only it
+## is the one pack shown, there is no way back, and when its stamps have gone
+## the overlay fades out and `closed` is emitted, for the scene to move on.
+func present_handed_pack(pack_id: String, start_centre: Vector2, start_face_height: float, start_rotation: float, start_tilt_degrees: Vector3, start_squash: float, appear_seconds: float, travel_seconds: float) -> void:
+	if is_active() or PlayerProgressStore.get_unopened_pack_count(pack_id) <= 0:
+		return
+	handed_pack_id = pack_id
+	_ensure_pack_overlay()
+	if !is_active():
+		handed_pack_id = ""
+		return
+
+	_reset_pack_overlay_content()
+	overlay_state = OVERLAY_STATE_SELECTION
+	overlay_animating = true
+	focused_pack_node = null
+	reward_layer.visible = false
+	reward_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pack_layer.visible = true
+	pack_layer.mouse_filter = Control.MOUSE_FILTER_PASS
+	pack_layer.move_to_front()
+	pack_fx_layer.move_to_front()
+	pack_footer.move_to_front()
+	pack_overlay.visible = true
+	pack_overlay.modulate.a = 1.0
+	pack_dim_rect.color = Color(PACK_OVERLAY_DIM, 0.0)
+	_set_pack_hint("")
+
+	var pack_view := _create_opening_pack_node(0, pack_id, 1) as Pack3DView
+	opening_pack_nodes.append(pack_view)
+	pack_layer.add_child(pack_view)
+	var target_position: Vector2 = _get_selection_pack_positions(1)[0]
+	pack_view.set_meta("selection_position", target_position)
+	# Sized as it will end, then scaled down or up to the drawing.
+	var face_height: float = pack_view.get_frame_height() * Pack3DView.get_pack_share()
+	var start_scale: float = start_face_height / maxf(face_height, 1.0)
+	pack_view.scale = Vector2(start_scale, start_scale * start_squash)
+	pack_view.rotation = start_rotation
+	pack_view.position = start_centre - pack_view.size * 0.5
+	pack_view.pose_offset_degrees = start_tilt_degrees
+	# Held still in the drawing's pose; its sway comes back as it settles.
+	pack_view.motion_amount = 0.0
+	pack_view.modulate.a = 0.0
+	# Not to be picked up until it has arrived.
+	pack_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pack_view.set_hover_tracking_enabled(false)
+	# Rendered every frame while it turns and travels.
+	pack_view.set_selected(true)
+
+	var tween := pack_overlay.create_tween()
+	tween.tween_callback(func() -> void: SFXManager.play("pack_crinkle"))
+	tween.tween_property(pack_view, "modulate:a", 1.0, appear_seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(pack_view, "position", target_position, travel_seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(pack_view, "scale", Vector2.ONE, travel_seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(pack_view, "rotation", 0.0, travel_seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(pack_view, "pose_offset_degrees", Vector3.ZERO, travel_seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(pack_view, "motion_amount", 1.0, travel_seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(pack_dim_rect, "color:a", PACK_OVERLAY_DIM.a, travel_seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(Callable(self, "_finish_handed_pack_arrival").bind(pack_view))
+
+func _finish_handed_pack_arrival(pack_view: Pack3DView) -> void:
+	if !is_active() or overlay_state != OVERLAY_STATE_SELECTION or !is_instance_valid(pack_view):
+		return
+	pack_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	_finish_pack_selection_fly_in()
+
 func handle_back_pressed() -> bool:
 	if !is_active():
 		return false
+	if is_handing() and overlay_state == OVERLAY_STATE_SELECTION:
+		# A handed pack is not put back: it is opened here.
+		return true
 	if overlay_state == OVERLAY_STATE_TEARING:
 		# A pack once started cannot be closed again: it finishes.
 		if pack_tear != null and is_instance_valid(pack_tear):
@@ -313,7 +397,7 @@ func _set_pack_hint(text: String) -> void:
 	if pack_hint_label != null and is_instance_valid(pack_hint_label):
 		pack_hint_label.text = text
 	if pack_footer_buttons != null and is_instance_valid(pack_footer_buttons):
-		pack_footer_buttons.visible = overlay_state == OVERLAY_STATE_SELECTION and !overlay_animating
+		pack_footer_buttons.visible = overlay_state == OVERLAY_STATE_SELECTION and !overlay_animating and !is_handing()
 	if open_all_button != null and is_instance_valid(open_all_button):
 		open_all_button.visible = opening_pack_nodes.size() > 1
 
@@ -327,7 +411,7 @@ func _sync_pack_overlay_rect() -> void:
 	pack_overlay.offset_bottom = 0.0
 
 func _show_pack_selection_overlay(animate_in: bool) -> void:
-	if PlayerProgressStore.get_unopened_pack_count() <= 0:
+	if PlayerProgressStore.get_unopened_pack_count(handed_pack_id) <= 0:
 		_close_pack_overlay(true)
 		return
 
@@ -360,7 +444,11 @@ func _show_pack_selection_overlay(animate_in: bool) -> void:
 		fade_tween.tween_property(pack_overlay, "modulate:a", 1.0, 0.16)
 
 	var build_id: int = overlay_build_id
-	var visible_pack_ids: Array[String] = PlayerProgressStore.get_unopened_pack_queue(MAX_SELECTION_PACK_ICONS)
+	var visible_pack_ids: Array[String] = []
+	if is_handing():
+		visible_pack_ids.append(handed_pack_id)
+	else:
+		visible_pack_ids = PlayerProgressStore.get_unopened_pack_queue(MAX_SELECTION_PACK_ICONS)
 	var target_positions: Array[Vector2] = _get_selection_pack_positions(visible_pack_ids.size())
 	for i in range(visible_pack_ids.size()):
 		var pack_id: String = visible_pack_ids[i]
@@ -404,7 +492,8 @@ func _create_opening_pack_node(index: int, pack_id: String, selection_count: int
 	_apply_pack_control_size(pack_node, pack_size)
 	pack_node.mouse_filter = Control.MOUSE_FILTER_STOP
 	pack_node.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	pack_node.rotation = deg_to_rad(randf_range(-8.0, 8.0))
+	# A handed pack stands upright, as it settled.
+	pack_node.rotation = 0.0 if is_handing() else deg_to_rad(randf_range(-8.0, 8.0))
 	pack_node.gui_input.connect(Callable(self, "_on_opening_pack_gui_input").bind(pack_node))
 	return pack_node
 
@@ -772,7 +861,10 @@ func _finish_leaving_rewards() -> void:
 		return
 	# Nothing moves at this moment, so the time it takes does not show.
 	_refresh_room_behind_overlay()
-	if PlayerProgressStore.get_unopened_pack_count() > 0:
+	if is_handing():
+		# Other packs the player has wait for the collection.
+		_close_pack_overlay(true)
+	elif PlayerProgressStore.get_unopened_pack_count() > 0:
 		_show_pack_selection_overlay(true)
 	else:
 		_close_pack_overlay(true)
@@ -998,6 +1090,8 @@ func _close_pack_overlay(animated: bool) -> void:
 
 	var overlay_to_close := pack_overlay
 	var layer_to_close := pack_overlay_layer
+	var close_seconds: float = HANDED_CLOSE_SECONDS if is_handing() else 0.16
+	handed_pack_id = ""
 	overlay_build_id += 1
 	reward_table.forget()
 	for node in opening_pack_nodes:
@@ -1025,7 +1119,7 @@ func _close_pack_overlay(animated: bool) -> void:
 	if animated and is_instance_valid(overlay_to_close):
 		overlay_to_close.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tween := overlay_to_close.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-		tween.tween_property(overlay_to_close, "modulate:a", 0.0, 0.16)
+		tween.tween_property(overlay_to_close, "modulate:a", 0.0, close_seconds)
 		tween.tween_callback(Callable(layer_to_close, "queue_free"))
 	elif is_instance_valid(layer_to_close):
 		layer_to_close.queue_free()

@@ -110,9 +110,14 @@ flattened the stamp into a mere fade.
 The node never completes on a loss. What happens next is the boss node's
 `defeat_behavior`:
 
-- `PROMPT_RETRY` (the default) — a "play again right away?" prompt
-  (`Scenes/Story/RetryPromptScene.tscn`). Yes restarts the fight, no returns to
-  the hub, where the Play window's story button brings it back.
+- `PROMPT_RETRY` (the default) — "play again right away?" is asked on the
+  finished board, under the "You lost!" and the rating's change, with two
+  buttons. The screen does not change and there is no screen of its own for
+  it. It waits as long as it takes: "Yes, again" restarts the fight, "Not now"
+  returns to the hub, where the Play window's story button brings it back.
+  The match's `GameResultController` asks (`should_offer_retry`), the HUD
+  draws it (`TurnHudController.show_retry_prompt`), and the answer goes to
+  `StoryManager.retry_lost_match` / `leave_lost_match`.
 - `COMIC_THEN_RETRY` — the node's `defeat_page_paths` play, then the fight restarts
   with no way out. Only for Boss 1 and 2, which happen before the hub exists.
 
@@ -149,7 +154,10 @@ Grandpa: the player fights with his deck whatever their save has selected
 The shop only lists packs the story has unlocked for this save
 (`StoryProgressStore.unlocked_pack_ids`, filled by nodes' `unlocks_packs`),
 on top of the pack's own `available` flag. A fresh save sees an empty shop
-until the Buy Pack explainer after Boss 3. The Basic Pack is never unlocked and
+until the page after Boss 3 (`comic_ch01_buy_packs`), where Edmund gives the
+player a Citadel Guard pack and the player opens it on the spot (*A pack handed
+over*, below). Finishing that page unlocks the Buy Packs button and the Citadel
+Guard pack, and lands in the Collection. The Basic Pack is never unlocked and
 is on its way out.
 
 ## Adding a boss
@@ -458,6 +466,70 @@ button live inside it. Author their offsets in that 1280x720 space and they
 stay put on the picture at any window size; at the project's base window the
 scale is 1, so what you place is what you get.
 
+### A pack handed over
+
+A page can end with someone giving the player a pack that is opened right
+there. Edmund does this after Boss 3, in `Story/Comic/ch01_buy_packs_p01.tscn`.
+The beat is a `ComicPackHandover` (`Scripts/Story/ComicPackHandover.gd`): a
+panel with nothing drawn, placed under `Panels` after the panel that shows the
+pack. On its click:
+
+1. the player gets the pack, once per save. `gift_id` is the guard, kept with the
+   reward ids. A save that got the pack on an earlier run opens that one, if it
+   is still unopened. If it was opened since, the page simply moves on.
+2. the real pack fades in over the drawn one (`appear_seconds`)
+3. it turns upright and settles in the middle as a single pack does in the
+   Collection (`travel_seconds`). Meanwhile the panels in `fade_away` and the
+   line fade, the lamp goes out and the dark comes up
+4. the player opens it as in the Collection
+   ([PACK_OPENING.md](../Docs/PackOpening/PACK_OPENING.md), *A pack handed over in
+   a comic*)
+5. once the stamps have gone, the beat counts as revealed. With
+   `auto_advance_after_seconds` at 0 the page ends, and the node's
+   `completion_scene_path` takes over
+
+Keep `locks_input` on, so that no click reaches the page meanwhile, and
+`keeps_previous_line` on, so that the last line stays up until the pack has
+appeared. `keeps_previous_line` is a general panel flag: a panel with no line of
+its own normally sends the last line away as it starts, and with this flag the
+line stays until `ComicPageView.hide_dialogue()` is called.
+
+The pack's pose is in the 1280x720 design space:
+- `start_centre`, `start_face_height` and `start_rotation_degrees` (clockwise)
+  place it.
+- `start_tilt_degrees` (pitch, yaw, roll) leans it out of the paper.
+- `start_squash` is its height against its width, for a drawing of other
+  proportions than the pack: above 1 stretches it along its length, below 1
+  squashes it. It eases back to 1 as the pack settles. Edmund's drawn pack is
+  17% longer than the real one, so his is 1.17.
+
+The editor draws the face as a flat outline over the page. The face is the
+pack's nominal face: the printed bag fills only about 80% of its width and 93%
+of its height, because the texture has transparent edges. The pack holds still
+in that pose (no sway) until it starts moving.
+
+Line the pose up by numbers rather than by eye. Mark the drawn bag's four
+corners on the art (pixels of the 1919x1077 canvas), and the script fits the
+pose to them and prints the values to set:
+
+```
+python tools/fit_handed_pack_pose.py 785,578 927,483 1104,745 962,840
+```
+
+It does this through a model of Pack3DView's camera: 28° field of view, 6.35
+away, the pivot turned in YXZ order, and the control's scale, turn and middle
+on top. Then render it and check.
+
+The corners are where it goes wrong, not the fit. A corner under a hand or off
+the panel is where the visible edges meet. Edmund's bottom-right corner is under
+the fingers, and his bottom-left one is below the panel's frame. Read the drawing
+by the pack's own bands: the Citadel Guard's brown top ends at about 63% of the
+bag's length, and its brown bottom band starts at 86%. In 6_2 the pale part with
+the black figure is the pack's lower half, and the grey strip under it is the
+bottom band - not a finger. Twice that strip was taken for the pack's end, and
+the pack came out far too short. Read rightly, the fitted pack lands on all four
+corners, and its logo, figure and bands lie on the drawn ones.
+
 ## Adding a reward scene
 
 **Scene → New Inherited Scene** from `Scenes/Reward/RewardScene.tscn`, saved
@@ -554,16 +626,19 @@ To gate and introduce a new button:
 1. Add a constant to `StoryFeatures` and list it in `ALL_FEATURE_IDS`.
 2. Add a `FeatureHint` node to the scene that owns the button, set
    `feature_id` and `target_path` (or `top_bar_button_id` for a
-   `GlobalTopBar` button), and pick `arrow_side` / `arrow_offset`.
+   `GlobalTopBar` button), and set `glow_spread` to the size of the glow
+   around it.
 3. Put the feature id in some reward scene's `unlocks_features`, or on a
    story node's `unlocks_feature` (Boss 12's unlocks `draw`).
 
 The hint then handles all three states on its own: locked → the button is
-disabled; unlocked → an ink arrow bobs next to it; clicked once → the arrow is
-gone for good. Set `lock_target_until_unlocked = false` for a button that
-should stay usable and only wants the arrow (that is how Play is set up), or
+disabled; unlocked → a soft yellow glow (`HintGlow`) pulses behind it, the same
+one on the main menu's drawings and on the Collection's Buy Packs button;
+clicked once → the glow is gone for good. There used to be an ink arrow as
+well; it is gone. Set `lock_target_until_unlocked = false` for a button that
+should stay usable and only wants the glow (that is how Play is set up), or
 that locks itself: the main menu's drawn buttons do (`MainMenuFeatureButton`).
-Play's hint is a glow behind the window; the window takes no clicks itself,
+Play's glow is behind the window (`glow_behind_path`); the window takes no clicks itself,
 so it marks the hint used when one of its buttons is chosen.
 
 ## Saves

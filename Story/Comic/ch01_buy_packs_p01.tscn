@@ -1,0 +1,76 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPage.tscn" id="1_comic_page"]
+[ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPanel.tscn" id="2_comic_panel"]
+[ext_resource type="Script" path="res://Scripts/Story/ComicDialogueLine.gd" id="3_dialogue_line"]
+[ext_resource type="Script" path="res://Scripts/Story/ComicPackHandover.gd" id="4_pack_handover"]
+[ext_resource type="Texture2D" uid="uid://btt8l3xi6rg0t" path="res://Assets/Comic/6_1_line_reveal_mask.png" id="11_mask"]
+[ext_resource type="Texture2D" uid="uid://c3pbfjpyfa281" path="res://Assets/Comic/6_1_color.png" id="11_color"]
+[ext_resource type="Texture2D" uid="uid://bmohdithpka73" path="res://Assets/Comic/6_2_line_reveal_mask.png" id="12_mask"]
+[ext_resource type="Texture2D" uid="uid://b3nojbbd82d1c" path="res://Assets/Comic/6_2_color.png" id="12_color"]
+
+[sub_resource type="Resource" id="Resource_line_1_1"]
+script = ExtResource("3_dialogue_line")
+speaker = "EDMUND"
+text = "COMIC_6_1_EDMUND_1"
+
+[sub_resource type="Resource" id="Resource_line_2_1"]
+script = ExtResource("3_dialogue_line")
+speaker = "EDMUND"
+text = "COMIC_6_2_EDMUND_1"
+
+[node name="ComicPage" instance=ExtResource("1_comic_page")]
+end_hold_seconds = 0.0
+
+[node name="Panel1" parent="Panels" index="0" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("11_mask")
+fill_texture = ExtResource("11_color")
+dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_1_1")])
+dialogue_rect = Rect2(188, 311, 440, 170)
+
+[node name="Panel2" parent="Panels" index="1" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("12_mask")
+fill_texture = ExtResource("12_color")
+dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_2_1")])
+dialogue_rect = Rect2(188, 551, 440, 169)
+
+[node name="PackHandover" type="Control" parent="Panels" index="2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_pack_handover")
+pack_id = "citadel_guard"
+gift_id = "gift_ch01_citadel_guard"
+start_centre = Vector2(630, 442)
+start_face_height = 189.32
+start_rotation_degrees = -34.77
+start_tilt_degrees = Vector3(0, 0, -0.84)
+start_squash = 1.17
+fade_away = Array[NodePath]([NodePath("../Panel1"), NodePath("../Panel2")])
+locks_input = true
+reveal_sfx_name = ""
+dialogue_only = true
+keeps_previous_line = true
+auto_advance_after_seconds = 0.0
+
+[editable path="Panels"]

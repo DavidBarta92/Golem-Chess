@@ -12,7 +12,6 @@ extends Node
 const STORY_DEFINITION_PATH: String = "res://Story/story_definition.tres"
 const GAME_SCENE_PATH: String = "res://Scenes/main.tscn"
 const COMIC_SCENE_PATH: String = "res://Scenes/Comic/StoryComicScene.tscn"
-const RETRY_PROMPT_SCENE_PATH: String = "res://Scenes/Story/RetryPromptScene.tscn"
 const HUB_SCENE_PATH: String = "res://Scenes/MainMenu.tscn"
 
 ## What a run of comic pages does when its last panel has been revealed.
@@ -292,8 +291,11 @@ func clear_active_match() -> void:
 ## Called by the match when a story fight ends. Returns false when this was
 ## not a story match at all.
 ##
-## Boss: winning completes the node; losing either prompts for an immediate
-## retry or plays the defeat comic and retries, per the node's setting.
+## Boss: winning completes the node; losing plays the defeat comic and
+## retries (COMIC_THEN_RETRY). A PROMPT_RETRY boss is not reported on a loss:
+## the match's result screen asks "play again right away?" itself
+## (should_prompt_retry_after_loss) and answers with retry_lost_match or
+## leave_lost_match.
 ## Warm-up: win or lose, the attempt counts; the node completes once enough
 ## matches have been started, and either way the player goes back to the hub.
 func report_story_match_result(player_won: bool) -> bool:
@@ -315,8 +317,26 @@ func report_story_match_result(player_won: bool) -> bool:
 			play_comic_pages(boss_node.defeat_page_paths, ComicEnd.RESTART_NODE)
 		return true
 
-	SceneTransition.change_scene(RETRY_PROMPT_SCENE_PATH)
+	# Only reached when nobody asked the question: the node stays pending and
+	# the Play window's story button brings the fight back.
+	return_to_hub()
 	return true
+
+## Whether losing the story match being played asks "play again right away?":
+## the boss node's PROMPT_RETRY. The question is put under the result on the
+## finished board (GameResultController), not on a screen of its own.
+func should_prompt_retry_after_loss() -> bool:
+	var boss_node: BossGameStoryNode = get_active_boss_node()
+	return boss_node != null and boss_node.defeat_behavior == BossGameStoryNode.DefeatBehavior.PROMPT_RETRY
+
+## "Yes, again": the same fight starts over.
+func retry_lost_match() -> void:
+	restart_current_node()
+
+## "Not now": back to the hub, the node still pending, so the Play window's
+## story button brings the fight back later.
+func leave_lost_match() -> void:
+	return_to_hub()
 
 func _start_boss_node(node: BossGameStoryNode) -> void:
 	if node.boss == null:

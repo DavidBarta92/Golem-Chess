@@ -91,10 +91,23 @@ const RESULT_RAYS_END_SIZE: float = 1.8
 const RESULT_RAYS_ALPHA: float = 0.6
 const RESULT_RAYS_BURST_SECONDS: float = 0.8
 const RESULT_RAYS_TURN_SECONDS: float = 40.0
+## "Play again right away?" under a lost story fight's result (show_retry_prompt):
+## it comes once the words have sunk into place and the reward line is stamped.
+const RETRY_PROMPT_DELAY_SECONDS: float = 1.7
+const RETRY_PROMPT_FADE_SECONDS: float = 0.45
+const RETRY_PROMPT_FONT_SIZE: int = 38
+const RETRY_PROMPT_BUTTON_SIZE: Vector2 = Vector2(150.0, 36.0)
+## Below the result's words, or below the reward line when there is one
+## (MatchRewardPresenter: its gap and its height).
+const RETRY_PROMPT_GAP: float = 16.0
+const RETRY_PROMPT_REWARD_LINE_ROOM: float = 14.0 + 52.0
+## Where the paper scrap under the buttons comes from (ShopWindowPanel).
+const RETRY_PROMPT_PANEL_THEME = preload("res://ui/themes/collection_theme.tres")
 
 var result_overlay: ColorRect
 var result_label: Label
 var result_tween: Tween
+var retry_prompt: Control
 var turn_banner: TurnBanner
 ## Over the whole interface, under the result's overlay.
 const TURN_BANNER_Z_INDEX: int = 1900
@@ -392,6 +405,110 @@ func play_result_reveal(mood: int) -> void:
 	elif mood < 0:
 		result_tween.parallel().tween_property(result_label, "position:y", 0.0, RESULT_LOSS_SINK_SECONDS).set_delay(RESULT_WRITE_DELAY).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	result_tween.tween_callback(func(): result_label.material = title_material)
+
+## Puts "play again right away?" and its two buttons under a lost story
+## fight's result, on the finished board - there is no screen of its own for
+## it. `under_reward_line` leaves room for the reward line (the rating's
+## change) between the words and the question. `on_yes` / `on_no` are called
+## once, by whichever button is pressed first.
+func show_retry_prompt(under_reward_line: bool, on_yes: Callable, on_no: Callable) -> void:
+	if result_overlay == null or !is_instance_valid(result_overlay) or result_label == null:
+		return
+	if retry_prompt != null and is_instance_valid(retry_prompt):
+		retry_prompt.queue_free()
+	# Clicks go by tree order, not by z_index: HUD pieces added after the
+	# overlay - the crown meter on the board's rim lies right beside the
+	# buttons - would take their clicks although they are drawn under it.
+	result_overlay.move_to_front()
+
+	var prompt := VBoxContainer.new()
+	prompt.name = "RetryPrompt"
+	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt.alignment = BoxContainer.ALIGNMENT_CENTER
+	prompt.add_theme_constant_override("separation", 16)
+	result_overlay.add_child(prompt)
+	retry_prompt = prompt
+
+	var question := Label.new()
+	question.name = "Question"
+	question.text = tr("RETRY_PROMPT_TITLE")
+	question.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	question.theme_type_variation = &"DisplayLabel"
+	var question_settings: LabelSettings = make_big_line_settings()
+	question_settings.font_size = RETRY_PROMPT_FONT_SIZE
+	question_settings.outline_size = 6
+	question_settings.font_color = result_label.label_settings.font_color
+	question.label_settings = question_settings
+	prompt.add_child(question)
+
+	# The buttons sit on a scrap of paper, as the pack opening's do on its dark
+	# (PackOpeningOverlay's footer): bare, the theme's ink buttons are lost on
+	# the result's shade.
+	var centre := CenterContainer.new()
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt.add_child(centre)
+	var paper := PanelContainer.new()
+	paper.name = "Paper"
+	paper.theme = RETRY_PROMPT_PANEL_THEME
+	paper.theme_type_variation = &"ShopWindowPanel"
+	centre.add_child(paper)
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 8)
+	paper.add_child(margin)
+	var buttons := HBoxContainer.new()
+	buttons.name = "Buttons"
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 10)
+	margin.add_child(buttons)
+	var yes_button: Button = _make_retry_button("YesButton", tr("RETRY_PROMPT_YES"))
+	var no_button: Button = _make_retry_button("NoButton", tr("RETRY_PROMPT_NO"))
+	buttons.add_child(yes_button)
+	buttons.add_child(no_button)
+	var answered := [false]
+	var answer := func(callback: Callable) -> void:
+		if answered[0]:
+			return
+		answered[0] = true
+		yes_button.disabled = true
+		no_button.disabled = true
+		if callback.is_valid():
+			callback.call()
+	yes_button.pressed.connect(answer.bind(on_yes))
+	no_button.pressed.connect(answer.bind(on_no))
+
+	# Under the words where they come to rest - not where they are sinking
+	# from - and under the reward line if there is one.
+	var font: Font = result_label.get_theme_font(&"font")
+	var text_height: float = float(result_label.label_settings.font_size)
+	if font != null:
+		text_height = font.get_multiline_string_size(result_label.text, HORIZONTAL_ALIGNMENT_CENTER, -1.0, result_label.label_settings.font_size).y
+	var area: Vector2 = result_overlay.size
+	var top: float = area.y * 0.5 + text_height * 0.5 + RETRY_PROMPT_GAP
+	if under_reward_line:
+		top += RETRY_PROMPT_REWARD_LINE_ROOM
+	prompt.reset_size()
+	prompt.size.x = area.x
+	prompt.position = Vector2(0.0, top)
+
+	# Not to be pressed before it can be read.
+	prompt.modulate.a = 0.0
+	prompt.visible = false
+	var tween := prompt.create_tween()
+	tween.tween_interval(RETRY_PROMPT_DELAY_SECONDS)
+	tween.tween_callback(func() -> void: prompt.visible = true)
+	tween.tween_property(prompt, "modulate:a", 1.0, RETRY_PROMPT_FADE_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+
+func _make_retry_button(button_name: String, text: String) -> Button:
+	var button := Button.new()
+	button.name = button_name
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = RETRY_PROMPT_BUTTON_SIZE
+	return button
 
 ## The win's gold blaze behind the words: the stamp affix's rays, bursting out
 ## and then turning slowly for as long as the result stays up.

@@ -107,5 +107,11 @@
   "res://Assets/Comic/5_8_line_reveal_mask.png": [963, 591, 656, 388],
   "res://Assets/Comic/5_9_color.png": [303, 138, 664, 384],
   "res://Assets/Comic/5_9_line.png": [301, 102, 693, 441],
-  "res://Assets/Comic/5_9_line_reveal_mask.png": [301, 102, 693, 441]
+  "res://Assets/Comic/5_9_line_reveal_mask.png": [301, 102, 693, 441],
+  "res://Assets/Comic/6_1_color.png": [321, 99, 1284, 361],
+  "res://Assets/Comic/6_1_line.png": [307, 98, 1305, 363],
+  "res://Assets/Comic/6_1_line_reveal_mask.png": [307, 98, 1305, 363],
+  "res://Assets/Comic/6_2_color.png": [289, 465, 1329, 365],
+  "res://Assets/Comic/6_2_line.png": [307, 460, 1305, 370],
+  "res://Assets/Comic/6_2_line_reveal_mask.png": [307, 460, 1305, 370]
 }

@@ -400,16 +400,12 @@ script = ExtResource("17_feature_hint")
 feature_id = "collection"
 target_path = NodePath("../CollectionButton")
 lock_target_until_unlocked = false
-hint_style = 1
-arrow_side = 1
 
 [node name="PlayFeatureHint" type="Node" parent="." unique_id=1569612386]
 script = ExtResource("17_feature_hint")
 feature_id = "play"
 target_path = NodePath("../PlayButton")
 lock_target_until_unlocked = false
-hint_style = 1
-arrow_side = 1
 glow_spread = Vector2(1.6, 1.6)
 glow_behind_path = NodePath("../MainMenuStreetView")
 
@@ -418,7 +414,6 @@ script = ExtResource("17_feature_hint")
 feature_id = "multiplayer"
 target_path = NodePath("../MultiplayerButton")
 lock_target_until_unlocked = false
-hint_style = 1
 glow_spread = Vector2(2.2, 2.2)
 
 [node name="PuzzlesFeatureHint" type="Node" parent="." unique_id=140696544]
@@ -426,7 +421,6 @@ script = ExtResource("17_feature_hint")
 feature_id = "quests"
 target_path = NodePath("../PuzzlesButton")
 lock_target_until_unlocked = false
-hint_style = 1
 glow_spread = Vector2(2.8, 3.2)
 
 [node name="TradeFeatureHint" type="Node" parent="." unique_id=1180891715]
@@ -434,7 +428,6 @@ script = ExtResource("17_feature_hint")
 feature_id = "trade"
 target_path = NodePath("../BourseButton")
 lock_target_until_unlocked = false
-hint_style = 1
 glow_spread = Vector2(2.2, 2.2)
 
 [node name="DrawFeatureHint" type="Node" parent="."]
@@ -442,7 +435,6 @@ script = ExtResource("17_feature_hint")
 feature_id = "draw"
 target_path = NodePath("../DrawButton")
 lock_target_until_unlocked = false
-hint_style = 1
 glow_spread = Vector2(2.2, 2.8)
 
 [node name="MenuMusic" type="Node" parent="." unique_id=196379361]

@@ -649,7 +649,7 @@ mouse_filter = 2
 script = ExtResource("10_feature_hint")
 feature_id = "buy_packs"
 top_bar_button_id = "buy_packs"
-arrow_side = 3
+glow_spread = Vector2(1.5, 2.6)
 
 [node name="CollectionMusic" type="Node" parent="." unique_id=1199684367]
 script = ExtResource("93_scene_music_cue")
