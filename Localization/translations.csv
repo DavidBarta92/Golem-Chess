@@ -895,6 +895,9 @@ COMIC_3_2_GABI_1,"Nice! If you've still got them, we could play a game ourselves
 COMIC_3_3_ANNA_1,Now?,Most?
 COMIC_3_4_GABI_1,"Sure, we've still got the whole day to clean.","Persze, még itt az egész nap takarítani."
 COMIC_3_BYLINE,A game by David Barta,Barta Dávid játéka
+COMIC_4_1_ANNA_1,"Right, we really do have to get on with the cleaning now. Would you take these boxes out to the skip? They're only old catalogues.","Na jó, most már tényleg folytatni kell a takarítást. Kivinnéd ezeket a dobozokat a konténerhez? Csak régi katalógusok."
+COMIC_4_1_GABI_1,"Where are all these stamps from? Did your grandpa draw them?","Honnan van ennyi bélyeg? Papád ezeket rajzolta?"
+COMIC_4_1_ANNA_2,"No, no, Grandpa only traded them. The golems, though, he carved himself, every one of them... Right, off you go before you drop the lot!","Nem-nem, papa ezekkel csak kereskedett. A gólemeket viszont ő faragta, mindet... Na jó, indulj, mielőtt elejted mindet!"
 EDMUND,Edmund,Edmund
 COMIC_5_1_EDMUND_1,"Good day to you, miss! Forgive the intrusion. We saw someone playing in the kiosk.","Kezét csókolom! Elnézést a zavarásért. Láttuk, hogy valaki játszik a bódéban."
 COMIC_5_2_EDMUND_1,"Allow me to introduce myself: Edmund Whitmore. I am a great admirer of the game, and a collector.","Engedje meg, hogy bemutatkozzam: Edmund Whitmore. Nagy rajongója vagyok a játéknak, és gyűjtő."
@@ -1086,8 +1089,6 @@ QUEST_SCREEN_BOURSE,Bourse,Börze
 QUEST_SCREEN_PUZZLES,Puzzles,Feladványok
 QUEST_MODE_SINGLEPLAYER,in singleplayer,egyjátékos módban
 QUEST_MODE_MULTIPLAYER,in multiplayer,többjátékos módban
-STORY_QUEST_CH00_OPEN_COLLECTION_TITLE,The collection,A gyűjtemény
-STORY_QUEST_CH00_OPEN_COLLECTION_TEXT,The albums are waiting on the shelf. <b>Open the Collection</b>.,Az albumok a polcon várnak. <b>Nyisd meg a Gyűjteményt</b>.
 STORY_QUEST_CH01_BUY_PACK_TITLE,The first pack,Az első csomag
 STORY_QUEST_CH01_BUY_PACK_TEXT,Something new always comes in handy. <b>Open Buy packs and buy a pack</b>.,"Valami új mindig jól jön. <b>Nyisd meg a Csomagvásárlást, és vegyél egy csomagot</b>."
 STORY_QUEST_CH02_RANDOM_MATCH_TITLE,A practice round,Gyakorlókör

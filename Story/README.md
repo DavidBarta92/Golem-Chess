@@ -25,7 +25,7 @@ Seven node types:
 A `QuestStoryNode` is not played: while it is the current node, its quest
 hangs in the top bar, the Play window's story button is inactive (the random
 opponent button still plays), and claiming the quest completes the node. Most
-chapters from Boss 2 to Boss 11 end with one - opening the Collection, buying a
+chapters from Boss 3 to Boss 11 end with one - buying a
 pack, matches against random opponents, a puzzle, a lot on the Bourse; the
 list is in [Docs/Quests/QUESTS.md](../Docs/Quests/QUESTS.md) (*The story's
 quests*). A save already past such a quest is not sent back to it.
@@ -69,6 +69,19 @@ simply goes to the hub. It is the last node of the chapter on purpose and does
 not chain. A save already past Boss 2 meets it once at the next launch, and a
 chained node would take such a player from the Main Menu button straight into
 their next fight.
+
+Just before it, the comic after Boss 2 (`comic_ch00_collection`,
+`Story/Comic/ch00_collection_p01.tscn`: Gabi carries out the boxes, the stamp
+album) unlocks the Collection and lands the player in it
+(`completion_scene_path`). The feedback screen therefore comes the first time
+the player leaves the Collection: its Back button starts a story node that
+blocks the hub instead of going to the menu, and the node completes on the
+feedback screen, so later exits go to the menu. Any other way to the menu
+(after quitting in the Collection, say) meets the same node there: the main
+menu starts it once its own fade-in has ended
+(`SceneTransition.transition_finished`), because `change_scene` drops a
+request made while a change is still under way. The intro chapter has no
+quest: the "open the Collection" one went when the comic began landing there.
 
 ### The Play window
 

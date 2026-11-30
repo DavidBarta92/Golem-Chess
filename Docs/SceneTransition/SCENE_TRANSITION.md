@@ -23,6 +23,12 @@ server and an AI-vs-AI batch change at once, without any of what follows.
 The top bar is above the fade (layer 1200), so its items already show over
 the paper while the screen is covered.
 
+While a change is under way, from the first fade to the end of the last,
+another `change_scene` call is dropped, so a second click on the same button
+does nothing. A screen that has to move on as soon as it has arrived (the main
+menu starting a story node that blocks it) waits for `transition_finished`
+while `is_transition_in_progress()` is true, or its request is lost.
+
 ## Why not load on a thread
 
 Loading on a thread (`ResourceLoader.load_threaded_request`) was tried on

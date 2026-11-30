@@ -1,5 +1,8 @@
 extends CanvasLayer
 
+## The arriving screen has faded in and change_scene takes requests again.
+signal transition_finished
+
 ## UiPalette.PAPER: what the screen shows while it is covered, after the
 ## paper finish has printed over the fade (see _sync_fade_colour).
 const TRANSITION_COLOR := Color("f4f0e6")
@@ -80,6 +83,12 @@ func _create_finish_rect(node_name: String, parent: Node) -> ColorRect:
 	parent.add_child(rect)
 	return rect
 
+
+## While a change is under way, another one asked for is dropped (a second
+## click on the same button). A screen that must move on as soon as it has
+## arrived waits for transition_finished first.
+func is_transition_in_progress() -> bool:
+	return _transition_in_progress
 
 func change_scene(scene_path: String) -> void:
 	if _transition_in_progress:
@@ -222,6 +231,7 @@ func _finish_transition() -> void:
 	_vignette.material = null
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_set_global_top_bar_scene_transition_active(false)
+	transition_finished.emit()
 
 
 ## Swaps the leaving scene's paper for a copy that outlives the scene, and

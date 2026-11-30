@@ -230,6 +230,12 @@ node before it has to unlock the `collection` feature, so the button works.
 (`StoryManager.get_current_node`). Other new nodes still become current when
 they are the first not completed.
 
+**A story quest taken out of the story** goes from the saves that still have it
+posted: `QuestDirector` discards a `story:` quest whose node id is no longer in
+the definition. The first was `quest_ch00_open_collection` (open the
+Collection, after Boss 2), removed on 2026-11-30 when the comic after Boss 2
+began landing in the Collection itself.
+
 ### The story's quests
 
 Each closes its chapter, after the beat that unlocks something (the user's list
@@ -237,7 +243,6 @@ of 2026-11-15). Their texts are `STORY_QUEST_<ID>_TITLE` / `_TEXT`.
 
 | after | node | asks for |
 | --- | --- | --- |
-| Boss 2 (the Collection comic and the feedback screen) | `quest_ch00_open_collection` | open the Collection |
 | Boss 3 (the Buy Pack comic) | `quest_ch01_buy_pack` | buy a pack (in Buy packs) |
 | Boss 4 | `quest_ch02_random_match` | 1 match against a random opponent, won or lost |
 | Boss 5 | `quest_ch03_random_matches` | 2 such matches |

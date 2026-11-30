@@ -1217,6 +1217,12 @@ func _on_done_pressed() -> void:
 func _on_back_pressed() -> void:
 	if pack_controller != null and pack_controller.handle_back_pressed():
 		return
+	# A story beat waiting in front of the hub comes straight on instead of
+	# the menu: after Boss 2 the comic lands the player here, and the first way
+	# back out is the thank-you screen. It completes there, so only once.
+	if StoryManager.should_block_hub():
+		StoryManager.start_current_node()
+		return
 	SceneTransition.change_scene(MAIN_MENU_SCENE)
 
 func _update_deck_editor_state() -> void:

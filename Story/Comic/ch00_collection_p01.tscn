@@ -1,0 +1,68 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPage.tscn" id="1_comic_page"]
+[ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPanel.tscn" id="2_comic_panel"]
+[ext_resource type="Script" path="res://Scripts/Story/ComicDialogueLine.gd" id="3_dialogue_line"]
+[ext_resource type="Texture2D" uid="uid://bv5mdokvppy3r" path="res://Assets/Comic/4_1_line_reveal_mask.png" id="11_mask"]
+[ext_resource type="Texture2D" uid="uid://b3r00b6072beb" path="res://Assets/Comic/4_1_color.png" id="11_color"]
+[ext_resource type="Texture2D" uid="uid://brwlajypelfwc" path="res://Assets/Comic/4_2_line_reveal_mask.png" id="12_mask"]
+[ext_resource type="Texture2D" uid="uid://bfx6d4106vxh6" path="res://Assets/Comic/4_2_color.png" id="12_color"]
+[ext_resource type="Texture2D" uid="uid://ox6j7sjay3v7" path="res://Assets/Comic/4_3_line_reveal_mask.png" id="13_mask"]
+[ext_resource type="Texture2D" uid="uid://cxm46vqgejj0r" path="res://Assets/Comic/4_3_color.png" id="13_color"]
+
+[sub_resource type="Resource" id="Resource_line_1_1"]
+script = ExtResource("3_dialogue_line")
+speaker = "ANNA"
+text = "COMIC_4_1_ANNA_1"
+
+[sub_resource type="Resource" id="Resource_line_1_2"]
+script = ExtResource("3_dialogue_line")
+speaker = "GABI"
+text = "COMIC_4_1_GABI_1"
+
+[sub_resource type="Resource" id="Resource_line_1_3"]
+script = ExtResource("3_dialogue_line")
+speaker = "ANNA"
+text = "COMIC_4_1_ANNA_2"
+
+[node name="ComicPage" instance=ExtResource("1_comic_page")]
+
+[node name="Panel1" parent="Panels" index="0" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("11_mask")
+fill_texture = ExtResource("11_color")
+dialogue_lines = Array[ExtResource("3_dialogue_line")]([SubResource("Resource_line_1_1"), SubResource("Resource_line_1_2"), SubResource("Resource_line_1_3")])
+dialogue_rect = Rect2(188, 541, 440, 179)
+
+[node name="Panel2" parent="Panels" index="1" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("12_mask")
+fill_texture = ExtResource("12_color")
+
+[node name="Panel3" parent="Panels" index="2" instance=ExtResource("2_comic_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+reveal_mask = ExtResource("13_mask")
+fill_texture = ExtResource("13_color")
+
+[editable path="Panels"]

@@ -81,6 +81,7 @@ func refresh() -> void:
 # --- Story ------------------------------------------------------------------------
 
 func _post_story_quest() -> void:
+	_drop_orphan_story_quests()
 	var node := StoryManager.get_current_node() as QuestStoryNode
 	if node == null or QuestStore.has_quest_key(node.get_quest_key()):
 		return
@@ -97,6 +98,15 @@ func _post_story_quest() -> void:
 		"param": node.param,
 	}).is_empty():
 		push_warning("QuestDirector: no room for the story quest of node '%s'." % node.id)
+
+## A story quest whose node has since been taken out of the story could never
+## complete anything, so a save that still has it posted loses it - the
+## "open the Collection" quest after Boss 2, gone since 2026-11-30.
+func _drop_orphan_story_quests() -> void:
+	for quest in QuestStore.get_active_quests():
+		var quest_key: String = str(quest.get("key", ""))
+		if quest_key.begins_with(STORY_KEY_PREFIX) and StoryManager.get_node_by_id(quest_key.trim_prefix(STORY_KEY_PREFIX)) == null:
+			QuestStore.discard_quest(str(quest.get("id", "")))
 
 ## A story quest claimed: its node is done.
 func _on_quest_claimed(quest: Dictionary) -> void:

@@ -212,7 +212,12 @@ func launch_dedicated_server_scene() -> void:
 		SceneTransition.change_scene("res://Scenes/main.tscn")
 
 func launch_blocking_story_node() -> void:
-	if get_tree():
+	# Reached through a screen change - back from the Collection the comic after
+	# Boss 2 lands in, with the feedback screen next - the menu is still fading
+	# in, and a change asked for now would be dropped.
+	while SceneTransition.is_transition_in_progress():
+		await SceneTransition.transition_finished
+	if is_inside_tree():
 		StoryManager.start_current_node()
 
 func should_start_dedicated_server_from_launch() -> bool:
