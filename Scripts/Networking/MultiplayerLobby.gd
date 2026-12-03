@@ -2,8 +2,6 @@ extends RefCounted
 class_name MultiplayerLobby
 
 const STATUS_OPEN: String = "open"
-const STATUS_FULL: String = "full"
-const STATUS_IN_GAME: String = "in_game"
 
 var lobby_id: String = ""
 var host_name: String = ""
@@ -29,20 +27,6 @@ static func from_dictionary(data: Dictionary) -> MultiplayerLobby:
 	lobby.matchmaking_mode = str(data.get("matchmaking_mode", GameConfig.MATCHMAKING_MODE_DIRECT_CONNECT))
 	lobby.metadata = data.get("metadata", {}).duplicate(true) if data.get("metadata", {}) is Dictionary else {}
 	return lobby
-
-func to_dictionary() -> Dictionary:
-	return {
-		"lobby_id": lobby_id,
-		"host_name": host_name,
-		"player_count": player_count,
-		"max_players": max_players,
-		"status": status,
-		"endpoint_ip": endpoint_ip,
-		"endpoint_port": endpoint_port,
-		"provider": provider,
-		"matchmaking_mode": matchmaking_mode,
-		"metadata": metadata.duplicate(true),
-	}
 
 func is_joinable() -> bool:
 	return status == STATUS_OPEN && player_count < max_players

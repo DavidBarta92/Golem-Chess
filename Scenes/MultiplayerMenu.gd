@@ -166,12 +166,6 @@ func _save_selected_deck() -> void:
 
 	GameConfig.set_selected_deck_id(deck_ids[selected_index])
 
-func _save_server_ip() -> void:
-	var server_ip: String = server_ip_input.text.strip_edges()
-	if server_ip.is_empty():
-		server_ip = GameConfig.DEFAULT_SERVER_IP
-	GameConfig.server_ip = server_ip
-
 func _save_server_port() -> void:
 	GameConfig.set_server_port(port_input.text)
 	port_input.text = str(GameConfig.server_port)

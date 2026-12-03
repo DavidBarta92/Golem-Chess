@@ -44,10 +44,6 @@ var ai_turn_in_progress: bool = false
 var network_status_label: Label = null
 var custom_lobby_panel: Control = null
 var custom_lobby_status_label: Label = null
-var custom_lobby_item_list: ItemList = null
-var custom_lobby_refresh_button: Button = null
-var custom_lobby_create_button: Button = null
-var custom_lobby_join_button: Button = null
 var custom_lobby_entries: Array[MultiplayerLobby] = []
 var match_peer_left_return_scheduled: bool = false
 var codex_bridge_poll_elapsed: float = 0.0
@@ -235,14 +231,6 @@ func set_custom_lobby_status(message: String) -> void:
 	ensure_custom_lobby_panel()
 	if custom_lobby_status_label != null:
 		custom_lobby_status_label.text = message
-
-func set_custom_lobby_controls_enabled(enabled: bool) -> void:
-	if custom_lobby_refresh_button != null:
-		custom_lobby_refresh_button.disabled = !enabled
-	if custom_lobby_create_button != null:
-		custom_lobby_create_button.disabled = !enabled
-	if custom_lobby_join_button != null:
-		custom_lobby_join_button.disabled = !enabled
 
 ## A single-player match can open on the player's codex choice
 ## (MatchIntroController); the game is only set up once that is settled, so it
@@ -595,7 +583,6 @@ func _log_client_connection_status_after_delay(ip: String, port: int) -> void:
 	if status_text != "connected":
 		set_network_status(tr("Connection failed or timed out."))
 		set_custom_lobby_status(tr("Connection failed or timed out: %s:%d") % [ip, port])
-		set_custom_lobby_controls_enabled(false)
 		DebugLog.network_error("Client is not connected to %s:%d. Check that the host gave the public IPv4 address and UDP %d is reachable." % [ip, port, port])
 
 func get_local_address_summary() -> String:
@@ -702,7 +689,6 @@ func enter_match_after_version_check() -> void:
 	if is_using_single_server_room_mode():
 		set_network_status(tr("Connected. Joining server room..."))
 		set_custom_lobby_status(tr("Joining server room..."))
-		set_custom_lobby_controls_enabled(false)
 		enter_custom_server_room.rpc_id(1, PlayerProfile.local().to_dict())
 	else:
 		set_network_status(tr("Connected. Registering player..."))
@@ -715,7 +701,6 @@ func _on_connection_failed():
 	var error_message: String = tr("Connection failed for %s:%d. Check host UDP port forwarding and firewall.") % [GameConfig.server_ip, GameConfig.server_port]
 	set_network_status(tr("Connection failed."))
 	set_custom_lobby_status(error_message)
-	set_custom_lobby_controls_enabled(false)
 	DebugLog.network_error(error_message)
 	push_error(error_message)
 
@@ -723,7 +708,6 @@ func _on_server_disconnected():
 	DebugLog.info("Server disconnected")
 	set_network_status(tr("Server disconnected."))
 	set_custom_lobby_status(tr("Server disconnected."))
-	set_custom_lobby_controls_enabled(false)
 	DebugLog.network_error("Server disconnected.")
 	if !has_received_match_state():
 		# A Steam host gone before the first state leaves nothing to wait for.
@@ -761,72 +745,6 @@ func close_game_connection():
 	# transition skipped); out of the tree there is no MultiplayerAPI to clear.
 	if is_inside_tree():
 		multiplayer.multiplayer_peer = null
-
-func request_lobby_list_from_server() -> void:
-	if !can_send_custom_lobby_request():
-		report_custom_lobby_connection_problem()
-		return
-	request_custom_lobby_list.rpc_id(1)
-
-func create_lobby_on_server() -> void:
-	if !can_send_custom_lobby_request():
-		report_custom_lobby_connection_problem()
-		return
-	set_custom_lobby_status(tr("Joining server room..."))
-	enter_custom_server_room.rpc_id(1, PlayerProfile.local().to_dict())
-
-func join_lobby_on_server(lobby_id: String) -> void:
-	if !can_send_custom_lobby_request():
-		report_custom_lobby_connection_problem()
-		return
-	set_custom_lobby_status(tr("Joining room..."))
-	join_custom_lobby.rpc_id(1, lobby_id, PlayerProfile.local().to_dict())
-
-func can_send_custom_lobby_request() -> bool:
-	return !is_server \
-		&& multiplayer.multiplayer_peer != null \
-		&& multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED \
-		&& multiplayer.get_unique_id() != 1
-
-func report_custom_lobby_connection_problem() -> void:
-	var status_text: String = get_peer_connection_status_text()
-	var message: String = tr("Not connected to the custom server as a client. Status: %s. Target: %s:%d.") % [
-		status_text,
-		GameConfig.server_ip,
-		GameConfig.server_port,
-	]
-	if is_server or multiplayer.get_unique_id() == 1:
-		message = tr("This game instance is the server. Start a separate client window for Server Room.")
-	custom_lobby_failed.emit(message)
-	set_custom_lobby_status(message)
-	DebugLog.network_error("%s status=%s is_server=%s unique_id=%s" % [
-		message,
-		get_peer_connection_status_text(),
-		is_server,
-		multiplayer.get_unique_id(),
-	])
-
-func _on_custom_lobby_refresh_pressed() -> void:
-	create_lobby_on_server()
-
-func _on_custom_lobby_create_pressed() -> void:
-	create_lobby_on_server()
-
-func _on_custom_lobby_join_pressed() -> void:
-	create_lobby_on_server()
-
-func _on_custom_lobby_item_activated(index: int) -> void:
-	join_custom_lobby_at_index(index)
-
-func join_custom_lobby_at_index(index: int) -> void:
-	if index < 0 or index >= custom_lobby_entries.size():
-		set_custom_lobby_status(tr("That room is no longer available."))
-		return
-	var lobby: MultiplayerLobby = custom_lobby_entries[index]
-	if !lobby.is_joinable():
-		set_custom_lobby_status(tr("That room is no longer joinable."))
-		return
-	join_lobby_on_server(lobby.lobby_id)
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_custom_lobby_list() -> void:
@@ -1059,7 +977,7 @@ func receive_custom_lobby_list(raw_lobbies: Array) -> void:
 		if raw_lobby is Dictionary:
 			lobbies.append(MultiplayerLobby.from_dictionary(raw_lobby))
 	custom_lobby_entries = lobbies
-	update_custom_lobby_list_ui()
+	ensure_custom_lobby_panel()
 	custom_lobby_list_updated.emit(lobbies)
 
 @rpc("authority", "call_remote", "reliable")
@@ -1093,18 +1011,6 @@ func return_to_menu_after_match_peer_left() -> void:
 	close_game_connection()
 	if get_tree():
 		SceneTransition.change_scene("res://Scenes/MainMenu.tscn")
-
-func update_custom_lobby_list_ui() -> void:
-	ensure_custom_lobby_panel()
-	if custom_lobby_item_list == null:
-		return
-	custom_lobby_item_list.clear()
-	for lobby in custom_lobby_entries:
-		custom_lobby_item_list.add_item(lobby.get_display_name())
-	if custom_lobby_entries.is_empty():
-		set_custom_lobby_status(tr("Waiting for another player."))
-	else:
-		set_custom_lobby_status(tr("Server room is available."))
 
 ## A client's profile (PlayerProfile.to_dict), sent once after the version
 ## check. Whose it is, is whoever the network says sent it.
