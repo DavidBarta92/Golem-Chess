@@ -10,7 +10,6 @@ const ACTION_END_TURN: String = "end_turn"
 const MAX_SEQUENTIAL_AFFIX_ACTIONS: int = DeckManager.HAND_SIZE
 const MAX_PLAN_AFFIX_DEPTH: int = DeckManager.HAND_SIZE
 const MAX_PLAN_AFFIX_OPTIONS_PER_STATE: int = 2
-const MAX_PLAN_EXCHANGE_OPTIONS: int = 1
 ## Golems tried as the crown's bearer when the crown can be put down.
 const MAX_PLAN_CROWN_OPTIONS: int = 2
 const MAX_GENERATED_TURN_PLANS: int = 120
@@ -272,59 +271,6 @@ func find_best_affix_setup(
 		"action": best_action,
 		"score": best_score,
 	}
-
-func find_exchange_action_for_worst_stamp(
-	game_state: GameStateData,
-	player_id: int,
-	evaluator: AIMoveEvaluator,
-	board_size: int,
-	profile: Dictionary = {}
-) -> Dictionary:
-	var hand_names: Array = game_state.player_hands.get(player_id, [])
-	var worst_hand_index: int = -1
-	var worst_stamp_name: String = ""
-	var worst_score: float = INF
-
-	for hand_index in range(hand_names.size()):
-		var stamp_name: String = str(hand_names[hand_index])
-		var stamp_score: float = score_best_fit_for_stamp(game_state, player_id, stamp_name, hand_index, evaluator, board_size, profile)
-		if worst_hand_index == -1 or stamp_score < worst_score:
-			worst_hand_index = hand_index
-			worst_stamp_name = stamp_name
-			worst_score = stamp_score
-
-	if worst_hand_index == -1:
-		return {}
-
-	return make_exchange_action(player_id, worst_stamp_name, worst_hand_index)
-
-func score_best_fit_for_stamp(
-	game_state: GameStateData,
-	player_id: int,
-	stamp_name: String,
-	hand_index: int,
-	evaluator: AIMoveEvaluator,
-	board_size: int,
-	profile: Dictionary = {}
-) -> float:
-	var stamp: Stamp = StampLibrary.get_stamp(stamp_name)
-	if stamp == null or !MoveRules.stamp_can_be_used(stamp):
-		return -INF
-
-	var best_score: float = -INF
-	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	for position_value in game_state.pieces:
-		var piece_pos: Vector2 = StampEffectResolver.as_vector2(position_value, Vector2(-1, -1))
-		var piece: Piece = game_state.pieces[position_value] as Piece
-		if piece == null or piece.color != player_color or !can_plan_affix_on(piece, stamp):
-			continue
-
-		var affix_action: Dictionary = make_affix_action(player_id, stamp, piece_pos, hand_index)
-		var affix_score: float = evaluator.move_scoring.score_affix_setup_for_exchange(game_state, player_id, affix_action, board_size)
-		increment_profile_count(profile, "evaluated_own_plans")
-		best_score = max(best_score, affix_score)
-
-	return best_score
 
 func get_affix_setup_threshold(game_state: GameStateData, player_id: int) -> float:
 	var free_piece_count: int = count_free_affix_pieces(game_state, player_id)
@@ -591,37 +537,11 @@ func get_ranked_crown_actions_for_state(game_state: GameStateData, player_id: in
 		ranked_actions.append(scored_actions[index].get("action", {}))
 	return ranked_actions
 
-func get_exchange_actions_for_state(game_state: GameStateData, player_id: int, board_size: int) -> Array[Dictionary]:
-	var hand_names: Array = game_state.player_hands.get(player_id, [])
-	var scored_actions: Array[Dictionary] = []
-	for hand_index in range(hand_names.size()):
-		var stamp_name: String = str(hand_names[hand_index])
-		var score: float = 0.0
-		if planning_evaluator != null:
-			score = score_best_fit_for_stamp(game_state, player_id, stamp_name, hand_index, planning_evaluator, board_size)
-		scored_actions.append({
-			"action": make_exchange_action(player_id, stamp_name, hand_index),
-			"score": score,
-		})
-	scored_actions.sort_custom(Callable(self, "sort_scored_action_asc"))
-
-	var exchange_actions: Array[Dictionary] = []
-	var action_count: int = mini(MAX_PLAN_EXCHANGE_OPTIONS, scored_actions.size())
-	for index in range(action_count):
-		exchange_actions.append(scored_actions[index].get("action", {}))
-	return exchange_actions
-
-func can_exchange_in_plan(game_state: GameStateData, player_id: int) -> bool:
-	return false
-
 func can_turn_page_in_plan(game_state: GameStateData, player_id: int) -> bool:
 	return game_state != null and game_state.can_turn_page(player_id)
 
 func sort_scored_action_desc(left: Dictionary, right: Dictionary) -> bool:
 	return float(left.get("score", 0.0)) > float(right.get("score", 0.0))
-
-func sort_scored_action_asc(left: Dictionary, right: Dictionary) -> bool:
-	return float(left.get("score", 0.0)) < float(right.get("score", 0.0))
 
 func add_branch_plans(
 	plans: Array[Dictionary],
@@ -756,12 +676,6 @@ func make_affix_action(player_id: int, stamp: Stamp, piece_pos: Vector2, hand_in
 		"piece_pos": piece_pos,
 		"hand_index": hand_index,
 		"stamp": stamp,
-	}
-
-func make_exchange_action(player_id: int, stamp_name: String, hand_index: int) -> Dictionary:
-	return {
-		"type": ACTION_TURN_PAGE,
-		"player_id": player_id,
 	}
 
 func make_turn_page_action(player_id: int) -> Dictionary:

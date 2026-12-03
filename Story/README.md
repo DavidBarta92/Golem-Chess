@@ -1088,7 +1088,7 @@ that error — and would need the constants re-fitted once more.
    over 1.5 s, so the two read as one surface
 3. halfway through that, the pieces arrive one at a time, 0.1 s apart, each
    with its shadow
-4. then the rest of the interface — codex, stamp hand, portraits, deck counters
+4. then the rest of the interface — codex, stamp hand, portraits
 
 Steps 3 and 4 are driven off node lists, not off a scene layout:
 `_get_piece_nodes()` takes the holders under `Pieces` that actually have a

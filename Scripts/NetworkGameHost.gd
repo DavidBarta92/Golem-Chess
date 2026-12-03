@@ -149,9 +149,7 @@ func apply_setup(setup: Dictionary) -> void:
 			game_state.affixed_stamp_this_turn[player_id] = false
 			game_state.affixed_stamp_count_this_turn[player_id] = 0
 			game_state.moved_piece_this_turn[player_id] = false
-			game_state.exchanged_stamp_this_turn[player_id] = false
 			game_state.played_stamp_hand_slots_this_turn[player_id] = []
-			game_state.exchanged_stamp_names_this_turn[player_id] = []
 			game_state.crowned_this_turn[player_id] = false
 			game_state.has_turned_page_this_turn[player_id] = false
 	game_state.game_over = false
@@ -260,8 +258,6 @@ func on_player_action(action: Dictionary):
 			handle_affix_stamp(action)
 		"turn_page":
 			return handle_turn_page(action)
-		"exchange_stamp":
-			return handle_exchange_stamp(action)
 		"place_crown":
 			return handle_place_crown(action)
 		"move_piece":
@@ -378,24 +374,6 @@ func handle_place_crown(action: Dictionary) -> bool:
 	log_turn_snapshot("after_place_crown")
 	broadcast_full_state()
 	return true
-
-func handle_exchange_stamp(action: Dictionary):
-	var player_id: int = int(action.player_id)
-	var stamp_name: String = str(action.get("stamp_name", ""))
-	var hand_index: int = int(action.get("hand_index", -1))
-
-	DebugLog.info("Exchange stamp: player=%s, stamp=%s, hand_index=%s" % [player_id, stamp_name, hand_index])
-
-	push_warning("Stamp exchange is disabled. Use turn_page instead.")
-	return false
-
-func get_exchange_stamp_hand_index(hand: Array, stamp_name: String, hand_index: int) -> int:
-	if hand_index >= 0 && hand_index < hand.size():
-		if stamp_name.is_empty() or str(hand[hand_index]) == stamp_name:
-			return hand_index
-	if !stamp_name.is_empty():
-		return hand.find(stamp_name)
-	return -1
 
 func handle_move_piece(action: Dictionary):
 	var player_id: int = int(action.player_id)
@@ -564,7 +542,6 @@ func end_current_turn():
 
 	var ending_player_id: int = game_state.current_turn_player
 	game_state.played_stamp_hand_slots_this_turn[ending_player_id] = []
-	clear_exchanged_stamp_names_this_turn(ending_player_id)
 	clear_piece_exhaustion_for_player(ending_player_id)
 	game_state.completed_turn_counts[ending_player_id] = int(game_state.completed_turn_counts.get(ending_player_id, 0)) + 1
 	# Before the turn's point, so a set broken this turn starts again from 0 the
@@ -621,20 +598,8 @@ func release_pending_respawn_piece(player_id: int) -> bool:
 func get_random_empty_home_position(player_id: int) -> Vector2:
 	return StampEffectResolver.get_random_empty_home_position(game_state, player_id)
 
-func maybe_auto_end_turn(player_id: int) -> bool:
-	return false
-
 func is_first_turn_for_player(player_id: int) -> bool:
 	return int(game_state.completed_turn_counts.get(player_id, 0)) == 0
-
-func player_has_remaining_turn_action(player_id: int) -> bool:
-	if can_affix_any_stamp_for_player(player_id):
-		return true
-	if can_move_any_piece_for_player(player_id):
-		return true
-	if can_turn_page_for_player(player_id):
-		return true
-	return false
 
 func can_affix_any_stamp_for_player(player_id: int) -> bool:
 	if !game_state.player_hands.has(player_id):
@@ -711,48 +676,10 @@ func can_end_turn_due_to_frozen_piece(player_id: int) -> bool:
 	var player_color: int = BoardConfig.get_color_for_player_id(player_id)
 	return MoveRules.has_frozen_movable_piece(game_state.pieces, player_color, BoardConfig.BOARD_SIZE, game_state.board_effects)
 
-func can_exchange_stamp_for_player(player_id: int) -> bool:
-	return false
-
 func can_turn_page_for_player(player_id: int) -> bool:
 	if game_state == null:
 		return false
 	return game_state.can_turn_page(player_id)
-
-func draw_exchange_replacement_stamp(deck: Array, returned_stamp_name: String) -> String:
-	return draw_stamp_from_deck_avoiding_names(deck, [returned_stamp_name])
-
-func draw_refill_stamp_for_player(player_id: int, deck: Array) -> String:
-	var protected_names: Array = game_state.exchanged_stamp_names_this_turn.get(player_id, [])
-	return draw_stamp_from_deck_avoiding_names(deck, protected_names)
-
-func draw_stamp_from_deck_avoiding_names(deck: Array, avoided_stamp_names: Array) -> String:
-	if deck.is_empty():
-		return ""
-
-	var draw_index: int = -1
-	for i in deck.size():
-		var candidate_name: String = str(deck[i])
-		if !avoided_stamp_names.has(candidate_name):
-			draw_index = i
-			break
-	if draw_index == -1:
-		draw_index = 0
-
-	var drawn_stamp_name: String = str(deck[draw_index])
-	deck.remove_at(draw_index)
-	return drawn_stamp_name
-
-func record_exchanged_stamp_name_this_turn(player_id: int, stamp_name: String) -> void:
-	var exchanged_names: Array = game_state.exchanged_stamp_names_this_turn.get(player_id, [])
-	exchanged_names.append(stamp_name)
-	game_state.exchanged_stamp_names_this_turn[player_id] = exchanged_names
-
-func clear_exchanged_stamp_names_this_turn(player_id: int) -> void:
-	game_state.exchanged_stamp_names_this_turn[player_id] = []
-
-func should_hold_turn_for_optional_exchange(player_id: int) -> bool:
-	return false
 
 func is_returner_piece(piece: Piece) -> bool:
 	return piece != null && MoveRules.is_returner_stamp(piece.affixed_stamp)
@@ -871,24 +798,6 @@ func record_last_move(player_id: int, from_pos: Vector2, to_pos: Vector2, visibl
 		game_state.last_move["captured_piece_color"] = captured_piece.color
 		game_state.last_move["captured_stamp_name"] = captured_piece.affixed_stamp.stamp_name if captured_piece.affixed_stamp != null else ""
 
-func play_stamp_from_player_hand(player_id: int, stamp_name: String, hand_index: int) -> bool:
-	if !game_state.player_hands.has(player_id):
-		return false
-
-	var hand: Array = game_state.player_hands[player_id]
-	var remove_index: int = hand.find(stamp_name)
-	if hand_index >= 0 && hand_index < hand.size() && str(hand[hand_index]) == stamp_name:
-		remove_index = hand_index
-	if remove_index == -1:
-		return false
-
-	var original_slot: int = get_original_hand_slot_for_play(player_id, remove_index)
-	hand.remove_at(remove_index)
-	game_state.player_hands[player_id] = hand
-	record_played_stamp_hand_slot(player_id, original_slot)
-	DebugLog.info("Stamp played: %s" % stamp_name)
-	return true
-
 func get_original_hand_slot_for_play(player_id: int, current_hand_index: int) -> int:
 	var played_slots: Array = game_state.played_stamp_hand_slots_this_turn.get(player_id, [])
 	for candidate in range(current_hand_index, DeckManager.HAND_SIZE):
@@ -908,39 +817,6 @@ func record_played_stamp_hand_slot(player_id: int, hand_slot: int) -> void:
 	played_slots.append(clampi(hand_slot, 0, DeckManager.HAND_SIZE - 1))
 	game_state.played_stamp_hand_slots_this_turn[player_id] = played_slots
 
-func refill_played_stamps_for_player(player_id: int) -> void:
-	var played_slots: Array = game_state.played_stamp_hand_slots_this_turn.get(player_id, [])
-	if played_slots.is_empty():
-		clear_exchanged_stamp_names_this_turn(player_id)
-		return
-	if !game_state.player_decks.has(player_id) or !game_state.player_hands.has(player_id):
-		game_state.played_stamp_hand_slots_this_turn[player_id] = []
-		clear_exchanged_stamp_names_this_turn(player_id)
-		return
-
-	played_slots.sort()
-	var deck: Array = game_state.player_decks[player_id]
-	var hand: Array = game_state.player_hands[player_id]
-	for slot_value in played_slots:
-		if deck.is_empty() or hand.size() >= DeckManager.HAND_SIZE:
-			break
-
-		var hand_before: Array = duplicate_player_stamp_list(hand)
-		var deck_before: Array = duplicate_player_stamp_list(deck)
-		var deck_top_before: String = str(deck_before[0]) if !deck_before.is_empty() else ""
-		var drawn_stamp_name: String = draw_refill_stamp_for_player(player_id, deck)
-		if drawn_stamp_name.is_empty():
-			break
-		var insert_index: int = clampi(int(slot_value), 0, hand.size())
-		hand.insert(insert_index, drawn_stamp_name)
-		StampEffectResolver.register_stamp_transfer(game_state, player_id, player_id, drawn_stamp_name, "deck", "hand")
-		log_stamp_drawn(player_id, drawn_stamp_name, hand_before, deck_before, deck_top_before, "hand", "turn_end_refill")
-
-	game_state.player_decks[player_id] = deck
-	game_state.player_hands[player_id] = hand
-	game_state.played_stamp_hand_slots_this_turn[player_id] = []
-	clear_exchanged_stamp_names_this_turn(player_id)
-
 func return_stamp_to_player_deck(player_id: int, stamp: Stamp, reason: String, piece_pos: Vector2 = Vector2(-1, -1)) -> void:
 	if stamp == null:
 		return
@@ -951,9 +827,6 @@ func return_stamp_to_player_deck(player_id: int, stamp: Stamp, reason: String, p
 	game_state.return_stamp_to_codex_page(player_id, stamp.stamp_name, page_index, stamp_index, print_id)
 	StampEffectResolver.register_stamp_transfer(game_state, player_id, player_id, stamp.stamp_name, "piece", "codex", piece_pos)
 	log_stamp_returned_to_deck(player_id, stamp, piece_pos, reason)
-
-func setup_logger_if_needed() -> MatchCsvLogger:
-	return game_state.match_logger
 
 func log_stamp_affixed(player_id: int, stamp: Stamp, piece: Piece, piece_pos: Vector2, hand_before: Array, deck_before: Array, deck_top_before: String, piece_stamp_before: String, piece_turns_before: int) -> void:
 	if game_state.match_logger == null:
@@ -986,24 +859,6 @@ func log_stamp_returned_to_deck(player_id: int, stamp: Stamp, piece_pos: Vector2
 		"piece_pos": piece_pos,
 		"returned_stamp": stamp.stamp_name if stamp != null else "",
 		"target_zone": "codex",
-		"reason": reason,
-	})
-
-func log_stamp_drawn(player_id: int, drawn_stamp_name: String, hand_before: Array, deck_before: Array, deck_top_before: String, target_zone: String = "hand", reason: String = "turn_end_refill") -> void:
-	if game_state.match_logger == null:
-		return
-
-	var drawn_stamp: Stamp = StampLibrary.get_stamp(drawn_stamp_name)
-	game_state.match_logger.log_stamp_event(game_state, "draw_stamp", {
-		"player_id": player_id,
-		"stamp": drawn_stamp,
-		"stamp_name": drawn_stamp_name,
-		"hand_before": hand_before,
-		"deck_count_before": deck_before.size(),
-		"deck_top_before": deck_top_before,
-		"drawn_stamp": drawn_stamp_name,
-		"source_zone": "deck",
-		"target_zone": target_zone,
 		"reason": reason,
 	})
 

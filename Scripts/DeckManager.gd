@@ -109,21 +109,6 @@ static func draw_stamp(deck: Array, hand: Array) -> bool:
 	DebugLog.info("Stamp drawn: %s (deck: %d, hand: %d)" % [drawn_stamp, deck.size(), hand.size()])
 	return true
 
-static func draw_starting_hand(deck: Array, hand: Array):
-	while hand.size() < STARTING_HAND_SIZE:
-		if !draw_stamp(deck, hand):
-			return
-
-static func play_stamp(hand: Array, stamp_name: String, _deck: Array) -> bool:
-	var index: int = hand.find(stamp_name)
-	if index == -1:
-		DebugLog.info("Stamp is not in hand: %s" % stamp_name)
-		return false
-
-	hand.remove_at(index)
-	DebugLog.info("Stamp played: %s" % stamp_name)
-	return true
-
 static func return_stamp_to_deck(deck: Array, stamp_name: String):
 	deck.append(stamp_name)
 	DebugLog.info("Stamp returned to deck: %s" % stamp_name)

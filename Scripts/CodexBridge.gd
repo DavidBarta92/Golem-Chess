@@ -266,7 +266,6 @@ func serialize_turn_flags(game_state: GameStateData) -> Dictionary:
 	return {
 		"affixed_stamp_this_turn": stringify_key_dictionary(game_state.affixed_stamp_this_turn),
 		"moved_piece_this_turn": stringify_key_dictionary(game_state.moved_piece_this_turn),
-		"exchanged_stamp_this_turn": stringify_key_dictionary(game_state.exchanged_stamp_this_turn),
 		"has_turned_page_this_turn": stringify_key_dictionary(game_state.has_turned_page_this_turn),
 	}
 
@@ -285,8 +284,6 @@ func normalize_action(action_value: Dictionary) -> Dictionary:
 		"move_piece":
 			action["from"] = array_to_vector2(action.get("from", Vector2(-1, -1)))
 			action["to"] = array_to_vector2(action.get("to", Vector2(-1, -1)))
-		"exchange_stamp":
-			action["hand_index"] = int(action.get("hand_index", -1))
 		"turn_page":
 			pass
 	action["player_id"] = int(action.get("player_id", -1))
@@ -309,10 +306,6 @@ func create_action_snapshot(host, action: Dictionary) -> Dictionary:
 			var to_pos: Vector2 = StampEffectResolver.as_vector2(action.get("to", Vector2(-1, -1)), Vector2(-1, -1))
 			snapshot["from_has_piece"] = game_state.get_piece(from_pos) != null
 			snapshot["to_stamp_name"] = get_piece_stamp_name(game_state.get_piece(to_pos))
-		"exchange_stamp":
-			snapshot["hand"] = duplicate_stamp_names(game_state.player_hands.get(int(action.get("player_id", -1)), []))
-			snapshot["deck"] = duplicate_stamp_names(game_state.player_decks.get(int(action.get("player_id", -1)), []))
-			snapshot["exchanged"] = bool(game_state.exchanged_stamp_this_turn.get(int(action.get("player_id", -1)), false))
 		"turn_page":
 			var player_id: int = int(action.get("player_id", -1))
 			snapshot["page_index"] = game_state.get_current_page_index(player_id)
@@ -336,9 +329,6 @@ func was_action_applied(host, action: Dictionary, before_snapshot: Dictionary) -
 			var from_pos: Vector2 = StampEffectResolver.as_vector2(action.get("from", Vector2(-1, -1)), Vector2(-1, -1))
 			var to_pos: Vector2 = StampEffectResolver.as_vector2(action.get("to", Vector2(-1, -1)), Vector2(-1, -1))
 			return game_state.get_piece(from_pos) == null and game_state.get_piece(to_pos) != null
-		"exchange_stamp":
-			var player_id: int = int(action.get("player_id", -1))
-			return bool(game_state.exchanged_stamp_this_turn.get(player_id, false)) and !bool(before_snapshot.get("exchanged", false))
 		"turn_page":
 			var player_id: int = int(action.get("player_id", -1))
 			return bool(game_state.has_turned_page_this_turn.get(player_id, false)) \

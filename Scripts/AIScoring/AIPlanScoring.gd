@@ -96,11 +96,6 @@ func score_hand_deck_economy_for_plan(game_state: GameStateData, player_id: int,
 					score += max(0, affixed_stamp.duration) * 0.75
 					score += score_stamp_synergy_for_affix(game_state, player_id, action, affixed_stamp)
 					score += score_upcoming_partner_bonus(game_state, player_id, affixed_stamp, StampEffectResolver.as_vector2(action.get("piece_pos", INVALID_POS), INVALID_POS))
-			"exchange_stamp":
-				var exchanged_stamp: Stamp = context.get_cached_stamp(str(action.get("stamp_name", "")))
-				if exchanged_stamp != null:
-					score -= AIStampValues.get_stamp_value_above_average(exchanged_stamp) * 0.35
-					score += score_deck_draw_quality(game_state, player_id, str(action.get("stamp_name", ""))) * 0.35
 			"turn_page":
 				score += se_tenant_scoring.score_se_tenant_page_turn(game_state, player_id)
 

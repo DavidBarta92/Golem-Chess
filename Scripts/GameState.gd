@@ -73,15 +73,7 @@ var moved_piece_this_turn: Dictionary = {
 	0: false,
 	1: false,
 }
-var exchanged_stamp_this_turn: Dictionary = {
-	0: false,
-	1: false,
-}
 var played_stamp_hand_slots_this_turn: Dictionary = {
-	0: [],
-	1: [],
-}
-var exchanged_stamp_names_this_turn: Dictionary = {
 	0: [],
 	1: [],
 }
@@ -107,9 +99,7 @@ func switch_turn():
 	affixed_stamp_this_turn[current_turn_player] = false
 	affixed_stamp_count_this_turn[current_turn_player] = 0
 	moved_piece_this_turn[current_turn_player] = false
-	exchanged_stamp_this_turn[current_turn_player] = false
 	played_stamp_hand_slots_this_turn[current_turn_player] = []
-	exchanged_stamp_names_this_turn[current_turn_player] = []
 	crowned_this_turn[current_turn_player] = false
 	reset_turn_page_state(current_turn_player)
 	gain_crown_point(current_turn_player)

@@ -71,7 +71,6 @@ static func serialize_turn_action_state(game_state: GameStateData) -> Dictionary
 	return {
 		"affixed_stamp_this_turn": duplicate_bool_dictionary(game_state.affixed_stamp_this_turn),
 		"moved_piece_this_turn": duplicate_bool_dictionary(game_state.moved_piece_this_turn),
-		"exchanged_stamp_this_turn": duplicate_bool_dictionary(game_state.exchanged_stamp_this_turn),
 		"has_turned_page_this_turn": duplicate_bool_dictionary(game_state.has_turned_page_this_turn),
 		"affixed_stamp_count_this_turn": game_state.affixed_stamp_count_this_turn.duplicate(),
 		"completed_turn_counts": game_state.completed_turn_counts.duplicate(),

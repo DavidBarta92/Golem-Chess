@@ -36,7 +36,6 @@ const PENALTY_NON_BEARER_BASE_ENTRY: float = 420.0
 const INVALID_POS: Vector2 = AIScoringContext.INVALID_POS
 const SCORE_WIN: float = AIScoringContext.SCORE_WIN
 const STAMP_ESTIMATE_POINT_SCORE: float = AIStampValues.STAMP_ESTIMATE_POINT_SCORE
-const STAMP_VALUE_AFFIX_EXCHANGE_WEIGHT: float = AIStampValues.STAMP_VALUE_AFFIX_EXCHANGE_WEIGHT
 const STAMP_VALUE_AFFIX_PLAY_WEIGHT: float = AIStampValues.STAMP_VALUE_AFFIX_PLAY_WEIGHT
 
 var context: AIScoringContext
@@ -293,9 +292,6 @@ func score_repeat_last_move_penalty(game_state: GameStateData, player_id: int, m
 
 func score_affix_setup(game_state: GameStateData, player_id: int, affix_action: Dictionary, board_size: int) -> float:
 	return score_affix_setup_with_stamp_value_weight(game_state, player_id, affix_action, board_size, STAMP_VALUE_AFFIX_PLAY_WEIGHT)
-
-func score_affix_setup_for_exchange(game_state: GameStateData, player_id: int, affix_action: Dictionary, board_size: int) -> float:
-	return score_affix_setup_with_stamp_value_weight(game_state, player_id, affix_action, board_size, STAMP_VALUE_AFFIX_EXCHANGE_WEIGHT)
 
 func score_affix_setup_with_stamp_value_weight(
 	game_state: GameStateData,

@@ -8,7 +8,6 @@ class_name AIStampValues
 ## the search's worker threads.
 
 const STAMP_VALUE_AFFIX_PLAY_WEIGHT: float = 0.35
-const STAMP_VALUE_AFFIX_EXCHANGE_WEIGHT: float = 0.6
 ## Score points per stamp estimate point (Stamp.estimated_value's scale). At 5
 ## a captured fresh stamp is worth about what the flat 75 + 8 a turn was on
 ## average, but no longer the same for every stamp.
