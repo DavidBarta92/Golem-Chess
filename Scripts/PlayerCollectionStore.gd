@@ -200,32 +200,11 @@ func list_items() -> Array:
 	ensure_loaded()
 	return _get_items().duplicate(true)
 
-func owns_stamp(stamp: Stamp) -> bool:
-	return get_owned_count_for_stamp(stamp) > 0
-
-func owns_stamp_code(stamp_code: String) -> bool:
-	return get_owned_count_for_stamp_code(stamp_code) > 0
-
 func owns_print(stamp_print: StampPrint) -> bool:
 	return stamp_print != null && get_owned_count_for_print_id(stamp_print.print_id) > 0
 
 func owns_print_id(print_id: String) -> bool:
 	return get_owned_count_for_print_id(print_id) > 0
-
-func get_owned_count_for_stamp(stamp: Stamp) -> int:
-	if stamp == null:
-		return 0
-
-	_prepare_lookups()
-	return int(_owned_by_stamp_code.get(get_stamp_code(stamp), 0))
-
-func get_owned_count_for_stamp_code(stamp_code: String) -> int:
-	var normalized_stamp_code: String = _resolve_stamp_code(stamp_code)
-	if normalized_stamp_code.is_empty():
-		return 0
-
-	_prepare_lookups()
-	return int(_owned_by_stamp_code.get(normalized_stamp_code, 0))
 
 func get_owned_count_for_print_id(print_id: String) -> int:
 	var normalized_print_id: String = _resolve_print_id(print_id)
@@ -234,16 +213,6 @@ func get_owned_count_for_print_id(print_id: String) -> int:
 
 	_prepare_lookups()
 	return int(_items_by_print_id.get(normalized_print_id, {}).get("quantity", 0))
-
-func get_first_owned_item_for_stamp(stamp: Stamp) -> Dictionary:
-	if stamp == null:
-		return {}
-
-	var stamp_code: String = get_stamp_code(stamp)
-	for item in _get_items():
-		if item is Dictionary && _resolve_stamp_code(str(item.get("stamp_code", ""))) == stamp_code && int(item.get("quantity", 0)) > 0:
-			return item.duplicate(true)
-	return {}
 
 func get_owned_item_for_print(stamp_print: StampPrint) -> Dictionary:
 	if stamp_print == null:
@@ -301,24 +270,6 @@ func _add_print_copy(print_id: String, amount: int) -> Dictionary:
 	collection_data["items"] = items
 	_items_by_print_id[stamp_print.print_id] = new_item
 	return new_item
-
-## Takes a copy off a stack by its instance id, free or not; nothing in the game
-## calls it today. remove_free_print_copy is the one that keeps codexes whole.
-func remove_stamp_instance(instance_id: String) -> bool:
-	ensure_loaded()
-	var items: Array = _get_items()
-	for index in range(items.size()):
-		var item = items[index]
-		if item is Dictionary && str(item.get("instance_id", "")) == instance_id:
-			var quantity: int = maxi(0, int(item.get("quantity", 0)) - 1)
-			if quantity <= 0:
-				items.remove_at(index)
-			else:
-				item["quantity"] = quantity
-				items[index] = item
-			collection_data["items"] = items
-			return save_collection()
-	return false
 
 func save_collection() -> bool:
 	ensure_loaded()

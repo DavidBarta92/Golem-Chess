@@ -77,12 +77,6 @@ func reset_overlay() -> void:
 	if _material != null:
 		_material.set_shader_parameter("time", HIDDEN_TIME)
 
-func show_fully_drawn() -> void:
-	_kill_tween()
-	visible = true
-	if _material != null:
-		_material.set_shader_parameter("time", 1000.0)
-
 func get_reveal_duration() -> float:
 	return base_duration + max_delay
 

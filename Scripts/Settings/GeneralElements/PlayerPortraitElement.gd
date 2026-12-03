@@ -19,6 +19,3 @@ func _apply_settings() -> void:
 func get_portrait_data() -> Dictionary:
 	var data: Dictionary = currentValue
 	return data.duplicate(true)
-
-func set_portrait_data(data: Dictionary) -> void:
-	currentValue = PortraitLibrary.config_from_data_or_default(data, 0).to_dict()

@@ -321,13 +321,6 @@ func find_best_existing_move(
 	increment_profile_count(profile, "own_turn_plan_count", valid_moves.size())
 	return evaluator.choose_best_move_with_response(game_state, player_id, valid_moves, board_size, self, profile)
 
-func create_turn_plans(host: NetworkGameHost, player_id: int, board_size: int = DEFAULT_BOARD_SIZE) -> Array[Dictionary]:
-	if host == null or host.game_state == null or host.game_state.game_over:
-		var empty_plans: Array[Dictionary] = []
-		return empty_plans
-
-	return create_turn_plans_from_state(host.game_state, player_id, board_size)
-
 func create_turn_plans_from_state(game_state: GameStateData, player_id: int, board_size: int = DEFAULT_BOARD_SIZE) -> Array[Dictionary]:
 	var plans: Array[Dictionary] = []
 	if game_state == null or game_state.game_over:

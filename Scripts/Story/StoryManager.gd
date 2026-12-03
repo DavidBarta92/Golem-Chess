@@ -88,10 +88,6 @@ func _is_passed(index: int) -> bool:
 			return true
 	return false
 
-func get_current_node_id() -> String:
-	var node: StoryNode = get_current_node()
-	return node.id if node != null else ""
-
 func get_node_by_id(node_id: String) -> StoryNode:
 	var wanted_id: String = node_id.strip_edges()
 	for node in _flat_nodes:

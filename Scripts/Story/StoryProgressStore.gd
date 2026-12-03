@@ -55,10 +55,6 @@ func mark_node_completed(node_id: String) -> void:
 		save_progress()
 		node_completed.emit(node_id.strip_edges())
 
-func get_completed_node_ids() -> Array[String]:
-	ensure_loaded()
-	return _get_id_list(KEY_COMPLETED_NODES).duplicate()
-
 ## Bumps and returns how many times the player has started a given node.
 ## Boss dialogue can use this to react to a repeated attempt ("back again?").
 func register_node_attempt(node_id: String) -> int:
@@ -74,11 +70,6 @@ func register_node_attempt(node_id: String) -> int:
 	save_progress()
 	return next_count
 
-func get_node_attempts(node_id: String) -> int:
-	ensure_loaded()
-	var attempts: Dictionary = progress_data.get(KEY_NODE_ATTEMPTS, {})
-	return maxi(0, int(attempts.get(node_id.strip_edges(), 0)))
-
 # --- Feature unlocks --------------------------------------------------------
 
 func is_feature_unlocked(feature_id: String) -> bool:
@@ -93,10 +84,6 @@ func unlock_feature(feature_id: String) -> bool:
 	save_progress()
 	feature_unlocked.emit(feature_id.strip_edges())
 	return true
-
-func get_unlocked_feature_ids() -> Array[String]:
-	ensure_loaded()
-	return _get_id_list(KEY_UNLOCKED_FEATURES).duplicate()
 
 # --- Feature hints (the arrow that points at a freshly unlocked button) -----
 
@@ -132,10 +119,6 @@ func unlock_pack(pack_id: String) -> bool:
 	pack_unlocked.emit(pack_id.strip_edges())
 	return true
 
-func get_unlocked_pack_ids() -> Array[String]:
-	ensure_loaded()
-	return _get_id_list(KEY_UNLOCKED_PACKS).duplicate()
-
 # --- The version's story lock ----------------------------------------------
 
 func is_story_lock_lifted() -> bool:
@@ -154,11 +137,8 @@ func set_story_lock_lifted(lifted: bool) -> void:
 # --- Reward payouts ---------------------------------------------------------
 
 ## Rewards must only ever pay out once. A reward scene can be re-entered after
-## a crash, an alt-f4 or a retry, so every payout is guarded by an id.
-func is_reward_granted(reward_id: String) -> bool:
-	ensure_loaded()
-	return _get_id_list(KEY_GRANTED_REWARDS).has(reward_id.strip_edges())
-
+## a crash, an alt-f4 or a retry, so every payout is guarded by an id: this
+## returns false for one already paid.
 func mark_reward_granted(reward_id: String) -> bool:
 	if !_add_id(KEY_GRANTED_REWARDS, reward_id):
 		return false

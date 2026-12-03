@@ -16,12 +16,3 @@ func get_stamp_value(stamp_name: String, fallback: float = 0.0) -> float:
 	if stats is Dictionary:
 		return float(stats.get("v", fallback))
 	return fallback
-
-func get_stamp_weight(stamp_name: String) -> int:
-	var stats = stamps.get(stamp_name, {})
-	if stats is Dictionary:
-		return int(stats.get("w", 0))
-	return 0
-
-func has_promoted_session(id: String) -> bool:
-	return promoted_sessions.has(id)

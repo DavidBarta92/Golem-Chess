@@ -80,12 +80,6 @@ func resolve_pack_id(pack_id: String) -> String:
 	var trimmed_id: String = pack_id.strip_edges()
 	return trimmed_id if !trimmed_id.is_empty() else get_default_pack_id()
 
-func get_pack_texture(pack_id: String, fallback_texture: Texture2D = null) -> Texture2D:
-	var pack_definition: PackDefinition = get_pack(pack_id)
-	if pack_definition != null and pack_definition.get_front_texture() != null:
-		return pack_definition.get_front_texture()
-	return fallback_texture
-
 func get_pack_front_texture(pack_id: String, fallback_texture: Texture2D = null) -> Texture2D:
 	var pack_definition: PackDefinition = get_pack(pack_id)
 	if pack_definition != null and pack_definition.get_front_texture() != null:

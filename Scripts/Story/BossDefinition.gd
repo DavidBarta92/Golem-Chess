@@ -186,9 +186,6 @@ func get_authored_deck_stamp_names() -> Array[String]:
 		stamp_names.append(stamp_name)
 	return stamp_names
 
-func has_custom_deck() -> bool:
-	return !get_authored_deck_stamp_names().is_empty()
-
 ## The raw authored name, falling back to the id for an unnamed boss. Use this
 ## for editor labels and debug output, not for anything the player reads.
 func get_display_name() -> String:

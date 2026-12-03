@@ -2,7 +2,7 @@ extends Control
 class_name EnvelopeView
 
 ## One part of an envelope (EnvelopeArt), drawn to fill this control's width;
-## its height follows the envelope's shape (get_envelope_height). The front
+## its height follows the envelope's shape (EnvelopeArt.get_height). The front
 ## carries the puzzle's mark: the reward stamp itself, stuck on a little
 ## crooked, a postmark for coins, a wax seal for draw points.
 
@@ -41,9 +41,6 @@ func set_mark(kind: int, stamp: Stamp = null, stamp_print: StampPrint = null) ->
 	_update_stamp_card()
 	_update_postmark()
 	queue_redraw()
-
-func get_envelope_height(width: float) -> float:
-	return EnvelopeArt.get_height(style, width)
 
 func _on_resized() -> void:
 	_update_stamp_card()

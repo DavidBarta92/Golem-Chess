@@ -142,9 +142,6 @@ func resolve_stamp_name_alias(stamp_name: String) -> String:
 		return ""
 	return str(STAMP_NAME_ALIASES.get(normalized_name.to_lower(), normalized_name))
 
-func get_all_stamp_names() -> Array:
-	return all_stamps.keys()
-
 func get_all_stamp_codes() -> Array:
 	var stamp_codes: Array = []
 	for stamp_value in all_stamps.values():

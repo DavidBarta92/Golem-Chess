@@ -62,7 +62,6 @@ func detach_stamp() -> Stamp:
 
 func can_move() -> bool:
 	return !is_respawn_locked() && !exhausted_this_turn && affixed_stamp != null && (turns_remaining > 0 || turns_remaining == -1)
-	# return has_stamp() && (turns_remaining > 0 || turns_remaining == -1)
 
 ## A bare golem takes any stamp. One that already has a stamp takes only an
 ## Overseal, which covers it (StampEffectResolver.cover_piece_stamp); without a
@@ -79,11 +78,6 @@ func set_respawn_cooldown(turns: int) -> void:
 		exhausted_this_turn = true
 	else:
 		exhausted_this_turn = false
-
-func get_movement_directions() -> Array:
-	if affixed_stamp:
-		return affixed_stamp.get_directions()
-	return []
 
 func use_turn() -> Stamp:
 	if affixed_stamp == null:
@@ -107,6 +101,3 @@ func get_info() -> String:
 			return "%s (infinite)" % affixed_stamp.stamp_name
 		return "%s (%d turns left)" % [affixed_stamp.stamp_name, turns_remaining]
 	return "No stamp"
-
-func has_stamp() -> bool:
-	return affixed_stamp != null

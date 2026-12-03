@@ -21,10 +21,6 @@ static func get_puzzle(puzzle_id: String) -> PuzzleDefinition:
 			return puzzle
 	return null
 
-static func reload() -> void:
-	_loaded = false
-	_puzzles.clear()
-
 static func _load() -> void:
 	_loaded = true
 	_puzzles.clear()

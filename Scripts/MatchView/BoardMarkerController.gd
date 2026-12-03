@@ -189,11 +189,6 @@ func add_board_square_fill(board_pos: Vector2, marker_color: Color):
 		return null
 	return visuals.create_square_fill(board_markers_node, board_pos, marker_color)
 
-func add_board_line(points: Array, line_color: Color, line_width: float):
-	if visuals == null:
-		return null
-	return visuals.add_line(board_markers_node, points, line_color, line_width)
-
 func add_board_arrow(from_pos: Vector2, to_pos: Vector2, arrow_color: Color, line_width: float):
 	if visuals == null:
 		return null

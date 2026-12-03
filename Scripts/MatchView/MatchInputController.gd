@@ -226,10 +226,6 @@ func update_hover_duration_label_position() -> void:
 	var piece_screen_position: Vector2 = match_board.get_board_position_screen_position(match_board.hovered_piece)
 	match_board.get_stamp_hover_preview_controller().update_duration_label_position(piece_screen_position)
 
-func show_hover_piece_preview(stamp: Stamp, piece_color: int) -> void:
-	var preview_texture: Texture2D = match_board.get_piece_texture_resolver().get_stamp_piece_preview_texture(stamp, piece_color)
-	match_board.get_stamp_hover_preview_controller().show_piece_preview(preview_texture)
-
 func show_options() -> void:
 	match_board.moves = match_board.get_local_gameplay_controller().get_moves(match_board.selected_piece)
 	if match_board.moves == []:

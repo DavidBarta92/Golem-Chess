@@ -1,7 +1,6 @@
 extends RefCounted
 class_name PortraitLibrary
 
-const PORTRAIT_DIR: String = "res://Portraits"
 const PORTRAIT_ASSET_DIR: String = "res://Assets/Portraits"
 const GENERATION_CONFIG_PATH: String = "res://Assets/Portraits/portrait_generation.json"
 const PORTRAIT_ASSET_MANIFEST = preload("res://Scripts/PortraitAssetManifest.gd")
@@ -150,9 +149,6 @@ static func create_ai_portrait(player_id: int, difficulty_level: int) -> Portrai
 	config.display_name = "AI %s" % ("White" if player_id == 0 else "Black")
 	return config
 
-static func create_level_one_ai_portrait(player_id: int) -> PortraitConfig:
-	return create_ai_portrait(player_id, 1)
-
 static func create_random_portrait(seed: int = 0) -> PortraitConfig:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = maxi(1, seed if seed != 0 else int(Time.get_unix_time_from_system()))
@@ -297,21 +293,6 @@ static func config_from_data_or_default(data, player_id: int = 0) -> PortraitCon
 		config = get_default_portrait_for_player_id(player_id)
 	apply_base_portrait_rig(config)
 	return config
-
-static func data_from_config(config: PortraitConfig) -> Dictionary:
-	if config == null:
-		return {}
-	return config.to_dict()
-
-static func load_portrait_resource(path: String) -> PortraitConfig:
-	if !ResourceLoader.exists(path):
-		return null
-	var resource := load(path)
-	if resource is PortraitConfig:
-		var config: PortraitConfig = (resource as PortraitConfig).duplicate_config()
-		apply_base_portrait_rig(config)
-		return config
-	return null
 
 static func apply_base_portrait_rig(config: PortraitConfig) -> void:
 	if config == null:

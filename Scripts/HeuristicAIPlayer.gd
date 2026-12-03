@@ -223,12 +223,6 @@ func execute_sequential_turn(host: NetworkGameHost, tree: SceneTree) -> Dictiona
 		return {}
 	return await planner.execute_sequential_turn(host, tree, player_id, evaluator, action_delay, BOARD_SIZE)
 
-func get_turn_plans(host: NetworkGameHost) -> Array[Dictionary]:
-	if planner == null:
-		var empty_plans: Array[Dictionary] = []
-		return empty_plans
-	return planner.create_turn_plans(host, player_id, BOARD_SIZE)
-
 func execute_turn_plan(host: NetworkGameHost, tree: SceneTree, selected_plan: Dictionary) -> bool:
 	if planner == null:
 		return false

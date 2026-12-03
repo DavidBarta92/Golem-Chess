@@ -31,9 +31,6 @@ var _started: bool = false
 var _refresh_queued: bool = false
 var _rng := RandomNumberGenerator.new()
 
-func is_started() -> bool:
-	return _started
-
 func start() -> void:
 	if _started:
 		return

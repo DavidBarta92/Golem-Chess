@@ -636,7 +636,7 @@ A "feature" is a button the story unlocks and then points at. Ids live in
 
 To gate and introduce a new button:
 
-1. Add a constant to `StoryFeatures` and list it in `ALL_FEATURE_IDS`.
+1. Add a constant to `StoryFeatures`.
 2. Add a `FeatureHint` node to the scene that owns the button, set
    `feature_id` and `target_path` (or `top_bar_button_id` for a
    `GlobalTopBar` button), and set `glow_spread` to the size of the glow

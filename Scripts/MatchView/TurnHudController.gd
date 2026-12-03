@@ -16,9 +16,6 @@ const TURN_TIMER_GAP: float = 8.0
 # Under the stamp previews and the flash a played stamp makes, which run from
 # 899 up to 980 - those always read over the clock.
 const TURN_TIMER_Z_INDEX: int = 890
-const PLAYER_NAME_LABEL_SIZE: Vector2 = Vector2(180, 28)
-const PLAYER_NAME_LABEL_GAP: float = 8
-const PLAYER_PORTRAIT_MARGIN: float = 22
 const PLAYER_PORTRAIT_Z_INDEX: int = 928
 
 var canvas_layer: CanvasLayer
@@ -705,12 +702,6 @@ func should_show_turn_timer() -> bool:
 ## running at all.
 func should_run_turn_timer() -> bool:
 	return should_show_turn_timer() and !is_game_over()
-
-func is_current_turn_human_controlled() -> bool:
-	var player_id: int = BoardConfig.get_player_id_for_color(get_current_turn_color())
-	if GameConfig.is_singleplayer:
-		return GameConfig.get_player_controller(player_id) == GameConfig.CONTROLLER_HUMAN
-	return true
 
 func arrange_turn_timer_ui() -> void:
 	if turn_timer_counter_container == null:

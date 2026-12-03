@@ -104,17 +104,8 @@ func get_device_id() -> String:
 		_write_text(path, _device_id)
 	return _device_id
 
-func get_updated_at_unix(data: Dictionary) -> int:
-	return int(data.get(META_UPDATED_AT, 0))
-
 func file_exists(file_name: String) -> bool:
 	return FileAccess.file_exists(resolve_path(file_name))
-
-func delete_file(file_name: String) -> bool:
-	var path: String = resolve_path(file_name)
-	if !FileAccess.file_exists(path):
-		return true
-	return DirAccess.remove_absolute(path) == OK
 
 ## Accepts both bare names ("story_progress.json") and full user:// paths, so
 ## the stores can keep their existing constants if they want to.

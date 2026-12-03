@@ -29,7 +29,6 @@ const FRAME_ART_STROKE: Rect2 = Rect2(4.5, 3.5, 484.0, 191.0)
 
 const LINE_REVEAL_SHADER = preload("res://Shaders/mainmenu_line_reveal.gdshader")
 const HIDDEN_TIME: float = -1.0
-const DRAWN_TIME: float = 1000.0
 
 var reveal_seconds: float = 1.0
 var line_color: Color = Color.BLACK
@@ -93,13 +92,6 @@ func draw() -> void:
 	var duration: float = get_draw_duration()
 	_tween = create_tween()
 	_tween.tween_method(_set_time, 0.0, duration, duration)
-
-## Already there, for a speaker who is on screen from the start.
-func show_drawn() -> void:
-	_kill_tween()
-	visible = true
-	_fit_to_portrait()
-	_set_time(DRAWN_TIME)
 
 func set_line_alpha(alpha: float) -> void:
 	if _material == null:

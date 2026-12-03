@@ -28,11 +28,6 @@ static func get_settings() -> QuestSettings:
 		_load()
 	return _settings
 
-static func reload() -> void:
-	_loaded = false
-	_templates.clear()
-	_settings = null
-
 static func _load() -> void:
 	_loaded = true
 	_templates.clear()

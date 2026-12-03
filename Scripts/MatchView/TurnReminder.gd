@@ -63,9 +63,6 @@ func _input(event: InputEvent) -> void:
 		_idle = 0.0
 		dismiss()
 
-func is_lit() -> bool:
-	return _lit
-
 func dismiss() -> void:
 	_lit = false
 	for target in _glows.keys():

@@ -420,12 +420,6 @@ func set_ambient_motion_enabled(value: bool) -> void:
 			face_material.set_shader_parameter("x_rot", 0.0)
 			face_material.set_shader_parameter("y_rot", 0.0)
 
-func set_preview_alpha(value: float) -> void:
-	preview_alpha_enabled = true
-	preview_alpha = clampf(value, 0.0, 1.0)
-	if is_node_ready():
-		apply_preview_alpha()
-
 func apply_preview_alpha() -> void:
 	apply_preview_alpha_to_node(self, preview_alpha)
 

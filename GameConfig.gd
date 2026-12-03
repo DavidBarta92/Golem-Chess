@@ -19,8 +19,6 @@ const MATCHMAKING_MODE_QUICK_MATCH: String = "quick_match"
 const RESPAWN_COOLDOWN_OWN_TURNS: int = 1
 const DEFAULT_PLAYER_NAME: String = "Player"
 const MAX_PLAYER_NAME_LENGTH: int = 24
-const QUICK_PLAY_AI_DIFFICULTY_MIN: int = 1
-const QUICK_PLAY_AI_DIFFICULTY_MAX: int = 6
 
 ## Crown points a player needs before they can crown a golem. One is gained at
 ## the start of each of the player's turns, also while their crown is on the
@@ -83,9 +81,6 @@ func set_player_ai_difficulty_level(player_id: int, difficulty_level) -> void:
 
 func get_player_ai_difficulty_level(player_id: int) -> int:
 	return clamp_ai_difficulty_level(player_ai_difficulty_levels.get(player_id, DEFAULT_AI_DIFFICULTY_LEVEL))
-
-func set_player_ai_difficulty(player_id: int, difficulty_level) -> void:
-	set_player_ai_difficulty_level(player_id, difficulty_level)
 
 func get_player_ai_difficulty(player_id: int) -> int:
 	return get_player_ai_difficulty_level(player_id)
@@ -355,28 +350,10 @@ func select_first_available_ai_deck() -> void:
 	var first_deck: Dictionary = PlayerDeckStore.get_default_playable_deck()
 	selected_ai_deck_id = str(first_deck.get("deck_id", ""))
 
-func select_default_decks() -> void:
-	var default_deck_id: String = PlayerDeckStore.get_default_playable_deck_id()
-	selected_deck_id = default_deck_id
-	selected_ai_deck_id = default_deck_id
-
 func select_deck_for_both_players(deck_id: String) -> void:
 	var cleaned_deck_id: String = deck_id.strip_edges()
 	selected_deck_id = cleaned_deck_id
 	selected_ai_deck_id = cleaned_deck_id
-
-## Quick play from the main menu: the computer at a random level, playing the
-## same codex as the player - which the player picks on the board itself as
-## the match opens (MatchIntroController), so the computer is given it then.
-func configure_quick_play_match() -> void:
-	select_deck_for_both_players(get_selected_deck_id())
-	ai_mirrors_player_deck = true
-	set_player_ai_difficulty_level(1, randi_range(QUICK_PLAY_AI_DIFFICULTY_MIN, QUICK_PLAY_AI_DIFFICULTY_MAX))
-	stop_ai_vs_ai_batch()
-	is_singleplayer = true
-	is_hosting = true
-	server_ip = ""
-	set_singleplayer_controllers(CONTROLLER_HUMAN, CONTROLLER_AI)
 
 func ensure_selected_decks() -> void:
 	if selected_deck_id.strip_edges().is_empty() or !PlayerDeckStore.is_deck_playable_id(selected_deck_id):

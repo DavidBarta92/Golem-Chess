@@ -232,9 +232,6 @@ func set_portrait_config(config: PortraitConfig) -> void:
 	arrange_canvas()
 	rebuild_layers()
 
-func set_portrait_data(data: Dictionary, player_id: int = 0) -> void:
-	set_portrait_config(PortraitLibrary.config_from_data_or_default(data, player_id))
-
 func set_expression(expression: String) -> void:
 	if applied_config == null:
 		return
@@ -579,13 +576,6 @@ func get_layer_base_modulate(layer: Sprite2D) -> Color:
 		if meta_value is Color:
 			return meta_value
 	return Color.WHITE
-
-func reset_static_layer_positions() -> void:
-	for layer in [body_layer, neck_layer, torso_layer, head_layer, hair_layer, facial_hair_layer, eyebrows_layer, eyelash_layer, eyes_layer, closed_eyes_layer, pupils_layer, mouth_layer, mustache_layer, nose_layer, brows_layer]:
-		if layer != null and is_instance_valid(layer):
-			layer.position = get_layer_base_position(layer)
-			layer.scale = Vector2.ONE
-			set_layer_alpha(layer, 1.0)
 
 func arrange_canvas() -> void:
 	if picture_group == null:

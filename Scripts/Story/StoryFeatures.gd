@@ -5,9 +5,9 @@ class_name StoryFeatures
 ##
 ## A "feature" is anything a FeatureHint node can gate and point at: a main
 ## menu button, a top bar button, a panel inside another screen. Adding one
-## later means adding a constant here, listing it in ALL_FEATURE_IDS, and
-## dropping a FeatureHint into the scene that owns the button - no changes to
-## the store or the hint node itself.
+## later means adding a constant here and dropping a FeatureHint into the
+## scene that owns the button - no changes to the store or the hint node
+## itself.
 ##
 ## Unlocking and hinting are deliberately separate:
 ##   * unlocked  -> the button works at all (locked buttons are disabled)
@@ -42,18 +42,3 @@ const DEFAULT_UNLOCKED_FEATURE_IDS: Array[String] = [
 	COIN_COUNTER,
 ]
 
-const ALL_FEATURE_IDS: Array[String] = [
-	PLAY,
-	COLLECTION,
-	BUY_PACKS,
-	MULTIPLAYER,
-	PUZZLES,
-	TRADE,
-	DRAW,
-	RANK_COUNTER,
-	COIN_COUNTER,
-	DRAW_COUNTER,
-]
-
-static func is_known_feature_id(feature_id: String) -> bool:
-	return ALL_FEATURE_IDS.has(feature_id.strip_edges())

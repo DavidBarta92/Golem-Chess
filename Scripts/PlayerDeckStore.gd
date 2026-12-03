@@ -47,14 +47,6 @@ func get_deck(deck_id: String) -> Dictionary:
 			return deck.duplicate(true)
 	return {}
 
-func get_first_deck() -> Dictionary:
-	ensure_loaded()
-	var decks: Array = _get_decks()
-	for deck in decks:
-		if deck is Dictionary:
-			return deck.duplicate(true)
-	return {}
-
 func list_playable_decks() -> Array:
 	ensure_loaded()
 	PlayerCollectionStore.ensure_loaded()
@@ -82,10 +74,6 @@ func get_default_playable_deck() -> Dictionary:
 	if !default_deck.is_empty() && is_deck_playable(default_deck):
 		return default_deck
 	return get_first_playable_deck()
-
-func get_default_playable_deck_id() -> String:
-	var default_deck: Dictionary = get_default_playable_deck()
-	return str(default_deck.get("deck_id", ""))
 
 func is_deck_playable_id(deck_id: String) -> bool:
 	var deck: Dictionary = get_deck(deck_id)

@@ -254,13 +254,6 @@ func _print_page(player_id: int, page_index: int) -> Array:
 func get_hand_print_ids(player_id: int) -> Array:
 	return _print_page(player_id, get_current_page_index(player_id)).duplicate()
 
-## The prints of the whole codex, alongside get_codex_pages.
-func get_codex_print_pages(player_id: int) -> Array:
-	var output: Array = []
-	for page_index in range(DeckManager.CODEX_PAGE_COUNT):
-		output.append(_print_page(player_id, page_index).duplicate())
-	return output
-
 ## Forgets every print: for a codex put in place by hand (a setup).
 func clear_codex_prints(player_id: int) -> void:
 	player_codex_print_pages[player_id] = []

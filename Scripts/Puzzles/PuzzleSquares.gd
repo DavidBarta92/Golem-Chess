@@ -23,13 +23,5 @@ static func to_board(square: String) -> Vector2:
 		return INVALID
 	return Vector2(row, column)
 
-## "d4" for Vector2(3, 3), or "" off the board.
-static func to_name(board_pos: Vector2) -> String:
-	var row: int = int(board_pos.x)
-	var column: int = int(board_pos.y)
-	if row < 0 or column < 0 or row >= BoardConfig.BOARD_SIZE or column >= COLUMNS.length():
-		return ""
-	return "%s%d" % [COLUMNS[column], row + 1]
-
 static func is_valid(square: String) -> bool:
 	return to_board(square) != INVALID

@@ -409,12 +409,6 @@ func finish_reveal_now() -> void:
 	_show_fully_drawn()
 	_on_reveal_complete()
 
-## Everything this panel is in the middle of, snapped to its end state.
-func finish_all_now() -> void:
-	finish_reveal_now()
-	if _is_fading_out:
-		finish_fade_out_now()
-
 func _reveal_without_mask() -> void:
 	if appear_affix:
 		_reveal_with_affix()

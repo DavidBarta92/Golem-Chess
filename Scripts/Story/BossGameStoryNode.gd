@@ -32,6 +32,3 @@ enum DefeatBehavior { PROMPT_RETRY, COMIC_THEN_RETRY }
 ## Comic pages shown after a loss with COMIC_THEN_RETRY (ignored otherwise).
 ## Paths, like ComicStoryNode.page_paths.
 @export_file("*.tscn") var defeat_page_paths: Array[String] = []
-
-func get_boss_display_name() -> String:
-	return boss.get_display_name() if boss != null else display_name

@@ -78,9 +78,6 @@ func compare(value: int) -> bool:
 			return value <= count
 	return value >= count
 
-func is_event() -> bool:
-	return kind in [Kind.WIN_GAME, Kind.CAPTURE_PIECE, Kind.CAPTURE_COUNT, Kind.AFFIX_STAMP, Kind.PLACE_CROWN]
-
 ## Only the fields the chosen kind reads are shown.
 func _validate_property(property: Dictionary) -> void:
 	var used: Dictionary = {

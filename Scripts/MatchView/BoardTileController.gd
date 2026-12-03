@@ -105,54 +105,6 @@ func create_board_tile_polygon(board_pos: Vector2, tile_texture: Texture2D) -> P
 func refresh_board_tile_polygon(tile: Polygon2D, board_pos: Vector2) -> void:
 	visuals.refresh_tile_polygon(tile, board_pos)
 
-func get_board_tile_texture_uvs(tile_texture: Texture2D) -> PackedVector2Array:
-	return visuals.get_tile_texture_uvs(tile_texture)
-
-func create_board_shadow_visuals() -> void:
-	if !shadow_enabled:
-		return
-
-	var outer_polygon: PackedVector2Array = match_board.get_board_geometry().get_projected_board_rect_polygon(
-		frame_width,
-		frame_vertical_extension,
-		false
-	)
-	if outer_polygon.size() < 4:
-		return
-
-	var shadow_node := Node2D.new()
-	shadow_node.name = "BoardShadow"
-	shadow_node.z_index = -24
-	match_board.board_tiles_node.add_child(shadow_node)
-
-	var center := Vector2.ZERO
-	for point: Vector2 in outer_polygon:
-		center += point
-	center /= float(outer_polygon.size())
-
-	var layer_count: int = max(1, shadow_steps)
-	for index in range(layer_count):
-		var ratio: float = 0.0 if layer_count <= 1 else float(index) / float(layer_count - 1)
-		var layer_polygon := PackedVector2Array()
-		for point: Vector2 in outer_polygon:
-			var direction: Vector2 = point - center
-			if direction.length_squared() > 0.0001:
-				direction = direction.normalized()
-			layer_polygon.append(point + shadow_offset + direction * shadow_spread * ratio)
-
-		var shadow_layer := Polygon2D.new()
-		shadow_layer.name = "BoardShadowLayer_%d" % index
-		shadow_layer.z_index = -index
-		shadow_layer.color = Color(
-			shadow_color.r,
-			shadow_color.g,
-			shadow_color.b,
-			shadow_color.a * (1.0 - ratio * 0.82)
-		)
-		shadow_layer.polygon = layer_polygon
-		visuals.enable_canvas_item_antialiasing(shadow_layer)
-		shadow_node.add_child(shadow_layer)
-
 func create_board_frame_visuals() -> void:
 	visuals.create_frame_visuals(
 		match_board.board_frame_node,
@@ -162,9 +114,6 @@ func create_board_frame_visuals() -> void:
 		BOARD_SIDE_THICKNESS,
 		side_color
 	)
-
-func create_board_side_visual(outer_polygon: PackedVector2Array) -> void:
-	visuals.create_side_visual(match_board.board_frame_node, outer_polygon, BOARD_SIDE_THICKNESS, side_color)
 
 func update_board_special_tiles() -> void:
 	if match_board.board_special_tiles_node == null or !is_instance_valid(match_board.board_special_tiles_node):

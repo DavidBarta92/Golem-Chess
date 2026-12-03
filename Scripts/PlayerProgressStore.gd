@@ -175,16 +175,6 @@ func get_unopened_pack_queue(max_count: int = -1) -> Array[String]:
 		limited_queue.append(queue[i])
 	return limited_queue
 
-func get_unopened_pack_ids() -> Array[String]:
-	var pack_ids: Array[String] = []
-	var used_pack_ids: Dictionary = {}
-	for pack_id in get_unopened_pack_queue():
-		if used_pack_ids.has(pack_id):
-			continue
-		used_pack_ids[pack_id] = true
-		pack_ids.append(pack_id)
-	return pack_ids
-
 func add_unopened_packs(amount: int, pack_id: String = LEGACY_PACK_ID) -> int:
 	ensure_loaded()
 	var normalized_pack_id: String = _normalize_pack_id(pack_id)

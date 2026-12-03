@@ -31,12 +31,6 @@ func get_print(print_id: String) -> StampPrint:
 	ensure_loaded()
 	return all_prints.get(resolve_print_id_alias(print_id))
 
-func get_prints_for_stamp_code(stamp_code: String) -> Array:
-	ensure_loaded()
-	var normalized_stamp_code: String = StampLibrary.resolve_stamp_code_alias(stamp_code)
-	var prints: Array = prints_by_stamp_code.get(normalized_stamp_code, [])
-	return prints.duplicate()
-
 func get_all_prints() -> Array:
 	ensure_loaded()
 	var prints: Array = all_prints.values()

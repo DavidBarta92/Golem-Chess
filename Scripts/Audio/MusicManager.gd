@@ -192,10 +192,6 @@ func fade_stem(stem_name: String, fade_in: bool, seconds: float, delay_seconds: 
 	for stem in _resolve_stems(stem_name):
 		_run_fades(stem, [fade])
 
-func is_stem_audible(stem_name: String) -> bool:
-	var stem: Stem = _stems.get(stem_name)
-	return stem != null and stem.level > 0.0
-
 ## Fades the whole music bed out, or back in, without touching the stem levels
 ## or the player's volume setting (that lives on the bus). A comic page with
 ## music_mode SILENT uses this.
@@ -212,9 +208,6 @@ func set_muted(muted: bool, fade_seconds: float = 0.0) -> void:
 		return
 	_mute_tween = create_tween()
 	_mute_tween.tween_property(_player, "volume_db", target_db, fade_seconds)
-
-func is_muted() -> bool:
-	return _is_muted
 
 ## The stems were rendered as one loop with no loop points in the files, so
 ## the loop is set up here instead of in each file's import settings - a stem

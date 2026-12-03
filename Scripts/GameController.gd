@@ -1,8 +1,6 @@
 # GameController.gd - Autoload
 extends Node
 
-signal state_updated(game_state: GameStateData)
-signal action_result(success: bool, message: String)
 
 ## A NetworkGameHost when this machine runs the match (single player, hosting, or
 ## the tutorial and the puzzles on a host of their own), the Multiplayer scene
@@ -19,6 +17,3 @@ func send_action(action: Dictionary):
 
 	push_error("No game host is set.")
 	return false
-
-func broadcast_state(game_state: GameStateData):
-	state_updated.emit(game_state)

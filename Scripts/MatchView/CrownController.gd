@@ -167,9 +167,6 @@ func _play_crowning(owner_color: int) -> void:
 			CrownMark.play_crowning(match_board, board_pos)
 			return
 
-func has_crowned_this_turn(owner_color: int) -> bool:
-	return bool(crowned_this_turn.get(owner_color, false))
-
 func refresh() -> void:
 	if own_meter == null or !is_instance_valid(own_meter):
 		return

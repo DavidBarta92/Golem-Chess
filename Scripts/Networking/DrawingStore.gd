@@ -72,10 +72,6 @@ func get_local_print_id(stamp_code: String) -> String:
 	var drawing_hash: String = str(_local_by_stamp_code.get(stamp_code, ""))
 	return PRINT_PREFIX + drawing_hash if !drawing_hash.is_empty() else ""
 
-## Looks at the drawings folder again (after the painter saved).
-func rescan_local() -> void:
-	_local_scanned = false
-
 func _scan_local() -> void:
 	if _local_scanned:
 		return

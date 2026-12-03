@@ -4,9 +4,6 @@ var match_board
 func configure(config: Dictionary) -> void:
 	match_board = config.get("match_board", match_board)
 
-func has_affixed_stamp_this_turn(owner_color: int) -> bool:
-	return bool(match_board.affixed_stamp_this_turn.get(owner_color, false))
-
 func mark_stamp_affixed_this_turn(owner_color: int) -> void:
 	var player_id: int = BoardConfig.get_player_id_for_color(owner_color)
 	match_board.affixed_stamp_this_turn[owner_color] = true

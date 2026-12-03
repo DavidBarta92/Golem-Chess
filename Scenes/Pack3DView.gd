@@ -135,11 +135,6 @@ func set_pack_assets(
 func get_front_texture() -> Texture2D:
 	return front_texture
 
-func get_render_texture() -> Texture2D:
-	if sub_viewport == null:
-		return null
-	return sub_viewport.get_texture()
-
 func set_tear_parameters(cut_y: float, wave_strength: float, seed: float, edge_softness: float) -> void:
 	tear_cut_y = cut_y
 	tear_wave_strength = wave_strength
