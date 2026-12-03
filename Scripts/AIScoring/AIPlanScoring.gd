@@ -218,21 +218,6 @@ func score_remaining_deck_quality(game_state: GameStateData, player_id: int) -> 
 		score += AIStampValues.get_stamp_value_above_average(stamp)
 	return score / float(sample_count)
 
-func score_deck_draw_quality(game_state: GameStateData, player_id: int, avoided_stamp_name: String) -> float:
-	var deck: Array = game_state.get_upcoming_stamp_names_in_turn_order(player_id)
-	if deck.is_empty():
-		return -10.0
-
-	for stamp_name_value in deck:
-		var stamp_name: String = str(stamp_name_value)
-		if stamp_name == avoided_stamp_name:
-			continue
-		var stamp: Stamp = context.get_cached_stamp(stamp_name)
-		if stamp == null:
-			continue
-		return AIStampValues.get_stamp_value_above_average(stamp)
-	return -5.0
-
 func score_threat_map_for_plan(game_state: GameStateData, player_id: int, plan: Dictionary, board_size: int) -> float:
 	if game_state == null or plan.is_empty():
 		return 0.0

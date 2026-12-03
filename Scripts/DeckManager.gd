@@ -2,7 +2,6 @@ class_name DeckManager
 
 const DECK_SIZE = 15
 const HAND_SIZE = 3
-const STARTING_HAND_SIZE = 3
 const CODEX_PAGE_COUNT = 5
 const CODEX_STAMPS_PER_PAGE = 3
 const RANDOM_DATABASE_EXCLUDED_STAMP_NAMES: Array[String] = [

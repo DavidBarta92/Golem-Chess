@@ -29,14 +29,6 @@ func get_hand_names_from_state(player_hands: Dictionary, player_id: int) -> Arra
 		return player_hands[string_key]
 	return []
 
-func get_int_from_state_dict(data: Dictionary, player_id: int, default_value: int) -> int:
-	if data.has(player_id):
-		return int(data[player_id])
-	var string_key: String = str(player_id)
-	if data.has(string_key):
-		return int(data[string_key])
-	return default_value
-
 func get_stamp_names_from_hand(stamps: Array[Stamp]) -> Array[String]:
 	var names: Array[String] = []
 	for stamp: Stamp in stamps:
