@@ -110,8 +110,16 @@ def scan(root):
             m = FUNC.match(line)
             if m:
                 indent = len(m.group(1).expandtabs(4))
-                end, body = i, []
-                for j in range(i + 1, len(file_lines)):
+                # A signature may run over several lines, its closing
+                # ") -> T:" back at the margin: the body starts after it.
+                header, balance = i, 0
+                while header < len(file_lines):
+                    balance += file_lines[header].count("(") - file_lines[header].count(")")
+                    if balance <= 0 and file_lines[header].rstrip().endswith(":"):
+                        break
+                    header += 1
+                end, body = header, []
+                for j in range(header + 1, len(file_lines)):
                     l = file_lines[j]
                     if not l.strip():
                         continue
