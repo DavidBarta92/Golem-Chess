@@ -14,7 +14,10 @@ What it lists, each a candidate to look at, not to delete blindly:
   side never runs (follow it by hand);
 - constants nothing uses, and signals nothing emits;
 - class variables that are only ever set to null;
-- scripts and scenes nothing loads (by res:// path, uid or class_name).
+- scripts and scenes nothing loads (by res:// path, uid or class_name);
+- RPCs no live code here sends: kept apart and alive, as another peer may
+  still call one, and taking one out changes the RPC numbering, which needs a
+  new version (Docs/Networking/NETWORKING.md).
 
 How: a whole-word search over every .gd, .tscn, .tres, .cfg, .json and
 project.godot, comments left out. A name in a string counts as a use, so a
@@ -100,6 +103,7 @@ def scan(root):
 
     funcs, consts, signals, class_vars = [], [], [], []
     func_def_lines = set()
+    rpc_funcs = set()
     for path in gd_files:
         file_lines = lines[path]
         for i, line in enumerate(file_lines):
@@ -118,6 +122,8 @@ def scan(root):
                         body.append(l.strip())
                 funcs.append((m.group(2), path, i + 1, end + 1, body))
                 func_def_lines.add((path, i + 1, m.group(2)))
+                if i > 0 and file_lines[i - 1].lstrip().startswith("@rpc") or line.lstrip().startswith("@rpc"):
+                    rpc_funcs.add((path, i + 1))
                 continue
             m = CONST.match(line)
             if m:
@@ -135,26 +141,31 @@ def scan(root):
         definitions[name] += 1
 
     # Dead functions, then those only dead functions use, until it settles.
+    # An RPC is an entry point - another peer may call it - so it and what it
+    # calls stay alive; it is listed apart when no live code here sends it.
     dead = set()
     dead_ranges = defaultdict(list)
+
+    def is_used(name, path, start):
+        for p, l in occurrences.get(name, []):
+            if (p, l, name) in func_def_lines:
+                continue
+            if any(a <= l <= b for a, b in dead_ranges[p]):
+                continue
+            return True
+        return False
+
     changed = True
     while changed:
         changed = False
         for name, path, start, end, _ in funcs:
-            if (path, start) in dead or name in VIRTUALS:
+            if (path, start) in dead or name in VIRTUALS or (path, start) in rpc_funcs:
                 continue
-            used = False
-            for p, l in occurrences.get(name, []):
-                if (p, l, name) in func_def_lines:
-                    continue
-                if any(a <= l <= b for a, b in dead_ranges[p]):
-                    continue
-                used = True
-                break
-            if not used:
+            if not is_used(name, path, start):
                 dead.add((path, start))
                 dead_ranges[path].append((start, end))
                 changed = True
+    unsent_rpcs = sorted((rel(p), s, n) for n, p, s, e, b in funcs if (p, s) in rpc_funcs and not is_used(n, p, s))
 
     stubs = [(n, p, s, b[0]) for n, p, s, e, b in funcs
              if (p, s) not in dead and n not in VIRTUALS and definitions[n] == 1 and len(b) == 1 and STUB.match(b[0])]
@@ -217,6 +228,7 @@ def scan(root):
     dead_funcs = sorted((rel(p), s, e, n) for n, p, s, e, b in funcs if (p, s) in dead)
     sections = [
         ("Functions nothing calls (or only dead code)", [f"{p}:{s}  {n}  ({e - s + 1} lines)" for p, s, e, n in dead_funcs]),
+        ("RPCs no live code here sends (removing one needs a new version)", [f"{p}:{s}  {n}" for p, s, n in unsent_rpcs]),
         ("Stubs: the whole body is a constant return or pass", [f"{rel(p)}:{l}  {n}  -> {b}" for n, p, l, b in stubs]),
         ("Constants nothing uses", [f"{rel(p)}:{l}  {n}" for n, p, l in unused_consts]),
         ("Signals nothing emits", [f"{rel(p)}:{l}  {n}" for n, p, l in never_emitted]),
