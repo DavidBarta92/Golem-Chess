@@ -503,12 +503,6 @@ func fly_from_global_position(start_global_position: Vector2) -> void:
 	tween_move.parallel().tween_property(shadow, "self_modulate:a", normal_shadow_alpha, 0.38)
 	tween_move.tween_callback(Callable(self, "_finish_draw_fly"))
 
-func play_draw_pulse() -> void:
-	_kill_hover_tweens()
-	tween_hover = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween_hover.tween_property(self, "scale", rest_scale * 1.05, 0.08)
-	tween_hover.tween_property(self, "scale", rest_scale * 0.96, 0.16)
-
 func _finish_draw_fly() -> void:
 	z_index = 0
 

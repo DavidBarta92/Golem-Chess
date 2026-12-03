@@ -58,7 +58,6 @@ var clock_enabled: bool = true
 ## Told the turn colour when the turn passes, and whether to animate it: the
 ## first call of a match only sets things in place.
 var turn_changed_callback: Callable
-var deck_visual_provider: Callable
 var local_view_color_provider: Callable
 var own_color_provider: Callable
 var visible_viewport_size_provider: Callable
@@ -162,7 +161,6 @@ func configure(config: Dictionary) -> void:
 	current_turn_color_provider = config.get("current_turn_color_provider", current_turn_color_provider)
 	turn_timer_timeout_callback = config.get("turn_timer_timeout_callback", turn_timer_timeout_callback)
 	turn_changed_callback = config.get("turn_changed_callback", turn_changed_callback)
-	deck_visual_provider = config.get("deck_visual_provider", deck_visual_provider)
 	local_view_color_provider = config.get("local_view_color_provider", local_view_color_provider)
 	own_color_provider = config.get("own_color_provider", own_color_provider)
 	visible_viewport_size_provider = config.get("visible_viewport_size_provider", visible_viewport_size_provider)
@@ -757,11 +755,6 @@ func is_tutorial_end_turn_allowed() -> bool:
 
 func get_current_turn_color() -> int:
 	return get_int(current_turn_color_provider, 1)
-
-func get_deck_visual(owner_color: int) -> StampVisual:
-	if deck_visual_provider.is_valid():
-		return deck_visual_provider.call(owner_color) as StampVisual
-	return null
 
 func is_stamp_hand_top(owner_color: int) -> bool:
 	return owner_color != get_local_view_color()

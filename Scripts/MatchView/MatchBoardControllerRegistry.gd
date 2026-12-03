@@ -924,19 +924,12 @@ func sync_stamp_interaction_controller() -> void:
 		"mouse_board_position_provider": Callable(match_board, "get_mouse_board_position"),
 		"is_piece_owned_by_callback": Callable(match_board, "is_piece_owned_by"),
 		"can_affix_stamp_to_piece_callback": Callable(_created("local_stamp_action_controller", LOCAL_STAMP_ACTION_CONTROLLER_SCRIPT), "can_affix_stamp_to_piece"),
-		"can_exchange_stamp_locally_callback": Callable(_created("local_stamp_action_controller", LOCAL_STAMP_ACTION_CONTROLLER_SCRIPT), "can_exchange_stamp_locally"),
-		"is_mouse_over_deck_callback": Callable(_created("deck_counter_controller", DECK_COUNTER_CONTROLLER_SCRIPT), "is_mouse_over_deck"),
 		"affix_stamp_visual_to_piece_callback": Callable(_created("local_stamp_action_controller", LOCAL_STAMP_ACTION_CONTROLLER_SCRIPT), "affix_stamp_visual_to_piece"),
 		"stamp_visuals_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_visuals"),
 		"stamp_hand_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_hand"),
 		"stamp_home_position_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_home_position"),
 		"piece_holder_provider": Callable(match_board, "get_piece_holder_at"),
 		"stamp_visual_index_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_visual_index"),
-		"tutorial_exchange_allowed_callback": Callable(_created("local_stamp_action_controller", LOCAL_STAMP_ACTION_CONTROLLER_SCRIPT), "is_tutorial_exchange_stamp_allowed"),
-		"send_stamp_exchange_callback": Callable(_created("local_stamp_action_controller", LOCAL_STAMP_ACTION_CONTROLLER_SCRIPT), "send_stamp_exchange_action"),
-		"stamp_deck_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_deck"),
-		"remove_stamp_from_hand_index_callback": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "remove_stamp_from_hand_index"),
-		"complete_stamp_exchange_callback": Callable(_created("local_stamp_action_controller", LOCAL_STAMP_ACTION_CONTROLLER_SCRIPT), "complete_stamp_exchange"),
 	})
 
 func get_stamp_interaction_controller():
@@ -966,7 +959,6 @@ func sync_stamp_animation_controller() -> void:
 		"stamp_return_to_deck_target_position_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_return_to_deck_target_position"),
 		"stamp_codex_return_target_position_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_codex_return_target_position"),
 		"stamp_hand_source_position_provider": Callable(match_board, "get_stamp_hand_source_position"),
-		"deck_visual_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_deck_visual"),
 		"viewport_size_provider": Callable(match_board, "get_visible_viewport_size"),
 		"board_screen_size_provider": Callable(match_board, "get_board_screen_size"),
 		"stamp_visuals_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_visuals"),
@@ -994,9 +986,6 @@ func sync_deck_counter_controller() -> void:
 		"deck_counter_frame_size": match_board.DECK_COUNTER_FRAME_SIZE,
 		"deck_counter_content_offset": match_board.DECK_COUNTER_CONTENT_OFFSET,
 		"deck_counter_size": match_board.DECK_COUNTER_SIZE,
-		"deck_visual_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_deck_visual"),
-		"stamp_deck_count_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_deck_count"),
-		"game_over_provider": Callable(match_board, "is_game_over"),
 	})
 
 func get_deck_counter_controller():
@@ -1032,7 +1021,6 @@ func sync_turn_hud_controller() -> void:
 		"current_turn_color_provider": Callable(match_board, "get_current_turn_color"),
 		"turn_timer_timeout_callback": Callable(match_board, "defer_turn_timer_timeout"),
 		"turn_changed_callback": match_board.turn_changed.emit,
-		"deck_visual_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_deck_visual"),
 		"local_view_color_provider": Callable(match_board, "get_local_view_color"),
 		"own_color_provider": Callable(match_board, "get_own_color"),
 		"visible_viewport_size_provider": Callable(match_board, "get_visible_viewport_size"),

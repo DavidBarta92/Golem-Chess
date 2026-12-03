@@ -54,7 +54,6 @@ var stamp_draw_start_position_provider: Callable
 var stamp_return_to_deck_target_position_provider: Callable
 var stamp_codex_return_target_position_provider: Callable
 var stamp_hand_source_position_provider: Callable
-var deck_visual_provider: Callable
 var viewport_size_provider: Callable
 var board_screen_size_provider: Callable
 var stamp_visuals_provider: Callable
@@ -86,7 +85,6 @@ func configure(config: Dictionary) -> void:
 	stamp_return_to_deck_target_position_provider = config.get("stamp_return_to_deck_target_position_provider", stamp_return_to_deck_target_position_provider)
 	stamp_codex_return_target_position_provider = config.get("stamp_codex_return_target_position_provider", stamp_codex_return_target_position_provider)
 	stamp_hand_source_position_provider = config.get("stamp_hand_source_position_provider", stamp_hand_source_position_provider)
-	deck_visual_provider = config.get("deck_visual_provider", deck_visual_provider)
 	viewport_size_provider = config.get("viewport_size_provider", viewport_size_provider)
 	board_screen_size_provider = config.get("board_screen_size_provider", board_screen_size_provider)
 	stamp_visuals_provider = config.get("stamp_visuals_provider", stamp_visuals_provider)
@@ -98,9 +96,6 @@ func animate_stamp_draw(owner_color: int, stamp_visual: StampVisual) -> void:
 	if stamp_visual == null or !is_instance_valid(stamp_visual):
 		return
 
-	var deck_visual: StampVisual = get_deck_visual(owner_color)
-	if deck_visual and is_instance_valid(deck_visual):
-		deck_visual.play_draw_pulse()
 	stamp_visual.fly_from_global_position(get_stamp_draw_start_position(owner_color))
 
 func animate_state_draw_if_needed(owner_color: int, previous_names: Array, current_names: Array) -> void:
@@ -128,7 +123,6 @@ func animate_recent_stamp_transfers(recent_stamp_transfers: Array, previous_whit
 		var transfer: Dictionary = transfer_value
 		var target_zone: String = str(transfer.get("target_zone", ""))
 		if target_zone == "deleted":
-			play_transfer_source_pulse(transfer)
 			queue_stamp_transfer_burn_animation(transfer)
 			continue
 		# Off a piece into its owner's codex: a returner going home when it runs
@@ -157,7 +151,6 @@ func animate_recent_stamp_transfers(recent_stamp_transfers: Array, previous_whit
 			continue
 
 		used_indices_by_owner[owner_color] = used_indices
-		play_transfer_source_pulse(transfer)
 		target_visual.fly_from_global_position(get_stamp_transfer_source_position(transfer))
 
 func find_transfer_target_visual(owner_color: int, previous_names: Array, current_names: Array, stamp_name: String, used_indices: Array) -> StampVisual:
@@ -381,12 +374,6 @@ func play_stamp_return_to_deck_animation(transfer: Dictionary) -> StampVisual:
 	var target_scale: Vector2 = Vector2.ONE * return_to_deck_end_scale
 	var from_piece: bool = str(transfer.get("source_zone", "")) == "piece"
 	var target_position: Vector2 = get_stamp_codex_return_target_position(owner_color, return_to_deck_end_scale) if from_piece else get_stamp_return_to_deck_target_position(owner_color, return_to_deck_end_scale)
-	var deck_visual: StampVisual = get_deck_visual(owner_color)
-	if deck_visual != null and is_instance_valid(deck_visual):
-		stamp_visual.burn_finished.connect(func(_finished_stamp):
-			if deck_visual != null and is_instance_valid(deck_visual):
-				deck_visual.play_draw_pulse()
-		)
 	if from_piece:
 		stamp_visual.play_return_to_deck_and_free(target_position, target_scale, piece_stamp_return_duration, true)
 	else:
@@ -585,19 +572,6 @@ func get_board_screen_size() -> float:
 			return float(value)
 	return 0.0
 
-func play_transfer_source_pulse(transfer: Dictionary) -> void:
-	var source_zone: String = str(transfer.get("source_zone", ""))
-	if source_zone != "deck" and source_zone != "enemy_deck":
-		return
-
-	var source_player_id: int = int(transfer.get("source_player_id", -1))
-	if source_player_id < 0:
-		return
-
-	var deck_visual: StampVisual = get_deck_visual(get_color_for_player_id(source_player_id))
-	if deck_visual != null and is_instance_valid(deck_visual):
-		deck_visual.play_draw_pulse()
-
 func get_stamp_transfer_source_position(transfer: Dictionary) -> Vector2:
 	if transfer.has("source_global_position"):
 		var provided_source_position: Vector2 = BoardConfig.value_to_vector2(transfer.get("source_global_position"), INVALID_BOARD_POS)
@@ -669,13 +643,6 @@ func get_stamp_hand_source_position(owner_color: int) -> Vector2:
 		if value is Vector2:
 			return value
 	return get_viewport_size() * 0.5
-
-func get_deck_visual(owner_color: int) -> StampVisual:
-	if deck_visual_provider.is_valid():
-		var value = deck_visual_provider.call(owner_color)
-		if value is StampVisual:
-			return value
-	return null
 
 func get_stamp_visuals(owner_color: int) -> Array[StampVisual]:
 	var typed_visuals: Array[StampVisual] = []

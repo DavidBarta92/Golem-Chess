@@ -4,31 +4,6 @@ var match_board
 func configure(config: Dictionary) -> void:
 	match_board = config.get("match_board", match_board)
 
-func can_exchange_stamp_locally(_owner_color: int) -> bool:
-	return false
-
-func is_tutorial_exchange_stamp_allowed(_owner_color: int, _stamp_name: String, _hand_index: int, _emit_rejection: bool) -> bool:
-	return false
-
-func complete_stamp_exchange(owner_color: int, stamp_name: String, hand_index: int, should_record_name: bool, source_global_position = null) -> void:
-	if should_record_name:
-		match_board.get_stamp_hand_state_controller().record_exchanged_stamp_name_this_turn(owner_color, stamp_name)
-		var return_animation: Dictionary = {
-			"source_player_id": BoardConfig.get_player_id_for_color(owner_color),
-			"target_player_id": BoardConfig.get_player_id_for_color(owner_color),
-			"stamp_name": stamp_name,
-			"source_zone": "hand",
-			"target_zone": "deck",
-		}
-		if source_global_position is Vector2:
-			return_animation["source_global_position"] = source_global_position
-		match_board.get_stamp_animation_controller().queue_stamp_return_to_deck_animation(return_animation)
-	match_board.get_turn_action_state_controller().mark_stamp_exchanged_this_turn(owner_color)
-	match_board.stamp_exchanged.emit(stamp_name, owner_color, hand_index)
-
-func send_stamp_exchange_action(_owner_color: int, _stamp_name: String, _hand_index: int) -> bool:
-	return false
-
 func affix_stamp_visual_to_piece(stamp_visual: StampVisual, piece_position: Vector2) -> void:
 	if stamp_visual == null or !is_instance_valid(stamp_visual):
 		return

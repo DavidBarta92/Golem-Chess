@@ -28,19 +28,12 @@ var is_mouse_out_provider: Callable
 var mouse_board_position_provider: Callable
 var is_piece_owned_by_callback: Callable
 var can_affix_stamp_to_piece_callback: Callable
-var can_exchange_stamp_locally_callback: Callable
-var is_mouse_over_deck_callback: Callable
 var affix_stamp_visual_to_piece_callback: Callable
 var stamp_visuals_provider: Callable
 var stamp_hand_provider: Callable
 var stamp_home_position_provider: Callable
 var piece_holder_provider: Callable
 var stamp_visual_index_provider: Callable
-var tutorial_exchange_allowed_callback: Callable
-var send_stamp_exchange_callback: Callable
-var stamp_deck_provider: Callable
-var remove_stamp_from_hand_index_callback: Callable
-var complete_stamp_exchange_callback: Callable
 
 var stamp_affix_target_marker: Node2D
 var stamp_affix_target_position: Vector2 = INVALID_BOARD_POS
@@ -63,19 +56,12 @@ func configure(config: Dictionary) -> void:
 	mouse_board_position_provider = config.get("mouse_board_position_provider", mouse_board_position_provider)
 	is_piece_owned_by_callback = config.get("is_piece_owned_by_callback", is_piece_owned_by_callback)
 	can_affix_stamp_to_piece_callback = config.get("can_affix_stamp_to_piece_callback", can_affix_stamp_to_piece_callback)
-	can_exchange_stamp_locally_callback = config.get("can_exchange_stamp_locally_callback", can_exchange_stamp_locally_callback)
-	is_mouse_over_deck_callback = config.get("is_mouse_over_deck_callback", is_mouse_over_deck_callback)
 	affix_stamp_visual_to_piece_callback = config.get("affix_stamp_visual_to_piece_callback", affix_stamp_visual_to_piece_callback)
 	stamp_visuals_provider = config.get("stamp_visuals_provider", stamp_visuals_provider)
 	stamp_hand_provider = config.get("stamp_hand_provider", stamp_hand_provider)
 	stamp_home_position_provider = config.get("stamp_home_position_provider", stamp_home_position_provider)
 	piece_holder_provider = config.get("piece_holder_provider", piece_holder_provider)
 	stamp_visual_index_provider = config.get("stamp_visual_index_provider", stamp_visual_index_provider)
-	tutorial_exchange_allowed_callback = config.get("tutorial_exchange_allowed_callback", tutorial_exchange_allowed_callback)
-	send_stamp_exchange_callback = config.get("send_stamp_exchange_callback", send_stamp_exchange_callback)
-	stamp_deck_provider = config.get("stamp_deck_provider", stamp_deck_provider)
-	remove_stamp_from_hand_index_callback = config.get("remove_stamp_from_hand_index_callback", remove_stamp_from_hand_index_callback)
-	complete_stamp_exchange_callback = config.get("complete_stamp_exchange_callback", complete_stamp_exchange_callback)
 
 func connect_stamp_visual_signals(stamp_visual: StampVisual) -> void:
 	if stamp_visual == null or !is_instance_valid(stamp_visual):
@@ -99,9 +85,8 @@ func on_stamp_drag_started(stamp_visual: StampVisual) -> void:
 
 func on_stamp_drag_moved(stamp_visual: StampVisual) -> void:
 	var target_pos: Vector2 = get_stamp_drop_piece_position(stamp_visual)
-	var can_drop_on_deck: bool = can_drop_stamp_on_deck(stamp_visual)
 	if stamp_visual != null and is_instance_valid(stamp_visual):
-		stamp_visual.set_drop_target_active(target_pos != INVALID_BOARD_POS or can_drop_on_deck)
+		stamp_visual.set_drop_target_active(target_pos != INVALID_BOARD_POS)
 	update_stamp_affix_target_feedback(target_pos)
 	handle_stamp_reorder(stamp_visual)
 	update_stamp_moves_sound_volume(stamp_visual)
@@ -114,8 +99,6 @@ func on_stamp_drag_released(stamp_visual: StampVisual) -> void:
 		SFXManager.play("stamp_glue")
 		if affix_stamp_visual_to_piece_callback.is_valid():
 			affix_stamp_visual_to_piece_callback.call(stamp_visual, target_pos)
-	elif can_drop_stamp_on_deck(stamp_visual):
-		exchange_stamp_visual_with_deck(stamp_visual)
 	elif stamp_visual != null and is_instance_valid(stamp_visual):
 		# Let go on the board, where it cannot go: a dull knock says no. Let go
 		# anywhere else, it simply goes back.
@@ -182,73 +165,6 @@ func get_stamp_drop_piece_position(stamp_visual: StampVisual) -> Vector2:
 		return board_pos
 
 	return INVALID_BOARD_POS
-
-func can_drop_stamp_on_deck(stamp_visual: StampVisual) -> bool:
-	return false
-
-func exchange_stamp_visual_with_deck(stamp_visual: StampVisual) -> void:
-	if stamp_visual == null or !is_instance_valid(stamp_visual) or stamp_visual.stamp == null:
-		return
-
-	var owner_color: int = stamp_visual.owner_color
-	if !can_exchange_stamp_locally(owner_color):
-		stamp_visual.fly_home()
-		return
-
-	var hand_index: int = get_stamp_visual_index(stamp_visual)
-	if hand_index < 0:
-		stamp_visual.fly_home()
-		return
-
-	var stamp_name: String = stamp_visual.stamp.stamp_name
-	if !is_tutorial_exchange_allowed(owner_color, stamp_name, hand_index, true):
-		stamp_visual.fly_home()
-		return
-
-	if GameController.current_game_host:
-		if send_stamp_exchange(owner_color, stamp_name, hand_index):
-			complete_stamp_exchange(owner_color, stamp_name, hand_index, false)
-		if is_instance_valid(stamp_visual):
-			stamp_visual.fly_home()
-		return
-
-	var deck: Array = get_stamp_deck(owner_color)
-	if deck.is_empty():
-		stamp_visual.fly_home()
-		return
-
-	var replacement_stamp_name: String = draw_exchange_replacement_stamp_name(deck, stamp_name)
-	if replacement_stamp_name.is_empty():
-		stamp_visual.fly_home()
-		return
-
-	var return_source_position: Vector2 = stamp_visual.global_position
-	remove_stamp_from_hand_index(owner_color, hand_index, true, replacement_stamp_name)
-	DeckManager.return_stamp_to_deck(deck, stamp_name)
-	complete_stamp_exchange(owner_color, stamp_name, hand_index, true, return_source_position)
-	if is_instance_valid(stamp_visual):
-		stamp_visual.assign_and_hide()
-		stamp_visual.queue_free()
-
-func draw_exchange_replacement_stamp_name(deck: Array, returned_stamp_name: String) -> String:
-	return draw_stamp_from_deck_avoiding_names(deck, [returned_stamp_name])
-
-func draw_stamp_from_deck_avoiding_names(deck: Array, avoided_stamp_names: Array) -> String:
-	if deck.is_empty():
-		return ""
-
-	var draw_index: int = -1
-	for i in deck.size():
-		var candidate_name: String = str(deck[i])
-		if !avoided_stamp_names.has(candidate_name):
-			draw_index = i
-			break
-	if draw_index == -1:
-		draw_index = 0
-
-	var drawn_stamp_name: String = str(deck[draw_index])
-	deck.remove_at(draw_index)
-	return drawn_stamp_name
 
 func update_stamp_affix_target_feedback(target_pos: Vector2) -> void:
 	if target_pos == stamp_affix_target_position:
@@ -405,42 +321,11 @@ func get_stamp_visual_index(stamp_visual: StampVisual) -> int:
 		return int(stamp_visual_index_provider.call(stamp_visual))
 	return -1
 
-func is_tutorial_exchange_allowed(owner_color: int, stamp_name: String, hand_index: int, emit_rejection: bool) -> bool:
-	if tutorial_exchange_allowed_callback.is_valid():
-		return bool(tutorial_exchange_allowed_callback.call(owner_color, stamp_name, hand_index, emit_rejection))
-	return true
-
-func send_stamp_exchange(owner_color: int, stamp_name: String, hand_index: int) -> bool:
-	if send_stamp_exchange_callback.is_valid():
-		return bool(send_stamp_exchange_callback.call(owner_color, stamp_name, hand_index))
-	return false
-
-func get_stamp_deck(owner_color: int) -> Array:
-	if stamp_deck_provider.is_valid():
-		var value = stamp_deck_provider.call(owner_color)
-		if value is Array:
-			return value
-	return []
-
-func remove_stamp_from_hand_index(owner_color: int, hand_index: int, should_draw_replacement: bool, replacement_stamp_name: String) -> void:
-	if remove_stamp_from_hand_index_callback.is_valid():
-		remove_stamp_from_hand_index_callback.call(owner_color, hand_index, should_draw_replacement, replacement_stamp_name)
-
-func complete_stamp_exchange(owner_color: int, stamp_name: String, hand_index: int, should_record_name: bool, source_global_position = null) -> void:
-	if complete_stamp_exchange_callback.is_valid():
-		complete_stamp_exchange_callback.call(owner_color, stamp_name, hand_index, should_record_name, source_global_position)
-
 func is_piece_owned_by(board_pos: Vector2, owner_color: int) -> bool:
 	return bool(is_piece_owned_by_callback.call(board_pos, owner_color)) if is_piece_owned_by_callback.is_valid() else false
 
 func can_affix_stamp_to_piece(board_pos: Vector2, stamp_name: String, owner_color: int) -> bool:
 	return bool(can_affix_stamp_to_piece_callback.call(board_pos, stamp_name, owner_color)) if can_affix_stamp_to_piece_callback.is_valid() else false
-
-func can_exchange_stamp_locally(owner_color: int) -> bool:
-	return bool(can_exchange_stamp_locally_callback.call(owner_color)) if can_exchange_stamp_locally_callback.is_valid() else false
-
-func is_mouse_over_deck(owner_color: int) -> bool:
-	return bool(is_mouse_over_deck_callback.call(owner_color)) if is_mouse_over_deck_callback.is_valid() else false
 
 func call_no_args(callback: Callable) -> void:
 	if callback.is_valid():

@@ -1,10 +1,7 @@
 extends RefCounted
 
-const DECK_COUNT_LABEL_SIZE: Vector2 = Vector2(88, 28)
-const DECK_COUNT_LABEL_GAP: float = 8
 const DECK_COUNTER_ROLL_DURATION: float = 0.34
 const DECK_COUNTER_MOTION_BLUR: float = 1.0
-const DECK_COUNTER_OFFSET: Vector2 = Vector2(0.0, 0.0)
 const DECK_COUNTER_Z_INDEX: int = 952
 const DECK_COUNTER_DIGITS_TEXTURE: Texture2D = preload("res://Assets/deck_counter_digits.png")
 const DECK_COUNTER_BACKGROUND_TEXTURE: Texture2D = preload("res://Assets/counter_backround.png")
@@ -23,12 +20,6 @@ var deck_counter_content_offset: Vector2 = Vector2(3, 2)
 var deck_counter_size: Vector2 = Vector2(82, 42)
 
 
-var deck_visual_provider: Callable
-var stamp_deck_count_provider: Callable
-var game_over_provider: Callable
-
-var deck_count_label: Label
-var deck_counter_containers: Dictionary = {}
 var deck_counter_digit_nodes: Dictionary = {}
 var deck_counter_digit_materials: Dictionary = {}
 var deck_counter_values: Dictionary = {
@@ -47,36 +38,6 @@ func configure(config: Dictionary) -> void:
 	deck_counter_frame_size = config.get("deck_counter_frame_size", deck_counter_frame_size)
 	deck_counter_content_offset = config.get("deck_counter_content_offset", deck_counter_content_offset)
 	deck_counter_size = config.get("deck_counter_size", deck_counter_size)
-	deck_visual_provider = config.get("deck_visual_provider", deck_visual_provider)
-	stamp_deck_count_provider = config.get("stamp_deck_count_provider", stamp_deck_count_provider)
-	game_over_provider = config.get("game_over_provider", game_over_provider)
-
-func create_deck_count_ui() -> void:
-	if canvas_layer == null or !is_instance_valid(canvas_layer):
-		return
-
-	deck_count_label = Label.new()
-	canvas_layer.add_child(deck_count_label)
-	deck_count_label.visible = false
-	deck_count_label.size = DECK_COUNT_LABEL_SIZE
-	deck_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	deck_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	deck_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	deck_count_label.z_index = 950
-
-	var label_settings := LabelSettings.new()
-	label_settings.font_size = 18
-	label_settings.font_color = Color(1.0, 1.0, 1.0)
-	label_settings.outline_size = 4
-	label_settings.outline_color = UiPalette.INK
-	deck_count_label.label_settings = label_settings
-
-func create_deck_counter_ui() -> void:
-	for owner_color in [1, -1]:
-		var counter_container := create_digit_counter_container("DeckCounter%d" % owner_color, owner_color)
-		deck_counter_containers[owner_color] = counter_container
-
-	update_deck_counter_ui(false)
 
 ## `options` covers the cases the deck counters do not need:
 ##   show_frame       - off when the caller draws its own frame over the top
@@ -227,22 +188,6 @@ func _add_counter_frame(counter_container: Control, counter_frame_size: Vector2)
 	frame_rect.position = Vector2.ZERO
 	frame_rect.z_index = 0
 
-func update_deck_counter_ui(animate: bool = true) -> void:
-	for owner_color in [1, -1]:
-		var counter_container: Control = deck_counter_containers.get(owner_color, null) as Control
-		if counter_container == null:
-			continue
-
-		var deck_visual: StampVisual = get_deck_visual(owner_color)
-		if is_game_over() or deck_visual == null or !is_instance_valid(deck_visual) or !deck_visual.visible:
-			counter_container.visible = false
-			continue
-
-		var deck_rect: Rect2 = deck_visual.get_global_rect()
-		counter_container.global_position = deck_rect.get_center() - deck_counter_size * 0.5 + DECK_COUNTER_OFFSET
-		counter_container.visible = true
-		set_deck_counter_value(owner_color, get_stamp_deck_count(owner_color), animate)
-
 func set_deck_counter_value(owner_color: int, count: int, animate: bool) -> void:
 	var digit_nodes: Array = deck_counter_digit_nodes.get(owner_color, [])
 	var digit_count: int = maxi(digit_nodes.size(), 2)
@@ -312,46 +257,6 @@ func update_deck_counter_digit(owner_color: int, digit_index: int, target_digit:
 			digit_material.set_shader_parameter("motion_blur", 0.0)
 	)
 
-func update_deck_count_hover() -> void:
-	if deck_count_label == null:
-		return
-
-	var hovered_deck_color: int = get_hovered_deck_color()
-	if hovered_deck_color == 0:
-		deck_count_label.visible = false
-		return
-
-	var deck_visual: StampVisual = get_deck_visual(hovered_deck_color)
-	if deck_visual == null or !is_instance_valid(deck_visual):
-		deck_count_label.visible = false
-		return
-
-	var deck_rect: Rect2 = deck_visual.get_global_rect()
-	var label_y: float = deck_rect.position.y - deck_count_label.size.y - DECK_COUNT_LABEL_GAP
-	if label_y < 0.0:
-		label_y = deck_rect.end.y + DECK_COUNT_LABEL_GAP
-
-	deck_count_label.text = tr("%d stamps") % get_stamp_deck_count(hovered_deck_color)
-	deck_count_label.global_position = Vector2(
-		deck_rect.get_center().x - deck_count_label.size.x * 0.5,
-		label_y
-	)
-	deck_count_label.visible = true
-
-func get_hovered_deck_color() -> int:
-	for owner_color in [1, -1]:
-		if is_mouse_over_deck(owner_color):
-			return owner_color
-	return 0
-
-func is_mouse_over_deck(owner_color: int) -> bool:
-	var deck_visual: StampVisual = get_deck_visual(owner_color)
-	if deck_visual == null or !is_instance_valid(deck_visual) or !deck_visual.visible:
-		return false
-	if canvas_layer == null or !is_instance_valid(canvas_layer):
-		return false
-	return deck_visual.get_global_rect().has_point(canvas_layer.get_viewport().get_mouse_position())
-
 func get_deck_counter_target_roll(current_roll: float, target_digit: int, direction: int) -> float:
 	var current_digit: int = positive_mod_int(roundi(current_roll), 10)
 	if direction >= 0:
@@ -369,18 +274,3 @@ func positive_mod_int(value: int, divisor: int) -> int:
 	if result < 0:
 		result += divisor
 	return result
-
-func get_deck_visual(owner_color: int) -> StampVisual:
-	if deck_visual_provider.is_valid():
-		return deck_visual_provider.call(owner_color) as StampVisual
-	return null
-
-func get_stamp_deck_count(owner_color: int) -> int:
-	if stamp_deck_count_provider.is_valid():
-		return int(stamp_deck_count_provider.call(owner_color))
-	return 0
-
-func is_game_over() -> bool:
-	if game_over_provider.is_valid():
-		return bool(game_over_provider.call())
-	return false

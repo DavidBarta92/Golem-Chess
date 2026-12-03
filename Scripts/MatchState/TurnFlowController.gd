@@ -47,21 +47,6 @@ func can_switch_action_now() -> bool:
 	var owner_color: int = match_board.get_controllable_color()
 	return match_board.get_match_codex_controller().can_turn_page_locally(owner_color)
 
-func has_tutorial_allowed_exchange_stamp(owner_color: int) -> bool:
-	if !match_board.tutorial_constraints_enabled:
-		return true
-
-	var hand_stamps: Array[Stamp] = match_board.get_stamp_hand_state_controller().get_stamp_hand(owner_color)
-	for stamp: Stamp in hand_stamps:
-		if stamp == null:
-			continue
-		if match_board.get_tutorial_match_adapter().is_action_allowed(match_board.TUTORIAL_ACTION_EXCHANGE_STAMP, {
-			"owner_color": owner_color,
-			"stamp_name": stamp.stamp_name,
-		}):
-			return true
-	return false
-
 func can_affix_action_now() -> bool:
 	if !match_board.can_control_current_turn():
 		return false

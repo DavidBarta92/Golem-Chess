@@ -16,8 +16,6 @@ func configure(config: Dictionary) -> void:
 
 func process(delta: float) -> void:
 	update_hovered_piece()
-	match_board.get_deck_counter_controller().update_deck_count_hover()
-	match_board.get_deck_counter_controller().update_deck_counter_ui()
 	match_board.get_turn_hud_controller().update_turn_timer(delta)
 	match_board.get_turn_hud_controller().arrange_turn_timer_ui()
 

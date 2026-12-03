@@ -54,9 +54,6 @@ func is_action_allowed(action_name: String, context: Dictionary = {}, emit_rejec
 				allowed = allowed and vector_allowed(["allowed_move_sources", "allowed_piece_positions", "allowed_pieces"], context.get("from_pos"))
 			if context.has("to_pos"):
 				allowed = allowed and vector_allowed(["allowed_move_targets"], context.get("to_pos"))
-		match_board.TUTORIAL_ACTION_EXCHANGE_STAMP:
-			if context.has("stamp_name"):
-				allowed = allowed and string_allowed(["allowed_exchange_stamp_names", "allowed_stamp_names", "allowed_stamps"], str(context.get("stamp_name", "")))
 		match_board.TUTORIAL_ACTION_PLACE_CROWN:
 			if context.has("piece_pos"):
 				allowed = vector_allowed(["allowed_crown_positions"], context.get("piece_pos"))
@@ -152,7 +149,6 @@ func prepare_board_for_setup() -> void:
 	match_board.get_match_input_controller().delete_dots()
 	for owner_color in [1, -1]:
 		match_board.played_stamp_hand_slots_this_turn[owner_color] = []
-		match_board.exchanged_stamp_names_this_turn[owner_color] = []
 	match_board.has_received_server_state = false
 
 ## A stamp from a scripted side's open codex page onto one of its golems, sent

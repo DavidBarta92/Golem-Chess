@@ -251,19 +251,6 @@ func advance_empty_page_at_turn_start(owner_color: int) -> void:
 	set_page_index(owner_color, next_page_index)
 	sync_hand_from_local_codex(owner_color)
 
-func remove_local_stamp(owner_color: int, stamp_index: int) -> void:
-	var pages: Array = get_pages(owner_color)
-	var page_index: int = get_page_index(owner_color)
-	if page_index < 0 or page_index >= pages.size() or !(pages[page_index] is Array):
-		return
-	var page: Array = pages[page_index]
-	if stamp_index < 0 or stamp_index >= page.size():
-		return
-	page.remove_at(stamp_index)
-	pages[page_index] = page
-	set_pages(owner_color, pages)
-	update_ui()
-
 func sync_hand_from_local_codex(owner_color: int) -> void:
 	var pages: Array = get_pages(owner_color)
 	var page_index: int = get_page_index(owner_color)
@@ -278,7 +265,6 @@ func sync_hand_from_local_codex(owner_color: int) -> void:
 		match_board.black_stamp_hand = stamps
 		match_board.black_stamp_visuals = match_board.get_stamp_hand_state_controller().populate_stamp_hand(match_board.black_pieces, match_board.black_stamp_hand, -1)
 	sync_deck_from_local_codex(owner_color)
-	match_board.get_stamp_hand_state_controller().setup_deck_visuals()
 
 func sync_deck_from_local_codex(owner_color: int) -> void:
 	var pages: Array = get_pages(owner_color)

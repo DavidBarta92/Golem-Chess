@@ -115,29 +115,3 @@ func populate_stamp_hand(hand_node: Control, stamps: Array[Stamp], owner_color: 
 		visuals.append(stamp_visual)
 
 	return visuals
-
-func free_existing_deck_visual(deck_visual: StampVisual) -> void:
-	if deck_visual != null and is_instance_valid(deck_visual) and !deck_visual.is_queued_for_deletion():
-		var parent_node: Node = deck_visual.get_parent()
-		if parent_node != null:
-			parent_node.remove_child(deck_visual)
-		deck_visual.queue_free()
-
-func create_deck_visual(hand_node: Control, owner_color: int) -> StampVisual:
-	if hand_node == null or !is_instance_valid(hand_node) or stamp_visual_scene == null:
-		return null
-
-	var deck_visual: StampVisual = stamp_visual_scene.instantiate() as StampVisual
-	if deck_visual == null:
-		return null
-
-	hand_node.add_child(deck_visual)
-	deck_visual.set_hand_context(owner_color, -1, get_deck_home_position())
-	deck_visual.set_stamp(null)
-	deck_visual.set_face_down(true)
-	deck_visual.draggable = false
-	deck_visual.disabled = true
-	deck_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	deck_visual.set_rest_scale(Vector2.ONE * deck_stamp_scale)
-	deck_visual.z_index = -1
-	return deck_visual

@@ -20,19 +20,11 @@ func reset_current_turn_stamp_affix() -> void:
 	match_board.affixed_stamp_this_turn[current_color] = false
 	match_board.affixed_stamp_count_this_turn[BoardConfig.get_player_id_for_color(current_color)] = 0
 	match_board.moved_piece_this_turn[current_color] = false
-	match_board.exchanged_stamp_this_turn[current_color] = false
 	match_board.has_turned_page_this_turn[current_color] = false
 	match_board.played_stamp_hand_slots_this_turn[current_color] = []
-	match_board.exchanged_stamp_names_this_turn[current_color] = []
 	match_board.get_match_codex_controller().advance_empty_page_at_turn_start(current_color)
 	match_board.get_turn_hud_controller().update_end_turn_button()
 	match_board.get_match_codex_controller().update_ui()
 
 func has_moved_piece_this_turn(owner_color: int) -> bool:
 	return bool(match_board.moved_piece_this_turn.get(owner_color, false))
-
-func has_exchanged_stamp_this_turn(owner_color: int) -> bool:
-	return bool(match_board.exchanged_stamp_this_turn.get(owner_color, false))
-
-func mark_stamp_exchanged_this_turn(owner_color: int) -> void:
-	match_board.exchanged_stamp_this_turn[owner_color] = true

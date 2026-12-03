@@ -78,7 +78,7 @@ func update_from_server_state(
 	current_turn: int,
 	server_game_over: bool = false,
 	winner_player: int = -1,
-	player_deck_sizes: Dictionary = {},
+	_player_deck_sizes: Dictionary = {},
 	player_codex_state: Dictionary = {},
 	hidden_stamps: Array = [],
 	player_base_fields: Dictionary = {},
@@ -119,9 +119,6 @@ func update_from_server_state(
 
 	var current_white_hand_names: Array = match_board.get_match_state_sync_controller().get_hand_names_from_state(player_hands, 0)
 	var current_black_hand_names: Array = match_board.get_match_state_sync_controller().get_hand_names_from_state(player_hands, 1)
-	if !player_deck_sizes.is_empty():
-		match_board.white_deck_count_override = match_board.get_match_state_sync_controller().get_int_from_state_dict(player_deck_sizes, 0, match_board.white_stamp_deck.size())
-		match_board.black_deck_count_override = match_board.get_match_state_sync_controller().get_int_from_state_dict(player_deck_sizes, 1, match_board.black_stamp_deck.size())
 	if !player_codex_state.is_empty():
 		match_board.get_match_codex_controller().apply_state_from_server(player_codex_state)
 	match_board.current_player_base_fields = match_board.get_match_state_sync_controller().parse_player_base_fields(player_base_fields)
@@ -155,7 +152,6 @@ func update_from_server_state(
 		match_board.run_when_codex_off_screen(Callable(match_board, "refresh_stamp_hand_visuals").bind(-1))
 	else:
 		match_board.black_stamp_visuals = match_board.get_stamp_hand_state_controller().populate_stamp_hand(match_board.black_pieces, match_board.black_stamp_hand, -1)
-	match_board.get_stamp_hand_state_controller().setup_deck_visuals()
 
 	match_board.get_match_input_controller().delete_dots()
 	match_board.hide_hover_piece_details()
@@ -293,7 +289,6 @@ func apply_turn_action_state_from_server(turn_action_state: Dictionary) -> bool:
 		var owner_color: int = match_board.get_color_for_player_id(player_id)
 		match_board.affixed_stamp_this_turn[owner_color] = get_turn_action_flag(turn_action_state, "affixed_stamp_this_turn", player_id)
 		match_board.moved_piece_this_turn[owner_color] = get_turn_action_flag(turn_action_state, "moved_piece_this_turn", player_id)
-		match_board.exchanged_stamp_this_turn[owner_color] = get_turn_action_flag(turn_action_state, "exchanged_stamp_this_turn", player_id)
 		match_board.has_turned_page_this_turn[owner_color] = get_turn_action_flag(turn_action_state, "has_turned_page_this_turn", player_id)
 		match_board.affixed_stamp_count_this_turn[player_id] = get_turn_action_int(turn_action_state, "affixed_stamp_count_this_turn", player_id)
 		match_board.completed_turn_counts[player_id] = get_turn_action_int(turn_action_state, "completed_turn_counts", player_id)

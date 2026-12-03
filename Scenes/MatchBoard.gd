@@ -7,7 +7,6 @@ signal piece_moved(from_pos: Vector2, to_pos: Vector2, owner_color: int)
 ## (ServerStateUpdateController). A bomb's captures are not moves and do not
 ## count.
 signal piece_captured(by_color: int, captured_color: int, capturing_stamp_name: String, captured_stamp_name: String)
-signal stamp_exchanged(stamp_name: String, owner_color: int, hand_index: int)
 signal codex_page_turned(owner_color: int, page_index: int)
 signal turn_ended(ending_color: int, next_color: int)
 ## The turn has gone over, as soon as the state says so: turn_ended waits for the
@@ -98,7 +97,6 @@ const QUIT_DIALOG_CANCEL_ACTION: StringName = &"cancel"
 const TUTORIAL_ACTION_SELECT_PIECE = "select_piece"
 const TUTORIAL_ACTION_AFFIX_STAMP = "affix_stamp"
 const TUTORIAL_ACTION_MOVE_PIECE = "move_piece"
-const TUTORIAL_ACTION_EXCHANGE_STAMP = "exchange_stamp"
 const TUTORIAL_ACTION_TURN_PAGE = "turn_page"
 const TUTORIAL_ACTION_END_TURN = "end_turn"
 const TUTORIAL_ACTION_PLACE_CROWN = "place_crown"
@@ -225,8 +223,6 @@ var white_stamp_hand: Array[Stamp] = []
 var black_stamp_hand: Array[Stamp] = []
 var white_stamp_visuals: Array[StampVisual] = []
 var black_stamp_visuals: Array[StampVisual] = []
-var white_deck_visual: StampVisual
-var black_deck_visual: StampVisual
 var affixed_stamp_this_turn: Dictionary = {
 	1: false,
 	-1: false,
@@ -234,10 +230,6 @@ var affixed_stamp_this_turn: Dictionary = {
 var affixed_stamp_count_this_turn: Dictionary = {0: 0, 1: 0}
 var completed_turn_counts: Dictionary = {0: 0, 1: 0}
 var moved_piece_this_turn: Dictionary = {
-	1: false,
-	-1: false,
-}
-var exchanged_stamp_this_turn: Dictionary = {
 	1: false,
 	-1: false,
 }
@@ -250,10 +242,6 @@ var played_stamp_hand_slots_this_turn: Dictionary = {
 	-1: [],
 }
 var pending_stamp_affix_positions: Dictionary = {}
-var exchanged_stamp_names_this_turn: Dictionary = {
-	1: [],
-	-1: [],
-}
 var game_over: bool = false
 var hover_stamp_group: Control
 var hover_stamp_preview: StampVisual
@@ -264,8 +252,6 @@ var hover_description_label: RichTextLabel
 var has_received_server_state: bool = false
 var quit_confirmation_dialog: AcceptDialog
 var quit_retry_button: Button
-var white_deck_count_override: int = -1
-var black_deck_count_override: int = -1
 var hidden_stamp_counts: Dictionary = {}
 var controller_registry
 var board_markers_node: Node2D
@@ -446,7 +432,6 @@ func refresh_stamp_hand_visuals(owner_color: int) -> void:
 		white_stamp_visuals = get_stamp_hand_state_controller().populate_stamp_hand(white_pieces, white_stamp_hand, 1)
 	else:
 		black_stamp_visuals = get_stamp_hand_state_controller().populate_stamp_hand(black_pieces, black_stamp_hand, -1)
-	get_stamp_hand_state_controller().setup_deck_visuals()
 	get_stamp_hand_state_controller().update_stamp_presentation()
 
 func set_codex_turn_active(active: bool) -> void:

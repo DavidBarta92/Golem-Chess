@@ -188,7 +188,6 @@ func grandpa_deck_without(page: Array[String]) -> Array[String]:
 
 func connect_board_signals() -> void:
 	board.stamp_affixed.connect(_on_stamp_affixed)
-	board.stamp_exchanged.connect(_on_stamp_exchanged)
 	board.codex_page_turned.connect(_on_codex_page_turned)
 	board.piece_moved.connect(_on_piece_moved)
 	board.turn_ended.connect(_on_turn_ended)
@@ -206,7 +205,7 @@ func connect_dialogue_signals() -> void:
 ##                 leave it out to keep the previous line up
 ##   "completion"  what ends the step:
 ##                   "dialogue"          Continue
-##                   "stamp_affixed", "stamp_exchanged", "codex_page_turned"
+##                   "stamp_affixed", "codex_page_turned"
 ##                   "crown_placed"
 ##                   "piece_moved"       a move, once it has ended the turn
 ##                   "piece_captured"    a capturing move, likewise
@@ -713,19 +712,6 @@ func _on_stamp_affixed(piece_pos: Vector2, stamp_name: String, owner_color: int,
 func _on_crown_placed(_piece_pos: Vector2, owner_color: int) -> void:
 	if owner_color == PLAYER_COLOR and is_current_completion("crown_placed"):
 		complete_current_action_step()
-
-func _on_stamp_exchanged(stamp_name: String, owner_color: int, _hand_index: int) -> void:
-	if !is_current_completion("stamp_exchanged"):
-		return
-
-	var step: Dictionary = get_current_step()
-	if owner_color != PLAYER_COLOR:
-		return
-	var expected_stamp_name: String = str(step.get("expected_stamp_name", ""))
-	if !expected_stamp_name.is_empty() and stamp_name != expected_stamp_name:
-		return
-
-	complete_current_action_step()
 
 func _on_codex_page_turned(owner_color: int, _page_index: int) -> void:
 	if !is_current_completion("codex_page_turned"):
