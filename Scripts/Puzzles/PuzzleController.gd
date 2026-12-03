@@ -424,7 +424,7 @@ func _solve() -> void:
 	hud.set_moves_text(tr("PUZZLE_STATE_SOLVED"))
 	await board.get_turn_flow_controller().wait_for_pending_visual_processes()
 	if !game_ended:
-		SFXManager.play("win")
+		SFXManager.play("puzzle_solved")
 	# The board stays in view a moment; the reward has a scene of its own.
 	await get_tree().create_timer(result_delay_seconds).timeout
 	SceneTransition.change_scene(REWARD_SCENE)
@@ -436,7 +436,7 @@ func _fail(reason: String) -> void:
 	await board.get_turn_flow_controller().wait_for_pending_visual_processes()
 	await get_tree().create_timer(result_delay_seconds).timeout
 	if !game_ended:
-		SFXManager.play("lose")
+		SFXManager.play("puzzle_failed")
 	hud.show_failed(reason)
 
 ## From the top: the same position on a fresh board, in place when the board

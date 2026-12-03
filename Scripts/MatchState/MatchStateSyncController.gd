@@ -306,21 +306,44 @@ func collect_piece_revert_animations(previous_snapshot: Dictionary, stamp_expira
 ## several at once - so each of these gets the same count-change animation a
 ## move gives the piece that made it. `moved_to` is that piece, left out here
 ## because its own move animation already shows its change.
-func collect_state_duration_change_animations(previous_snapshot: Dictionary, piece_objects: Dictionary, moved_to: Vector2, has_received_state: bool, skip_visual_animations: bool) -> Array[Dictionary]:
+##
+## A standing piece whose stamp ran out in `stamp_expiration_events` had its
+## count lowered to 0 by an effect: it is here too, `expires` set, its
+## `start_texture` the stamped look it had, so its count is seen going down
+## before it turns back.
+func collect_state_duration_change_animations(previous_snapshot: Dictionary, piece_objects: Dictionary, moved_to: Vector2, has_received_state: bool, skip_visual_animations: bool, stamp_expiration_events: Array = []) -> Array[Dictionary]:
 	var animations: Array[Dictionary] = []
 	if !has_received_state or skip_visual_animations:
 		return animations
+
+	var expired_positions: Dictionary = {}
+	for expiration_value in stamp_expiration_events:
+		if expiration_value is Dictionary:
+			expired_positions[BoardConfig.value_to_vector2((expiration_value as Dictionary).get("piece_pos", invalid_board_pos), invalid_board_pos)] = str((expiration_value as Dictionary).get("stamp_name", ""))
 
 	for position_value in previous_snapshot:
 		var board_pos: Vector2 = BoardConfig.value_to_vector2(position_value, invalid_board_pos)
 		if !MoveRules.is_valid_position(board_pos) or board_pos == moved_to:
 			continue
 		var piece: Piece = piece_objects.get(board_pos, null) as Piece
-		if piece == null or piece.hidden_from_viewer or piece.affixed_stamp == null:
+		if piece == null or piece.hidden_from_viewer:
 			continue
 
 		var previous_state: Dictionary = previous_snapshot[position_value]
 		if int(previous_state.get("color", 0)) != piece.color:
+			continue
+		if piece.affixed_stamp == null:
+			var expired_stamp_name: String = str(previous_state.get("stamp_name", ""))
+			var expired_from: int = int(previous_state.get("turns_remaining", 0))
+			if expired_stamp_name.is_empty() or expired_positions.get(board_pos, "") != expired_stamp_name or expired_from <= 0:
+				continue
+			animations.append({
+				"position": board_pos,
+				"old_duration": expired_from,
+				"new_duration": 0,
+				"expires": true,
+				"start_texture": get_previous_state_texture(previous_state, piece.color),
+			})
 			continue
 		if str(previous_state.get("stamp_name", "")) != piece.affixed_stamp.stamp_name:
 			continue

@@ -23,12 +23,29 @@ func get_affixed_stamp_piece_texture(piece: Piece) -> Texture2D:
 		return null
 	return piece.affixed_stamp.get_piece_texture(piece.color, get_piece_board_view(piece.color))
 
+## Bare golems still drawn as they were, by square: {texture, color}. A stamp
+## that an effect ran out keeps its look while its count goes down to 0, and
+## only then turns back (ServerStateVisualUpdateController).
+var _held: Dictionary = {}
+
+## The bare golem of `color` on `board_pos` is drawn with `texture` until
+## release_texture(). Only while it stays a bare golem of that colour there.
+func hold_texture(board_pos: Vector2, texture: Texture2D, color: int) -> void:
+	if texture != null:
+		_held[board_pos] = {"texture": texture, "color": color}
+
+func release_texture(board_pos: Vector2) -> void:
+	_held.erase(board_pos)
+
 func get_piece_texture_for_position(board_pos: Vector2, piece_value: int) -> Texture2D:
 	var affixed_texture: Texture2D = null
 	if match_board != null and match_board.piece_objects.has(board_pos):
 		var piece: Piece = match_board.piece_objects[board_pos] as Piece
 		if piece != null and piece.hidden_from_viewer:
 			return null
+		var held: Dictionary = _held.get(board_pos, {})
+		if piece != null and piece.affixed_stamp == null and !held.is_empty() and int(held["color"]) == piece.color:
+			return held["texture"]
 		affixed_texture = get_affixed_stamp_piece_texture(piece)
 	if affixed_texture != null:
 		return affixed_texture

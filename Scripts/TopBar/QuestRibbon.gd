@@ -122,7 +122,9 @@ func play_progress(before: Dictionary, after: Dictionary, delay: float) -> void:
 	grow.tween_callback(func() -> void:
 		configure(after, false)
 		if bool(after.get("done", false)) and !bool(before.get("done", false)):
-			SFXManager.play("stamp_glue"))
+			# The seal pressed on, and the chime of a quest done.
+			SFXManager.play("stamp_glue")
+			SFXManager.play("quest_complete"))
 
 ## Drops in from above the screen with a slight overshoot.
 func play_arrival() -> void:

@@ -321,12 +321,14 @@ func create_turn_banner_ui() -> void:
 	turn_banner.theme_type_variation = &"DisplayLabel"
 	turn_banner.label_settings = make_big_line_settings()
 
-## Says whose turn it is: the player's own, or the opponent's by name.
+## Says whose turn it is: the player's own, or the opponent's by name. The
+## player's own comes with a soft chime, for a player looking elsewhere.
 func announce_turn(turn_color: int) -> void:
 	if turn_banner == null or !is_instance_valid(turn_banner):
 		return
 	if turn_color == get_own_color():
 		turn_banner.announce(tr("YOUR_TURN"))
+		SFXManager.play("turn_start")
 	else:
 		turn_banner.announce(tr("OPPONENT_TURN") % get_display_name_for_player(BoardConfig.get_player_id_for_color(turn_color)))
 

@@ -24,6 +24,9 @@ const TOOLTIP_KEY: Dictionary = {
 	"draw": "TOPBAR_DRAW_POINTS",
 }
 const FLOAT_SECONDS: float = 1.1
+## The counter appearing, and its number hopping. A coin's hop has the landing
+## coin's own sound instead.
+const POP_SOUND: String = "counter_pop"
 
 var kind: String = "coin"
 var icon_control: Control
@@ -71,6 +74,7 @@ func set_value_text(text: String) -> void:
 
 ## Appearing for the first time: grows in from small with a slight overshoot.
 func play_pop() -> void:
+	SFXManager.play(POP_SOUND)
 	pivot_offset = size * 0.5
 	scale = Vector2.ONE * 0.6
 	modulate.a = 0.0
@@ -145,6 +149,8 @@ func nudge(direction: int) -> void:
 func play_bump(delta: int) -> void:
 	if delta == 0:
 		return
+	if kind != "coin":
+		SFXManager.play(POP_SOUND)
 	var hop := create_tween()
 	hop.tween_property(value_label, "position:y", value_label.position.y - 3.0, 0.11).set_ease(Tween.EASE_OUT)
 	hop.tween_property(value_label, "position:y", value_label.position.y, 0.15).set_ease(Tween.EASE_IN)
@@ -174,13 +180,19 @@ func play_bump(delta: int) -> void:
 ## hidden meanwhile) in its font, size and colour, one digit cell per place,
 ## clipped to the label's height so the turning digits slide in and out of
 ## sight. It reaches SIDE_ROOM past the label on either side, so a digit
-## wider than the label's own text is not cut.
+## wider than the label's own text is not cut. It ticks as each whole number
+## comes up, a little lower on a fall.
 class _Odometer:
 	extends Control
 
 	const TopBarStyle = preload("res://Scripts/TopBar/TopBarStyle.gd")
 
 	const SIDE_ROOM: float = 12.0
+	const TICK_SOUND: String = "counter_tick"
+	const FALLING_TICK_PITCH: float = 0.9
+	## Numbers passing faster than this tick only now and then, so a big jump
+	## rattles rather than buzzes.
+	const TICK_MIN_GAP_MSEC: int = 45
 
 	var label: Label
 	var digits: int = 1
@@ -188,7 +200,26 @@ class _Odometer:
 	var value: float = 0.0:
 		set(new_value):
 			value = new_value
+			_tick_on_new_number()
 			queue_redraw()
+	var _whole: int = 0
+	var _has_whole: bool = false
+	var _last_tick_msec: int = -TICK_MIN_GAP_MSEC
+
+	func _tick_on_new_number() -> void:
+		var whole: int = int(floor(value))
+		if !_has_whole:
+			_has_whole = true
+			_whole = whole
+			return
+		if whole == _whole:
+			return
+		_whole = whole
+		var now: int = Time.get_ticks_msec()
+		if now - _last_tick_msec < TICK_MIN_GAP_MSEC:
+			return
+		_last_tick_msec = now
+		SFXManager.play_pitched(TICK_SOUND, FALLING_TICK_PITCH if falling else 1.0)
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE

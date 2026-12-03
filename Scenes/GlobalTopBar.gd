@@ -1002,10 +1002,15 @@ func _sync_sale_ribbons(animate: bool) -> void:
 	for item_id in _ribbon_order.duplicate():
 		if item_id.begins_with(SALE_PREFIX) and !sold.has(item_id):
 			_remove_ribbon(item_id, QuestStore.REASON_CLAIMED)
+	var dropped_in: bool = false
 	for item_id in sold:
 		if !_ribbons.has(item_id):
 			var ribbon := SaleRibbon.new()
 			_insert_ribbon(item_id, ribbon, ribbon.configure_sale.bind(sold[item_id], item_id), animate)
+			dropped_in = dropped_in or animate
+	# One shop bell, however many sales came at once.
+	if dropped_in:
+		SFXManager.play("bourse_sale")
 
 
 ## The price comes in like a claimed quest's coins; the store's change then

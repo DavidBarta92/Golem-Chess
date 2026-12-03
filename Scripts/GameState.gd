@@ -305,7 +305,8 @@ func has_stamps_on_page(player_id: int, page_index: int) -> bool:
 func can_turn_page(player_id: int) -> bool:
 	if bool(has_turned_page_this_turn.get(player_id, false)):
 		return false
-	if bool(affixed_stamp_this_turn.get(player_id, false)) or bool(crowned_this_turn.get(player_id, false)):
+	# Crowning does not count: only a stamp put on a golem closes the page.
+	if bool(affixed_stamp_this_turn.get(player_id, false)):
 		return false
 	if count_non_empty_pages(player_id) <= 1:
 		return false

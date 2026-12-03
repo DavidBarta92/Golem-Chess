@@ -54,6 +54,23 @@ const POP_SECONDS: float = 0.25
 const POP_FROM_SHARE: float = 0.35
 ## Points that arrive together follow each other in this quickly.
 const GAIN_STAGGER: float = 0.14
+## Each pit sounds its own note as its point arrives, rising along the row:
+## the more points, the higher. One sound tuned to six steps of a scale (the
+## files are a pitched set, not variants for SFXManager to pick from at random,
+## hence letters rather than numbers). The point that completes the crown
+## always takes the last note, so a row shorter than the scale starts further
+## up it.
+const POINT_SOUNDS: Array[String] = ["crown_point_a", "crown_point_b", "crown_point_c", "crown_point_d", "crown_point_e", "crown_point_f"]
+const POINT_SOUND_VOLUME_DB: float = -6.0
+## The crown forming: the last note ringing on, a swell, and a hit as the balls
+## reach the groove. It starts with the note of the point that completes the
+## crown, and its hit comes this far in (measured in crown_form.wav; set it
+## again if the file changes). A point that lit in its pit leaves just about
+## that long before the balls arrive; one that flew in leaves less, and the
+## sound then starts that much further in, so the hit still lands with them.
+const FORM_SOUND: String = "crown_form"
+const FORM_SOUND_HIT_SECONDS: float = 2.17
+const FORM_SOUND_VOLUME_DB: float = 0.0
 
 ## How long a point won by an effect shows over its golem before it sets off.
 const SOURCE_HOLD_SECONDS: float = 0.35
@@ -115,6 +132,7 @@ var _playing: bool = false
 var _step: Tween
 var _show_share: float = 0.0
 var _ring_fade_tween: Tween
+var _form_player: AudioStreamPlayer
 
 ## `row_centre_canvas_x` is over what, on the 1920x1080 canvas, the row is
 ## centred on the player's own side.
@@ -192,6 +210,7 @@ func set_points_at_once(points: int, required: int) -> void:
 	_taking = false
 	_burns_due = 0
 	_sources.clear()
+	_stop_form_sound()
 	if required != points_required:
 		points_required = required
 		_rebuild()
@@ -248,14 +267,39 @@ func _new_step() -> Tween:
 
 func _play_points_arriving() -> Tween:
 	var tween: Tween = _new_step()
+	# When this step is over: the merge, if it follows, starts then.
+	var step_end: float = 0.0
+	var completing_sound_at: float = -1.0
 	for index in range(_shown, target_points):
 		var delay: float = float(index - _shown) * GAIN_STAGGER
+		# Its note when it is in its pit: at once for one lit there, on landing
+		# for one won by an effect (it flashed over its golem first).
+		var sounds_at: float = delay
 		if _sources.is_empty():
 			_light_up(tween, _balls[index], delay)
+			step_end = maxf(step_end, delay + maxf(FLASH_IN_SECONDS + FLASH_OUT_SECONDS, POP_SECONDS))
 		else:
-			_fly_in(tween, _balls[index], _sources.pop_front(), delay)
+			sounds_at = _fly_in(tween, _balls[index], _sources.pop_front(), delay)
+			step_end = maxf(step_end, sounds_at + LANDING_GLOW_SECONDS)
+		tween.tween_callback(_play_point_sound.bind(index)).set_delay(sounds_at)
+		if index == points_required - 1:
+			completing_sound_at = sounds_at
 	_shown = target_points
+	if completing_sound_at >= 0.0:
+		# From the last note to the balls reaching the groove: the rest of this
+		# step, then the merge's own wait, flash and flight. The sound starts with
+		# the note, cut in by whatever that leaves short of its hit; should it
+		# leave more, the sound waits instead.
+		var to_arrival: float = step_end - completing_sound_at + MERGE_WAIT_SECONDS + MERGE_FLASH_SECONDS + MERGE_FLY_SECONDS
+		var lead: float = FORM_SOUND_HIT_SECONDS - to_arrival
+		tween.tween_callback(_play_form_sound.bind(maxf(0.0, lead))).set_delay(completing_sound_at + maxf(0.0, -lead))
 	return tween
+
+## Not for the balls that come back lit after the crown has burned: that is a
+## loss, and a rising run of notes would say the opposite.
+func _play_point_sound(index: int) -> void:
+	var note: int = clampi(index + POINT_SOUNDS.size() - points_required, 0, POINT_SOUNDS.size() - 1)
+	SFXManager.play_pitched(POINT_SOUNDS[note], 1.0, POINT_SOUND_VOLUME_DB)
 
 func _light_up(tween: Tween, ball, delay: float, glow: float = 1.0) -> void:
 	tween.tween_callback(ball.appear_at.bind(ball.rest_position)).set_delay(delay)
@@ -263,7 +307,8 @@ func _light_up(tween: Tween, ball, delay: float, glow: float = 1.0) -> void:
 	tween.tween_method(ball.set_glow, glow, 0.0, FLASH_OUT_SECONDS).set_delay(delay + FLASH_IN_SECONDS).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(ball.body, "scale", ball.rest_scale, POP_SECONDS).from(ball.rest_scale * POP_FROM_SHARE).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-func _fly_in(tween: Tween, ball, source: Vector2, delay: float) -> void:
+## Returns when it lands in its pit, from the start of the step.
+func _fly_in(tween: Tween, ball, source: Vector2, delay: float) -> float:
 	var departs: float = delay + SOURCE_HOLD_SECONDS
 	var arrives: float = departs + FLY_SECONDS
 	tween.tween_callback(ball.appear_at.bind(source)).set_delay(delay)
@@ -274,6 +319,7 @@ func _fly_in(tween: Tween, ball, source: Vector2, delay: float) -> void:
 	tween.tween_property(ball, "position", ball.rest_position, FLY_SECONDS).from(source).set_delay(departs).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tween.tween_callback(ball.land).set_delay(arrives)
 	tween.tween_method(ball.set_glow, LANDING_GLOW, 0.0, LANDING_GLOW_SECONDS).set_delay(arrives).set_trans(Tween.TRANS_SINE)
+	return arrives
 
 func _play_crown_forming() -> Tween:
 	var tween: Tween = _new_step()
@@ -299,6 +345,19 @@ func _play_crown_forming() -> Tween:
 	tween.tween_callback(_finish_ring).set_delay(arrives + RING_GLOW_IN_SECONDS + RING_GLOW_OUT_SECONDS)
 	return tween
 
+func _play_form_sound(from_seconds: float) -> void:
+	var player: AudioStreamPlayer = SFXManager.play_pitched(FORM_SOUND, 1.0, FORM_SOUND_VOLUME_DB)
+	if player != null and from_seconds > 0.0:
+		player.seek(from_seconds)
+	_form_player = player
+
+## The sound set off with the last point, when no crown is going to form after
+## all (a point burned before the merge began, or the rim set anew).
+func _stop_form_sound() -> void:
+	if _form_player != null and is_instance_valid(_form_player) and _form_player.playing and _form_player.stream != null and _form_player.stream.resource_path.get_file().get_basename() == FORM_SOUND:
+		_form_player.stop()
+	_form_player = null
+
 func _begin_ring() -> void:
 	_ring.body.modulate.a = 0.0
 	_ring.appear_at(_ring.rest_position)
@@ -307,6 +366,7 @@ func _finish_ring() -> void:
 	_ring_on = true
 
 func _play_points_burning(burn_to: int) -> Tween:
+	_stop_form_sound()
 	var tween: Tween = _new_step()
 	var order: int = 0
 	for index in range(_shown - 1, burn_to - 1, -1):

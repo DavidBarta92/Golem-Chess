@@ -71,6 +71,9 @@ const ITEM_SPENT_ALPHA: float = 0.45
 const SFX_LINE: String = "stamp_glue"
 const SFX_FLY: String = "pack_whoosh"
 const SFX_COUNT: String = "buy"
+## As the rolling rating comes to rest on its new number.
+const SFX_RANK_UP: String = "rank_up"
+const SFX_RANK_DOWN: String = "rank_down"
 
 var coins: int = 0
 var draw_points: int = 0
@@ -151,7 +154,12 @@ func begin(result_label: Label, coins_awarded: int, draw_awarded: int, rating_de
 		GlobalTopBar.roll_counter("rank", _rank_start, _rank_end, ROLL_SECONDS)
 		if rating_change != 0:
 			GlobalTopBar.nudge_counter("rank", signi(rating_change))
-		await get_tree().create_timer(ROLL_SECONDS + STEP_GAP_SECONDS).timeout
+		await get_tree().create_timer(ROLL_SECONDS).timeout
+		if token != _run_token:
+			return
+		if rating_change != 0:
+			SFXManager.play(SFX_RANK_UP if rating_change > 0 else SFX_RANK_DOWN)
+		await get_tree().create_timer(STEP_GAP_SECONDS).timeout
 		if token != _run_token:
 			return
 		_spend_item("rank")

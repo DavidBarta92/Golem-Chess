@@ -19,6 +19,10 @@ func defer_for_bomb_warning(bomb_warning_animations: Array[Dictionary], visual_c
 	)
 
 func finish(visual_context: Dictionary) -> void:
+	# A golem whose stamp an effect ran out keeps its stamped look from the
+	# start - through the move that set the effect off - until its count has
+	# been seen going down to 0; then it turns back and its stamp burns.
+	var counted_out: Dictionary = _hold_counted_out_pieces(visual_context)
 	var state_piece_shatter_animations: Array[Dictionary] = visual_context.get("state_piece_shatter_animations", [] as Array[Dictionary])
 	# Not before the bomb warning: a golem blown up onto its own square has to stand
 	# there for the warning to play over.
@@ -48,10 +52,12 @@ func finish(visual_context: Dictionary) -> void:
 	var state_duration_change_animations: Array = visual_context.get("state_duration_change_animations", [])
 	if !state_duration_change_animations.is_empty():
 		var duration_change_animator = match_board.get_piece_duration_change_animator()
-		duration_change_animator.play_effect_changes(
+		var read_at: Dictionary = duration_change_animator.play_effect_changes(
 			state_duration_change_animations,
 			duration_change_animator.get_duration_effect_sources(visual_context.get("recent_effect_activations", []))
 		)
+		for board_pos: Vector2 in counted_out:
+			_turn_back_after(board_pos, counted_out[board_pos], float(read_at.get(board_pos, 0.0)))
 	if !state_piece_revert_animations.is_empty():
 		match_board.call_deferred("play_piece_revert_animations", state_piece_revert_animations)
 	if !state_piece_shatter_animations.is_empty():
@@ -81,6 +87,63 @@ func finish(visual_context: Dictionary) -> void:
 	if bool(visual_context.get("server_game_over", false)) && int(visual_context.get("winner_player", -1)) != -1:
 		reveal_hidden_last_move_arrow_for_game_over()
 		match_board.get_game_result_controller().finish_game(match_board.get_color_for_player_id(int(visual_context.get("winner_player", -1))))
+
+## The golems among this state's duration changes whose stamp ran out
+## (`expires`): each square is drawn with the look it had, its revert and its
+## stamp's burn are taken out of this state's lists to play once its count is
+## down (_turn_back_after), and the turn waits for them as it would for a
+## revert. Answers, by square, {start_texture, expiration}.
+func _hold_counted_out_pieces(visual_context: Dictionary) -> Dictionary:
+	var counted_out: Dictionary = {}
+	for change_value in visual_context.get("state_duration_change_animations", []):
+		var change: Dictionary = change_value
+		if !bool(change.get("expires", false)):
+			continue
+		var board_pos: Vector2 = BoardConfig.value_to_vector2(change.get("position", invalid_board_pos), invalid_board_pos)
+		var piece: Piece = match_board.piece_objects.get(board_pos, null) as Piece
+		var start_texture: Texture2D = change.get("start_texture", null) as Texture2D
+		if piece == null or start_texture == null:
+			continue
+		counted_out[board_pos] = {"start_texture": start_texture, "expiration": {}}
+		match_board.get_piece_texture_resolver().hold_texture(board_pos, start_texture, piece.color)
+		match_board.get_visual_process_tracker().begin(match_board.VISUAL_PROCESS_PIECE_REVERT)
+	if counted_out.is_empty():
+		return counted_out
+
+	var reverts: Array[Dictionary] = []
+	for revert: Dictionary in visual_context.get("state_piece_revert_animations", [] as Array[Dictionary]):
+		if !counted_out.has(BoardConfig.value_to_vector2(revert.get("position", invalid_board_pos), invalid_board_pos)):
+			reverts.append(revert)
+	visual_context["state_piece_revert_animations"] = reverts
+	var expirations: Array[Dictionary] = []
+	for expiration: Dictionary in visual_context.get("stamp_expiration_events", [] as Array[Dictionary]):
+		var board_pos: Vector2 = BoardConfig.value_to_vector2(expiration.get("piece_pos", invalid_board_pos), invalid_board_pos)
+		if counted_out.has(board_pos) and (counted_out[board_pos]["expiration"] as Dictionary).is_empty():
+			counted_out[board_pos]["expiration"] = expiration
+		else:
+			expirations.append(expiration)
+	visual_context["stamp_expiration_events"] = expirations
+	return counted_out
+
+## `seconds` from now - its count read at 0 - the golem on `board_pos` takes
+## its own look back and turns from the stamped one into it, while its stamp
+## burns, as any stamp that runs out does.
+func _turn_back_after(board_pos: Vector2, held: Dictionary, seconds: float) -> void:
+	var turn_back := func() -> void:
+		match_board.get_piece_texture_resolver().release_texture(board_pos)
+		var holder: Sprite2D = match_board.get_piece_holder_at(board_pos)
+		if holder != null and is_instance_valid(holder):
+			match_board.get_piece_duration_change_animator().stop_squash(board_pos)
+			holder.texture = match_board.get_piece_texture_resolver().get_piece_texture_for_position(board_pos, int(match_board.board[int(board_pos.x)][int(board_pos.y)]))
+			match_board.get_piece_display_controller().refresh_piece_holder_visual(holder, board_pos)
+		match_board.play_piece_revert_animation(board_pos, held["start_texture"])
+		var expiration: Dictionary = held["expiration"]
+		if !expiration.is_empty():
+			match_board.get_stamp_animation_controller().animate_recent_stamp_expirations([expiration], true)
+		match_board.get_visual_process_tracker().finish(match_board.VISUAL_PROCESS_PIECE_REVERT)
+	var wait: Tween = match_board.create_tween()
+	wait.tween_interval(maxf(seconds, 0.0))
+	wait.tween_callback(turn_back)
 
 func play_post_state_stamp_animations(visual_context: Dictionary) -> void:
 	var recent_stamp_transfers: Array = visual_context.get("recent_stamp_transfers", [])

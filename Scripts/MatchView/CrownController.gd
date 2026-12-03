@@ -21,6 +21,7 @@ const CrownMark = preload("res://Scripts/MatchView/CrownMark.gd")
 
 const CROWN_MARK_NAME: String = "CrownMark"
 const INVALID_BOARD_POS: Vector2 = Vector2(-1, -1)
+const DENY_SOUND: String = "ui_deny"
 
 var match_board
 ## By colour (1 white, -1 black), as the rest of the match view keys things.
@@ -229,9 +230,14 @@ func _on_crown_drag_released() -> void:
 	var target: Vector2 = get_drop_target(owner_color)
 	match_board.get_stamp_interaction_controller().clear_stamp_affix_target_feedback()
 	if target == INVALID_BOARD_POS or !can_place_crown_locally(owner_color):
+		# Let go on the board, on no golem that can take it: the same knock as
+		# a stamp that cannot go there.
+		if !match_board.get_match_input_controller().is_mouse_out():
+			SFXManager.play(DENY_SOUND)
 		own_meter.return_crown()
 		return
-	SFXManager.play("stamp_glue")
+	# No sound of its own here: the crown landing on the head sounds
+	# (CrownMark.play_crowning) a moment later, for either player.
 	if !GameController.send_action({
 		"type": "place_crown",
 		"player_id": BoardConfig.get_player_id_for_color(owner_color),

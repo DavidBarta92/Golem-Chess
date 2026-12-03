@@ -61,6 +61,9 @@ var stamp_visuals_provider: Callable
 
 var pending_stamp_burn_animations: Array = []
 var stamp_burn_animation_sequence_running: bool = false
+## Burns played outside that line (animate_recent_stamp_expirations at_once)
+## and not over yet.
+var _burns_out_of_line: int = 0
 
 func configure(config: Dictionary) -> void:
 	canvas_layer = config.get("canvas_layer", canvas_layer)
@@ -89,7 +92,7 @@ func configure(config: Dictionary) -> void:
 	stamp_visuals_provider = config.get("stamp_visuals_provider", stamp_visuals_provider)
 
 func has_pending_animations() -> bool:
-	return stamp_burn_animation_sequence_running or !pending_stamp_burn_animations.is_empty()
+	return stamp_burn_animation_sequence_running or !pending_stamp_burn_animations.is_empty() or _burns_out_of_line > 0
 
 func animate_stamp_draw(owner_color: int, stamp_visual: StampVisual) -> void:
 	if stamp_visual == null or !is_instance_valid(stamp_visual):
@@ -185,7 +188,10 @@ func find_transfer_target_visual(owner_color: int, previous_names: Array, curren
 
 	return null
 
-func animate_recent_stamp_expirations(recent_stamp_expirations: Array) -> void:
+## Burns the stamps that ran out, one after another. `at_once` burns them now
+## instead, alongside any still in that line: for a stamp whose burn belongs
+## with its golem turning back at this moment.
+func animate_recent_stamp_expirations(recent_stamp_expirations: Array, at_once: bool = false) -> void:
 	for expiration_value in recent_stamp_expirations:
 		if !(expiration_value is Dictionary):
 			continue
@@ -209,7 +215,20 @@ func animate_recent_stamp_expirations(recent_stamp_expirations: Array) -> void:
 		if expired_stamp.effect_type == StampEffect.TYPE_GIVE_STAMP && expired_stamp.effect_trigger == StampEffect.TRIGGER_ON_EXPIRE:
 			continue
 
-		queue_stamp_expire_animation(piece_pos, expired_stamp)
+		if at_once:
+			_burn_out_of_line(piece_pos, expired_stamp)
+		else:
+			queue_stamp_expire_animation(piece_pos, expired_stamp)
+
+func _burn_out_of_line(piece_position: Vector2, expired_stamp: Stamp) -> void:
+	var stamp_visual: StampVisual = play_stamp_expire_animation(piece_position, expired_stamp)
+	if stamp_visual == null or !is_instance_valid(stamp_visual):
+		return
+	_burns_out_of_line += 1
+	var done := func() -> void:
+		_burns_out_of_line = maxi(0, _burns_out_of_line - 1)
+	# It frees itself once burnt away.
+	stamp_visual.tree_exiting.connect(done, CONNECT_ONE_SHOT)
 
 func arrays_match(left: Array, right: Array) -> bool:
 	if left.size() != right.size():

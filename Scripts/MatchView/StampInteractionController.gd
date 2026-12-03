@@ -4,6 +4,8 @@ const INVALID_BOARD_POS = Vector2(-1, -1)
 const STAMP_MOVES_MIN_VOLUME_DB: float = -40.0
 const STAMP_MOVES_MAX_VOLUME_DB: float = 0.0
 const STAMP_MOVES_REFERENCE_SPEED: float = 600.0
+## A stamp let go on the board where it cannot go.
+const DENY_SOUND: String = "ui_deny"
 
 const STAMP_AFFIX_TARGET_FILL_COLOR: Color = Color(1.0, 0.92, 0.58, 0.24)
 const STAMP_AFFIX_TARGET_FILL_INSET: float = 1.0
@@ -115,6 +117,10 @@ func on_stamp_drag_released(stamp_visual: StampVisual) -> void:
 	elif can_drop_stamp_on_deck(stamp_visual):
 		exchange_stamp_visual_with_deck(stamp_visual)
 	elif stamp_visual != null and is_instance_valid(stamp_visual):
+		# Let go on the board, where it cannot go: a dull knock says no. Let go
+		# anywhere else, it simply goes back.
+		if !get_bool(is_mouse_out_provider, true):
+			SFXManager.play(DENY_SOUND)
 		stamp_visual.fly_home()
 
 func start_stamp_moves_sound() -> void:

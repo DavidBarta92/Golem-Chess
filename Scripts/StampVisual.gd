@@ -42,6 +42,16 @@ const AMBIENT_MOTION_SIDE_PIXELS: float = 2.0
 const AMBIENT_MOTION_ROTATION_DEGREES: float = 2.0
 const AMBIENT_MOTION_X_TILT: float = 5.0
 const AMBIENT_MOTION_Y_TILT: float = 6.0
+## Sounds as a stamp starts to burn away (play_burn_away_and_free): it catches
+## at once, flares about halfway, as the burn runs fastest, and crackles on
+## a little after the stamp is gone. The file is loud; this brings it under
+## the moves. A slight random pitch, as it plays often.
+const BURN_SOUND: String = "stamp_burn"
+const BURN_SOUND_VOLUME_DB: float = -12.0
+const BURN_SOUND_PITCH_SPREAD: float = 0.04
+## Stamps that start burning together (several running out at once) share
+## one sound rather than piling up.
+const BURN_SOUND_MIN_GAP_MSEC: int = 150
 
 signal drag_started(stamp_visual: StampVisual)
 signal drag_moved(stamp_visual: StampVisual)
@@ -72,6 +82,7 @@ signal burn_finished(stamp_visual: StampVisual)
 @onready var pattern_view: StampPatternView = $PatternView
 
 static var mask_uses_alpha_cache: Dictionary = {}
+static var _last_burn_sound_msec: int = -BURN_SOUND_MIN_GAP_MSEC
 
 var stamp: Stamp
 var stamp_print: StampPrint
@@ -541,6 +552,7 @@ func play_burn_away_and_free() -> void:
 	if burn_snapshot == null:
 		stamp_face.material = burn_material
 
+	_play_burn_sound()
 	tween_burn = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	tween_burn.tween_property(burn_material, "shader_parameter/burn_progress", 1.0, 1.15)
 	tween_burn.parallel().tween_property(self, "position", position + Vector2(0.0, -28.0), 1.15)
@@ -580,6 +592,13 @@ func play_return_to_deck_and_free(target_global_position: Vector2, target_scale:
 	if fade_out:
 		tween_burn.parallel().tween_property(self, "modulate:a", 0.0, duration).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	tween_burn.tween_callback(Callable(self, "_finish_burn_away"))
+
+static func _play_burn_sound() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_burn_sound_msec < BURN_SOUND_MIN_GAP_MSEC:
+		return
+	_last_burn_sound_msec = now
+	SFXManager.play_pitched(BURN_SOUND, 1.0 + randf_range(-BURN_SOUND_PITCH_SPREAD, BURN_SOUND_PITCH_SPREAD), BURN_SOUND_VOLUME_DB)
 
 func _finish_burn_away() -> void:
 	burn_finished.emit(self)

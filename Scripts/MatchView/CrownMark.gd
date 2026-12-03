@@ -27,6 +27,9 @@ const FLOAT_SECONDS: float = 3.2
 
 const DROP_SHARE: float = 0.9
 const DROP_SECONDS: float = 0.18
+## Sounds as it lands on the head; the file's knock is at its very start.
+const PLACE_SOUND: String = "crown_place"
+const PLACE_SOUND_VOLUME_DB: float = 0.0
 const FLASH_IN_SECONDS: float = 0.08
 const FLASH_OUT_SECONDS: float = 0.75
 const FLASH_BOARD_ENERGY: float = 1.3
@@ -289,6 +292,7 @@ static func play_crowning(match_board, board_pos: Vector2) -> void:
 		mark._drop_height = DROP_SHARE
 		mark.create_tween().tween_property(mark, "_drop_height", 0.0, DROP_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	match_board.get_tree().create_timer(DROP_SECONDS).timeout.connect(_flash.bind(match_board, board_pos))
+	match_board.get_tree().create_timer(DROP_SECONDS).timeout.connect(SFXManager.play_pitched.bind(PLACE_SOUND, 1.0, PLACE_SOUND_VOLUME_DB))
 
 ## The crowned golem has made its winning step. Nothing happens on a golem
 ## without a crown.

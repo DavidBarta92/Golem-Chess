@@ -110,6 +110,9 @@ var stamped_hold_duration: float = 1.4
 # (a stamp pressed on makes a 0.55 one).
 var effect_wave_step: float = 0.08
 var effect_hold_duration: float = 0.9
+# A count lowered to 0: the 0 stays only this long - past the piece letting
+# up from the knock - before the piece turns back and its stamp burns.
+var expire_hold_duration: float = 0.25
 var effect_ink_ring_radius: float = 0.42
 # Raised: as the new number lands the piece gives under it, then springs up a
 # little larger than itself and settles back. Squashes are (width, height)
@@ -192,8 +195,12 @@ func play_stamped_change(board_pos: Vector2, brought: int, final: int) -> void:
 ## MatchStateSyncController.collect_state_duration_change_animations gives
 ## them; `sources` the squares the effects came from (see
 ## get_duration_effect_sources). The wave runs out from the nearest source;
-## with none, every piece answers at once.
-func play_effect_changes(changes: Array, sources: Array) -> void:
+## with none, every piece answers at once. A change marked `expires` (the
+## count went to 0 and the stamp ran out) holds its 0 only briefly. Returns,
+## by square, how many seconds from now each piece's new number has been
+## read: where a piece whose stamp ran out turns back.
+func play_effect_changes(changes: Array, sources: Array) -> Dictionary:
+	var read_at: Dictionary = {}
 	var waves: Array[Dictionary] = []
 	# The nearest ring each way: its knock is the first heard, at the first pitch.
 	var first_ring: Dictionary = {}
@@ -219,6 +226,7 @@ func play_effect_changes(changes: Array, sources: Array) -> void:
 			"raised": raised,
 			"distance": distance,
 			"ring": ring,
+			"expires": bool(change.get("expires", false)),
 		})
 
 	var sounded: Dictionary = {}
@@ -232,7 +240,9 @@ func play_effect_changes(changes: Array, sources: Array) -> void:
 			var steps: int = ring - int(first_ring.get(raised, ring))
 			pitch = raise_first_pitch + effect_pitch_step * steps if raised else lower_first_pitch - effect_pitch_step * steps
 			pitch = clampf(pitch, effect_pitch_min, effect_pitch_max)
-		play_effect_change(wave["position"], wave["old_duration"], wave["new_duration"], float(wave["distance"]) * effect_wave_step, pitch)
+		var hold: float = expire_hold_duration if bool(wave["expires"]) else -1.0
+		read_at[wave["position"]] = play_effect_change(wave["position"], wave["old_duration"], wave["new_duration"], float(wave["distance"]) * effect_wave_step, pitch, hold)
+	return read_at
 
 ## One piece's count raised or lowered by an effect, `delay` seconds from now.
 ## `pitch` is its knock's, 0 for none (another piece of its ring sounds it).
@@ -388,6 +398,18 @@ func _squash_piece(board_pos: Vector2, steps: Array) -> void:
 	)
 	rest["tween"] = tween
 	holder.set_meta(SQUASH_META, rest)
+
+## Stops a squash still running on the piece on `board_pos`, where it is.
+## For a holder about to be redrawn and resized: a squash left running would
+## settle it back to its old size.
+func stop_squash(board_pos: Vector2) -> void:
+	var holder: Sprite2D = match_board.get_piece_holder_at(board_pos) if match_board != null else null
+	if holder == null or !is_instance_valid(holder) or !holder.has_meta(SQUASH_META):
+		return
+	var running = (holder.get_meta(SQUASH_META, {}) as Dictionary).get("tween", null)
+	if running is Tween and running.is_valid():
+		running.kill()
+	holder.remove_meta(SQUASH_META)
 
 func _format_duration_text(duration: int) -> String:
 	return "INF" if duration < 0 else str(duration)

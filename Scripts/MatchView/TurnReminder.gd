@@ -16,6 +16,8 @@ extends Node
 const PIECE_HINT_GLOW_SCRIPT = preload("res://Scripts/MatchView/PieceHintGlow.gd")
 const NODE_NAME: String = "TurnReminder"
 const IDLE_SECONDS: float = 30.0
+## A soft chime as the glows light up, once each wait.
+const SOUND: String = "turn_reminder"
 ## While lit, what can be done is looked at again this often: a codex coming
 ## up late, or a board drawn anew, gets its glows without a click.
 const RECHECK_SECONDS: float = 0.5
@@ -51,6 +53,7 @@ func _process(delta: float) -> void:
 	_idle += delta
 	if _idle >= IDLE_SECONDS:
 		_lit = true
+		SFXManager.play(SOUND)
 		_sync()
 
 ## Seen before the interface handles it, so a click on a tab or a stamp

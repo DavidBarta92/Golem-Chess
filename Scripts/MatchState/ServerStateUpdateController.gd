@@ -199,7 +199,8 @@ func update_from_server_state(
 		match_board.piece_objects,
 		BoardConfig.value_to_vector2(state_piece_move_animation.get("to", match_board.INVALID_BOARD_POS), match_board.INVALID_BOARD_POS),
 		match_board.has_received_server_state,
-		match_board.should_skip_visual_animations()
+		match_board.should_skip_visual_animations(),
+		stamp_expiration_events
 	)
 	var bomb_warning_animations: Array[Dictionary] = match_board.collect_bomb_warning_animations(recent_bomb_effects, previous_piece_visual_state)
 	var pending_respawn_arrival_animations: Array[Dictionary] = match_board.get_match_state_sync_controller().parse_pending_respawn_arrival_animations(recent_pending_respawn_arrivals)

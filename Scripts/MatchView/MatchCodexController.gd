@@ -197,9 +197,8 @@ func can_turn_page_locally(owner_color: int) -> bool:
 		return false
 	if bool(match_board.has_turned_page_this_turn.get(owner_color, false)):
 		return false
+	# As GameState.can_turn_page: crowning does not close the page.
 	if bool(match_board.affixed_stamp_this_turn.get(owner_color, false)):
-		return false
-	if match_board.get_crown_controller().has_crowned_this_turn(owner_color):
 		return false
 	return count_non_empty_pages(owner_color) > 1
 
