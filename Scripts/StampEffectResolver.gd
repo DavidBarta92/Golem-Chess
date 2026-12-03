@@ -3,8 +3,6 @@ class_name StampEffectResolver
 
 const DEFAULT_BOARD_SIZE: int = BoardConfig.BOARD_SIZE
 const DEFAULT_MAX_HAND_SIZE: int = DeckManager.HAND_SIZE
-const DEFAULT_WHITE_BASE_FIELD: Vector2 = BoardConfig.WHITE_BASE_FIELD
-const DEFAULT_BLACK_BASE_FIELD: Vector2 = BoardConfig.BLACK_BASE_FIELD
 const BOARD_ZONE_EFFECT_TURNS: int = 3  # invalid_squares/frozen_squares (and the invisible_to_enemy/uncapturable protection window) always last exactly this many turn-ticks -- creator's turn, opponent's turn, creator's turn, opponent's turn, then expires -- independent of stamp.duration
 
 static func resolve_trigger(trigger: String, game_state: GameStateData, context: Dictionary, board_size: int = DEFAULT_BOARD_SIZE) -> bool:

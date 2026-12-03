@@ -33,15 +33,6 @@ static func is_se_tenant_stamp(stamp: Stamp) -> bool:
 static func is_overseal_stamp(stamp: Stamp) -> bool:
 	return stamp != null && stamp.role == Stamp.Role.OVERSEAL
 
-## True when the move takes a crowned golem of the mover's own onto the enemy
-## base - the one way to win. A shared golem can be moved by either player, but
-## its crown, like its colour, stays its owner's.
-static func is_winning_crown_move(pieces: Dictionary, from_pos: Vector2, to_pos: Vector2, player_id: int, enemy_base: Vector2) -> bool:
-	if to_pos != enemy_base:
-		return false
-	var piece: Piece = get_piece_at(pieces, from_pos)
-	return piece != null && piece.has_crown && piece.color == BoardConfig.get_color_for_player_id(player_id)
-
 static func can_affix_stamp_for_turn(pieces: Dictionary, player_color: int, stamp: Stamp) -> bool:
 	return stamp_can_be_used(stamp)
 
@@ -126,30 +117,6 @@ static func get_existing_stamp_moves(pieces: Dictionary, player_color: int, boar
 
 	return valid_moves
 
-static func get_affix_stamp_moves(pieces: Dictionary, player_color: int, hand_stamps: Array[Stamp], board_size: int = DEFAULT_BOARD_SIZE, board_effects: Array = []) -> Array[Dictionary]:
-	var valid_moves: Array[Dictionary] = []
-	for position_value: Vector2 in pieces:
-		var piece_position: Vector2 = position_value
-		var piece: Piece = get_piece_at(pieces, piece_position)
-		if piece == null || piece.color != player_color:
-			continue
-
-		for stamp: Stamp in hand_stamps:
-			if !stamp_can_be_used(stamp) || !piece.can_receive_stamp(stamp):
-				continue
-			if !can_affix_stamp_for_turn(pieces, player_color, stamp):
-				continue
-			var targets: Array[Vector2] = get_stamp_moves_for_piece(pieces, piece_position, player_color, stamp, board_size, board_effects)
-			for target_pos: Vector2 in targets:
-				valid_moves.append({
-					"from": piece_position,
-					"to": target_pos,
-					"stamp": stamp,
-					"requires_affix": true,
-				})
-
-	return valid_moves
-
 static func can_affix_any_stamp(pieces: Dictionary, player_color: int, hand_stamps: Array[Stamp]) -> bool:
 	for position_value: Vector2 in pieces:
 		var piece_position: Vector2 = position_value
@@ -194,16 +161,6 @@ static func has_frozen_movable_piece(pieces: Dictionary, player_color: int, boar
 		if piece.can_move() and StampEffectResolver.is_square_frozen(board_effects, piece_position, player_id):
 			return true
 	return false
-
-static func has_valid_affix_move(pieces: Dictionary, player_color: int, hand_stamps: Array[Stamp], board_size: int = DEFAULT_BOARD_SIZE, board_effects: Array = []) -> bool:
-	return can_affix_any_stamp(pieces, player_color, hand_stamps)
-
-static func has_valid_turn_action(pieces: Dictionary, player_color: int, hand_stamps: Array[Stamp], can_affix_stamp: bool, board_size: int = DEFAULT_BOARD_SIZE, board_effects: Array = []) -> bool:
-	if has_valid_piece_move(pieces, player_color, board_size, board_effects):
-		return true
-	if can_affix_stamp && has_valid_affix_move(pieces, player_color, hand_stamps, board_size, board_effects):
-		return true
-	return has_frozen_movable_piece(pieces, player_color, board_size, board_effects)
 
 static func is_valid_move(pieces: Dictionary, from_pos: Vector2, to_pos: Vector2, board_size: int = DEFAULT_BOARD_SIZE, board_effects: Array = []) -> bool:
 	var valid_moves: Array[Vector2] = get_piece_moves(pieces, from_pos, board_size, board_effects)

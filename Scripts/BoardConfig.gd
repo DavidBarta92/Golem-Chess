@@ -9,7 +9,6 @@ const WHITE_COLOR: int = 1
 const BLACK_COLOR: int = -1
 const EMPTY_CELL: int = 0
 const STARTING_PIECE_VALUE: int = 1
-const STARTING_PIECE_COUNT: int = 6
 const STARTING_PIECE_COLUMNS: Array[int] = [0, 1, 2, 4, 5, 6]
 const CENTER_INDEX: int = int(BOARD_SIZE / 2)
 const WHITE_HOME_ROW: int = 0
@@ -53,9 +52,6 @@ static func value_to_vector2(value, fallback: Vector2) -> Vector2:
 
 static func get_base_field_for_player_id(player_id: int) -> Vector2:
 	return WHITE_BASE_FIELD if player_id == WHITE_PLAYER_ID else BLACK_BASE_FIELD
-
-static func get_opponent_base_field_for_color(player_color: int) -> Vector2:
-	return BLACK_BASE_FIELD if player_color == WHITE_COLOR else WHITE_BASE_FIELD
 
 static func create_empty_board() -> Array:
 	var output: Array = []
