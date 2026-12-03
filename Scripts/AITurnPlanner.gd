@@ -543,64 +543,6 @@ func can_turn_page_in_plan(game_state: GameStateData, player_id: int) -> bool:
 func sort_scored_action_desc(left: Dictionary, right: Dictionary) -> bool:
 	return float(left.get("score", 0.0)) > float(right.get("score", 0.0))
 
-func add_branch_plans(
-	plans: Array[Dictionary],
-	game_state: GameStateData,
-	player_id: int,
-	pieces: Dictionary,
-	hand_stamps: Array[Stamp],
-	prefix_actions: Array[Dictionary],
-	can_move: bool,
-	can_affix: bool,
-	board_size: int
-) -> void:
-	if can_affix:
-		var affix_actions: Array[Dictionary] = get_affix_actions_for_pieces(pieces, player_id, hand_stamps)
-		for affix_action: Dictionary in affix_actions:
-			var affix_only_actions: Array[Dictionary] = duplicate_actions(prefix_actions)
-			affix_only_actions.append(affix_action)
-			plans.append(create_plan(affix_only_actions, {}, [affix_action], "affix_only"))
-
-	if !can_move:
-		return
-
-	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	var valid_moves: Array[Dictionary] = MoveRules.get_valid_turn_moves(
-		pieces,
-		player_color,
-		hand_stamps,
-		can_affix,
-		board_size,
-		game_state.board_effects
-	)
-
-	for move: Dictionary in valid_moves:
-		var move_actions: Array[Dictionary] = duplicate_actions(prefix_actions)
-		if bool(move.get("requires_affix", false)):
-			var move_affix_action: Dictionary = make_affix_action(player_id, get_move_stamp(move), AIStateSimulator.get_move_from(move))
-			move_actions.append(move_affix_action)
-
-		move_actions.append(make_move_action(player_id, move))
-		plans.append(create_plan(move_actions, move, [], "move"))
-
-
-func add_move_then_affix_plans(
-	plans: Array[Dictionary],
-	game_state: GameStateData,
-	player_id: int,
-	hand_stamps: Array[Stamp],
-	prefix_actions: Array[Dictionary],
-	move: Dictionary,
-	_board_size: int
-) -> void:
-	var simulated_pieces: Dictionary = AIStateSimulator.apply_candidate_to_pieces(game_state.pieces, move)
-	var affix_actions: Array[Dictionary] = get_affix_actions_for_pieces(simulated_pieces, player_id, hand_stamps)
-	for affix_action: Dictionary in affix_actions:
-		var actions: Array[Dictionary] = duplicate_actions(prefix_actions)
-		actions.append(make_move_action(player_id, move))
-		actions.append(affix_action)
-		plans.append(create_plan(actions, move, [affix_action], "move_then_affix"))
-
 func get_affix_actions_for_pieces(pieces: Dictionary, player_id: int, hand_stamps: Array[Stamp]) -> Array[Dictionary]:
 	var actions: Array[Dictionary] = []
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
@@ -725,9 +667,6 @@ func duplicate_actions(source_actions: Array[Dictionary]) -> Array[Dictionary]:
 	for action: Dictionary in source_actions:
 		duplicated_actions.append(action.duplicate())
 	return duplicated_actions
-
-func get_move_stamp(move: Dictionary) -> Stamp:
-	return move.get("stamp", null) as Stamp
 
 func increment_profile_count(profile: Dictionary, key: String, amount: int = 1) -> void:
 	if profile.is_empty():

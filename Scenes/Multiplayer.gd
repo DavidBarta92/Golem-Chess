@@ -305,8 +305,8 @@ func setup_singleplayer_profiles() -> void:
 		peer_profiles[player_id] = profile
 
 ## What the AI just did, in a form a listener can read without knowing
-## anything about the AI's internals. Everything is optional: a simpler AI
-## (RandomAIPlayer) has no evaluator or plan, and simply reports nothing.
+## anything about the AI's internals. Everything is optional: an AI with no
+## evaluator or plan simply reports nothing.
 func build_ai_turn_report(player_id: int, ai_player) -> Dictionary:
 	var report: Dictionary = {
 		"player_id": player_id,

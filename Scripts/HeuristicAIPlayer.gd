@@ -223,22 +223,6 @@ func execute_sequential_turn(host: NetworkGameHost, tree: SceneTree) -> Dictiona
 		return {}
 	return await planner.execute_sequential_turn(host, tree, player_id, evaluator, action_delay, BOARD_SIZE)
 
-func choose_turn_plan(host: NetworkGameHost) -> Dictionary:
-	var planner_start_usec: int = Time.get_ticks_usec()
-	var turn_plans: Array[Dictionary] = get_turn_plans(host)
-	var own_planner_ms: float = float(Time.get_ticks_usec() - planner_start_usec) / 1000.0
-	if turn_plans.is_empty():
-		return {}
-
-	prepare_strategy_context(host.game_state, evaluator)
-	var selected_plan: Dictionary = evaluator.choose_best_turn_plan(host.game_state, player_id, turn_plans, BOARD_SIZE, planner)
-	var profile: Dictionary = evaluator.last_profile.duplicate()
-	profile["own_planner_ms"] = own_planner_ms
-	profile["own_turn_plan_count"] = turn_plans.size()
-	update_strategy_memory_from_profile(profile)
-	AIPerformanceCsvLogger.log_decision(host.game_state, player_id, profile, selected_plan)
-	return selected_plan
-
 func get_turn_plans(host: NetworkGameHost) -> Array[Dictionary]:
 	if planner == null:
 		var empty_plans: Array[Dictionary] = []
@@ -249,14 +233,6 @@ func execute_turn_plan(host: NetworkGameHost, tree: SceneTree, selected_plan: Di
 	if planner == null:
 		return false
 	return await planner.execute_turn_plan(host, tree, player_id, selected_plan, action_delay)
-
-func choose_turn_move(host: NetworkGameHost) -> Dictionary:
-	var valid_moves: Array[Dictionary] = get_valid_turn_moves(host)
-	if valid_moves.is_empty():
-		return {}
-
-	prepare_strategy_context(host.game_state, evaluator)
-	return evaluator.choose_best_move(host.game_state, player_id, valid_moves, BOARD_SIZE)
 
 func prepare_strategy_context(game_state: GameStateData, target_evaluator) -> Dictionary:
 	if game_state == null or target_evaluator == null:
@@ -292,45 +268,6 @@ func get_valid_turn_moves(host: NetworkGameHost) -> Array[Dictionary]:
 		BOARD_SIZE,
 		host.game_state.board_effects
 	)
-
-func execute_turn_move(host: NetworkGameHost, tree: SceneTree, selected_move: Dictionary) -> bool:
-	if host == null or host.game_state == null or host.game_state.game_over:
-		return false
-
-	if selected_move.is_empty():
-		end_turn(host)
-		return false
-
-	if bool(selected_move.get("requires_affix", false)):
-		var stamp: Stamp = selected_move.get("stamp", null) as Stamp
-		if stamp == null:
-			return false
-
-		host.on_player_action({
-			"type": "affix_stamp",
-			"player_id": player_id,
-			"stamp_name": stamp.stamp_name,
-			"piece_pos": AIStateSimulator.get_move_from(selected_move),
-			"hand_index": -1,
-		})
-
-		if host.game_state.game_over:
-			return true
-		if tree != null and action_delay > 0.0:
-			await tree.create_timer(action_delay).timeout
-
-	host.on_player_action({
-		"type": "move_piece",
-		"player_id": player_id,
-		"from": AIStateSimulator.get_move_from(selected_move),
-		"to": AIStateSimulator.get_move_to(selected_move),
-	})
-	if host.game_state.game_over:
-		return true
-	if tree != null and action_delay > 0.0:
-		await tree.create_timer(action_delay).timeout
-	end_turn(host)
-	return true
 
 func end_turn(host: NetworkGameHost) -> void:
 	if host == null or host.game_state == null or host.game_state.game_over:
