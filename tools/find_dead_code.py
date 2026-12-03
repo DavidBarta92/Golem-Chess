@@ -184,7 +184,7 @@ def scan(root):
     unused_consts = unused(consts)
     all_gd = "\n".join(text[p] for p in gd_files)
     never_emitted = [(n, p, l) for n, p, l in signals
-                     if not re.search(r"\b%s\.emit\b|emit_signal\(\s*&?\"%s\"" % (n, n), all_gd)]
+                     if not re.search(r"\b%s\.emit\b|emit_signal[^\n]*\"%s\"" % (n, n), all_gd)]
 
     always_null = []
     for name, path, line, init in class_vars:
@@ -230,7 +230,14 @@ def scan(root):
     unused_scenes = []
     for path in sorted(p for p in text if p.endswith(".tscn")):
         uid = re.search(r'uid="(uid://[a-z0-9]+)"', text[path][:300])
-        if not loaded(path, uid.group(1) if uid else ""):
+        if loaded(path, uid.group(1) if uid else ""):
+            continue
+        # A scene its @tool script runs in the editor (a live preview) is
+        # opened by hand.
+        scripts = [os.path.join(root, s[len("res://"):]) for s in re.findall(r'path="(res://[^"]+\.gd)"', text[path])]
+        if any(text.get(os.path.normpath(s), "").lstrip().startswith("@tool") for s in scripts):
+            by_hand.append(path)
+        else:
             unused_scenes.append(path)
 
     dead_funcs = sorted((rel(p), s, e, n) for n, p, s, e, b in funcs if (p, s) in dead)
@@ -243,7 +250,7 @@ def scan(root):
         ("Class variables only ever set to null", [f"{rel(p)}:{l}  {n}  ({c} assignments)" for n, p, l, c in always_null]),
         ("Scripts nothing loads", [rel(p) for p in unused_scripts]),
         ("Scenes nothing loads", [rel(p) for p in unused_scenes]),
-        ("Scripts run by hand with --script (for reference, not leftovers)", [rel(p) for p in by_hand]),
+        ("Run by hand: --script runs and editor previews (for reference, not leftovers)", [rel(p) for p in by_hand]),
     ]
     total_lines = sum(len(lines[p]) for p in gd_files)
     dead_lines = sum(e - s + 1 for _, s, e, _ in dead_funcs)
