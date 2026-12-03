@@ -50,8 +50,6 @@ var captured: Array[Piece] = []
 var affixes: Array[Dictionary] = []
 var crowned: Array[Piece] = []
 var player_won: bool = false
-## The game itself is over (won, lost, or stuck), not just the puzzle.
-var game_ended: bool = false
 
 func _ready() -> void:
 	puzzle = PuzzleLibrary.get_puzzle(PuzzleStore.active_puzzle_id)
@@ -74,6 +72,8 @@ func begin() -> void:
 
 	board.get_tutorial_match_adapter().set_mode_active(true)
 	board.hold_after_result = true
+	# The puzzle answers the end with its own sound (_solve, _fail).
+	board.plays_result_sound = false
 	board.get_match_board_lifecycle_controller().set_turn(true)
 	board.get_tutorial_match_adapter().set_constraints(NO_ACTIONS)
 	# A puzzle is not played against the clock.
@@ -235,14 +235,12 @@ func _on_turn_ended(ending_color: int, _next_color: int) -> void:
 		_begin_player_turn()
 
 func _on_game_finished(winner_color: int) -> void:
-	# The puzzle's own result takes the place of the match's; the match has
-	# already played its sound.
+	# The puzzle's own result takes the place of the match's, sound and all.
 	var result_overlay: Control = board.get_turn_hud_controller().result_overlay
 	if result_overlay != null:
 		result_overlay.visible = false
 	if over:
 		return
-	game_ended = true
 	if winner_color == PLAYER_COLOR:
 		player_won = true
 		if !_check_goals():
@@ -423,8 +421,7 @@ func _solve() -> void:
 	PuzzleStore.last_reward_paid = PuzzleStore.grant_reward(puzzle)
 	hud.set_moves_text(tr("PUZZLE_STATE_SOLVED"))
 	await board.get_turn_flow_controller().wait_for_pending_visual_processes()
-	if !game_ended:
-		SFXManager.play("puzzle_solved")
+	SFXManager.play("puzzle_solved")
 	# The board stays in view a moment; the reward has a scene of its own.
 	await get_tree().create_timer(result_delay_seconds).timeout
 	SceneTransition.change_scene(REWARD_SCENE)
@@ -435,8 +432,7 @@ func _fail(reason: String) -> void:
 	board.get_tutorial_match_adapter().set_constraints(NO_ACTIONS)
 	await board.get_turn_flow_controller().wait_for_pending_visual_processes()
 	await get_tree().create_timer(result_delay_seconds).timeout
-	if !game_ended:
-		SFXManager.play("puzzle_failed")
+	SFXManager.play("puzzle_failed")
 	hud.show_failed(reason)
 
 ## From the top: the same position on a fresh board, in place when the board
@@ -448,7 +444,6 @@ func restart() -> void:
 		return
 	run_token += 1
 	over = false
-	game_ended = false
 	turns_used = 0
 	opponent_turn_index = 0
 	captured.clear()

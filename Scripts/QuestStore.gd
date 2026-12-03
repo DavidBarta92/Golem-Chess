@@ -103,6 +103,14 @@ func get_active_count() -> int:
 func can_add_quest() -> bool:
 	return get_active_count() < MAX_ACTIVE
 
+## Some quest is done and waits to be claimed.
+func has_quest_to_claim() -> bool:
+	ensure_loaded()
+	for quest in _active():
+		if bool(quest.get("done", false)):
+			return true
+	return false
+
 func has_quest_key(quest_key: String) -> bool:
 	return !find_quest_id(quest_key).is_empty()
 

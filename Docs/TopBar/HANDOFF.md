@@ -85,7 +85,9 @@ edge, like bookmarks.
   it; the bar has no overflow state.
 - States: rest, hover (drops a little), in progress (a stitch down the middle:
   solid = done, dashed = left), done (a seal with a tick, hangs lower and sways
-  until claimed), expiring (daily under 1 hour: an hourglass badge),
+  until claimed; each time the main menu comes on screen while one waits,
+  `quest_done` plays, `MainMenu._announce_quest_to_claim`), expiring (daily
+  under 1 hour: an hourglass badge),
   retracted (while another ribbon is open).
 
 **Quest panel**: clicking a ribbon slides it down, and the description appears
@@ -94,7 +96,9 @@ descriptions; the ribbon becomes the panel's left edge. Content: type kicker →
 title → italic text with the condition in bold → progress (dots up to 10
 steps, a bar above) → reward, plus a **Claim** button when done. One panel at a
 time; clicking the ribbon again, clicking elsewhere or Esc closes it. If it
-does not fit on the right, it opens to the left.
+does not fit on the right, it opens to the left. Claim on a quest plays
+`reward_obtained_quest` (Audio/Jingles); on a sale notice, the coins' `buy`
+(`QuestPanel.QUEST_CLAIM_SOUND`, `SALE_CLAIM_SOUND`).
 
 **Sale notices** (added after the design, by its rules; also in the design's
 tables): when a buyer picks from one of the player's lots on the Bourse

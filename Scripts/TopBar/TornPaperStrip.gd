@@ -128,6 +128,10 @@ func tear_in(seconds: float = TopBarStyle.TEAR_SECONDS, direction: int = 1) -> v
 		_tear_tween.parallel().tween_callback(func() -> void:
 			SFXManager.play_pitched("pack_tear", randf_range(0.95, 1.2), TopBarStyle.TEAR_VOLUME_DB)).set_delay(at)
 
+## Held, or still tearing on: torn_in is yet to come.
+func is_arriving() -> bool:
+	return _held or (_tear_tween != null and _tear_tween.is_valid() and _tear_tween.is_running())
+
 func is_scrap() -> bool:
 	return scrap_left >= 0.0
 

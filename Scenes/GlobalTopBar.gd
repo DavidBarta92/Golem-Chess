@@ -667,6 +667,11 @@ func _is_bar_leaving() -> bool:
 	return _leave_tween != null and _leave_tween.is_valid()
 
 
+## The bar is on its way in (_arrive_bar): bar_arrived is still to come.
+func is_arriving() -> bool:
+	return root.visible and !_is_bar_leaving() and top_background.is_arriving()
+
+
 func _stop_bar_leaving() -> void:
 	if _is_bar_leaving():
 		_leave_tween.kill()

@@ -18,6 +18,8 @@ const BourseSaleNotice = preload("res://Scripts/Bourse/BourseSaleNotice.gd")
 ## For its timings: the developer window plays the draw point's payout as a
 ## match's result does.
 const MatchRewardPresenter = preload("res://Scripts/MatchView/MatchRewardPresenter.gd")
+## A quest done and not yet claimed, as the menu comes on screen (Audio/Jingles).
+const QUEST_TO_CLAIM_SOUND: String = "quest_done"
 ## Compiled once a session, at launch (SceneTransition.warm_up): the match,
 ## the AI's script, which a match loads only when it deals, and the Collection.
 const WARM_UP_PATHS: Array[String] = [
@@ -118,6 +120,7 @@ func _ready():
 	input_rebind_dialog.controls_section = controls_section
 	_connect_once(rebind_keys_button.pressed, Callable(self, "_on_rebind_keys_button_pressed"))
 	_bind_top_bar()
+	_announce_quest_to_claim()
 	_build_next_boss_stakes_label()
 	add_child(BourseSaleNotice.new())
 	sync_dev_tools_from_config()
@@ -274,6 +277,19 @@ func _bind_top_bar() -> void:
 	GlobalTopBar.show_main_menu(Callable(self, "_on_settings_button_pressed"), Callable(self, "_on_exit_button_pressed"), Callable(self, "_on_singleplayer_button_pressed"), Callable(self, "_on_multiplayer_button_pressed"), Callable(self, "_on_tutorial_button_pressed"))
 	points_label = GlobalTopBar.points_label
 	update_points_hud()
+
+## A quest done and waiting to be claimed greets the player as the menu comes
+## on screen: after another screen as the paper starts to lift, at launch once
+## the bar has torn on with its ribbons.
+func _announce_quest_to_claim() -> void:
+	if !QuestStore.has_quest_to_claim():
+		return
+	if SceneTransition.is_transition_in_progress():
+		await SceneTransition.reveal_started
+	elif GlobalTopBar.is_arriving():
+		await GlobalTopBar.bar_arrived
+	if is_inside_tree() and QuestStore.has_quest_to_claim():
+		SFXManager.play(QUEST_TO_CLAIM_SOUND)
 
 func update_points_hud() -> void:
 	GlobalTopBar.refresh_points()

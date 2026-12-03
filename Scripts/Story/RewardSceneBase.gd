@@ -43,8 +43,9 @@ const PORTRAIT_FADE_SECONDS: float = 0.5
 ## One entry per pack handed out; repeat an id to give several.
 @export var grant_pack_ids: Array[String] = []
 @export var grant_stamps: Array[Stamp] = []
-## Played once when the payout actually happens (not on a re-entry).
-@export var sfx_on_reward: String = ""
+## Played as the screen comes out from under the paper, when the payout has
+## just happened (not on a re-entry).
+@export var sfx_on_reward: String = "reward_obtained"
 
 ## Left column, top: the preset image for this reward.
 @onready var reward_image_rect: TextureRect = $RewardImage
@@ -80,6 +81,8 @@ func _ready() -> void:
 	_apply_feature_unlocks()
 	_on_reward_ready(_granted_now)
 	_start_presenter()
+	if _granted_now:
+		_play_reward_sound()
 
 	_build_line_queue()
 	if dialogue_panel != null and !dialogue_panel.continue_requested.is_connected(_on_continue_requested):
@@ -244,10 +247,17 @@ func _grant_rewards() -> bool:
 	for stamp in grant_stamps:
 		if stamp != null:
 			PlayerCollectionStore.add_local_stamp_copy(stamp.stamp_name)
-
-	if !sfx_on_reward.strip_edges().is_empty():
-		SFXManager.play(sfx_on_reward.strip_edges())
 	return true
+
+## The reward's tune, as what was won comes into view: the presenter has begun
+## under the paper, and the tune waits for the paper to lift.
+func _play_reward_sound() -> void:
+	var sound_name: String = sfx_on_reward.strip_edges()
+	if sound_name.is_empty():
+		return
+	if SceneTransition.is_transition_in_progress():
+		await SceneTransition.reveal_started
+	SFXManager.play(sound_name)
 
 ## Unlocks run every time rather than behind the payout guard: a feature must
 ## end up unlocked even if the payout was already recorded on an earlier run.

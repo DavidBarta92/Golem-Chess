@@ -282,6 +282,13 @@ var tutorial_mode_active: bool = false
 ## outro): the result stays on screen and moving on is that scene's business,
 ## instead of the match leaving on its own after a wait.
 var hold_after_result: bool = false
+## Off for a scene that answers the match's end with a sound of its own (a
+## puzzle): the result then goes up without the match's tune, and the winning
+## step without its lead-in.
+var plays_result_sound: bool = true
+## A win plays the story's tune. A boss fight is known as one by StoryManager;
+## the tutorial, a story scene but no story match, sets this itself.
+var counts_as_story_match: bool = false
 var tutorial_constraints_enabled: bool = false
 var tutorial_constraints: Dictionary = {}
 
@@ -466,6 +473,8 @@ func get_game_result_context() -> Dictionary:
 		"ai_matches_played": GameConfig.ai_vs_ai_matches_played,
 		"ai_match_count": GameConfig.ai_vs_ai_match_count,
 		"side_is_null": side == null,
+		"plays_result_sound": plays_result_sound,
+		"is_story_match": counts_as_story_match or StoryManager.is_story_match_active(),
 	}
 
 func get_deck_counter_controller():
@@ -720,6 +729,7 @@ func show_quit_confirmation():
 
 func _on_quit_confirmed():
 	GameConfig.stop_ai_vs_ai_batch()
+	get_game_result_controller().muffle_street()
 	if get_parent().has_method("close_game_connection"):
 		get_parent().close_game_connection()
 	if get_tree():
@@ -733,6 +743,7 @@ func _on_quit_dialog_action(action: StringName) -> void:
 ## The fight starts over: the story sets it up again from its node, so it
 ## comes in exactly as it did the first time.
 func _on_retry_confirmed() -> void:
+	get_game_result_controller().open_street()
 	if get_parent().has_method("close_game_connection"):
 		get_parent().close_game_connection()
 	StoryManager.restart_active_match()

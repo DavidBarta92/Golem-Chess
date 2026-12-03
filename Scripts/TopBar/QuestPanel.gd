@@ -28,6 +28,9 @@ const KIND_KEY: Dictionary = {
 const MAX_PIPS: int = 10
 ## The share of the width that stays opaque before the fade.
 const OPAQUE_SHARE: float = 0.8
+## Claim's sound: a quest's reward tune (Audio/Jingles), or a sale's coins.
+const QUEST_CLAIM_SOUND: String = "reward_obtained_quest"
+const SALE_CLAIM_SOUND: String = "buy"
 
 var quest_id: String = ""
 var opens_left: bool = false
@@ -282,7 +285,7 @@ func _build_footer(quest: Dictionary, reward: String) -> HBoxContainer:
 	row.add_child(reward_row)
 
 	if bool(quest.get("done", false)):
-		row.add_child(_build_claim_button(reward))
+		row.add_child(_build_claim_button(str(quest.get("kind", ""))))
 	elif QuestStore.director.can_swap(quest):
 		row.add_child(_build_swap_button())
 	return row
@@ -302,15 +305,14 @@ func _reward_icon(reward: String) -> Control:
 	return icon
 
 ## The panel's one primary action: ink fill, paper text, small.
-func _build_claim_button(reward: String) -> Button:
+func _build_claim_button(kind: String) -> Button:
 	var button := Button.new()
 	button.text = tr("QUEST_CLAIM")
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(0.0, 30.0)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.theme_type_variation = &"QuestClaimButton"
-	if reward != "story":
-		button.set_meta("sfx_click", "buy")
+	button.set_meta("sfx_click", SALE_CLAIM_SOUND if kind == "sale" else QUEST_CLAIM_SOUND)
 	button.pressed.connect(func() -> void: claim_requested.emit(quest_id))
 	return button
 

@@ -86,6 +86,8 @@ func begin_tutorial() -> void:
 
 	if board.has_method("get_tutorial_match_adapter"):
 		board.get_tutorial_match_adapter().set_mode_active(true)
+	# Grandpa's game is the story's first: its win plays the story's tune.
+	board.counts_as_story_match = true
 	connect_board_signals()
 	connect_dialogue_signals()
 	prepare_outro()

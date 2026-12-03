@@ -150,6 +150,11 @@ no vignette. During the player's turns nothing is constrained; during the
 opponent's, nothing may be touched. Restart sets the position up again in
 place, or reloads the scene if the game is over or something is still moving.
 
+The match's own end is silent here (`MatchBoard.plays_result_sound` off): no
+win or loss tune, and no lead-in on the winning step. The puzzle plays its own,
+`puzzle_solved` or `puzzle_failed` (Audio/Jingles, Audio/SFX), also when a
+win or a loss on the board decided it.
+
 **Every rule of the game holds, the host's own.** The board plays on a
 `NetworkGameHost`, as a match against the computer does, so every stamp effect
 works on the puzzle board and in the tutorial - stealing and giving stamps,

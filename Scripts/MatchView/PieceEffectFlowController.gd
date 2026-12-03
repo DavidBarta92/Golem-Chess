@@ -235,7 +235,7 @@ func play_state_piece_move_animation(state_piece_move_animation: Dictionary, sta
 		bool(state_piece_move_animation.get("visible_to_enemy", true)),
 		capture_impact_callback,
 		hide_after_move,
-		bool(state_piece_move_animation.get("decisive", false))
+		int(state_piece_move_animation.get("decisive_winner_color", 0))
 	)
 	if is_instance_valid(capture_placeholder):
 		capture_placeholder.queue_free()
@@ -271,7 +271,8 @@ func should_play_piece_move_animation(from_pos: Vector2, to_pos: Vector2, visibl
 ## `hidden_at_end` is for a piece the viewer cannot see once it lands: its
 ## square's holder has nothing to draw, so the move is drawn with
 ## `start_texture` and the holder is left empty again when it is over.
-## `decisive` is the step that ends the match.
+## `decisive_winner_color` is set for the step that ends the match: the colour
+## that wins by it.
 func play_piece_move_animation(
 	from_pos: Vector2,
 	to_pos: Vector2,
@@ -279,8 +280,9 @@ func play_piece_move_animation(
 	visible_to_enemy: bool = true,
 	capture_impact_callback: Callable = Callable(),
 	hidden_at_end: bool = false,
-	decisive: bool = false
+	decisive_winner_color: int = 0
 ) -> void:
+	var decisive: bool = decisive_winner_color != 0
 	if !should_play_piece_move_animation(from_pos, to_pos, visible_to_enemy):
 		return
 
@@ -314,9 +316,12 @@ func play_piece_move_animation(
 	holder.offset = start_offset
 	match_board.get_piece_visuals().remove_light_occluder(holder)
 	SFXManager.play("piece_lifted")
-	var landed_callback: Callable = func() -> void:
+	if decisive:
+		match_board.get_game_result_controller().start_won_intro(decisive_winner_color)
+	var landed_callback: Callable = func(settle_seconds: float) -> void:
 		if decisive:
 			play_decisive_landing(to_pos, display_texture)
+			match_board.get_game_result_controller().land_won_intro(settle_seconds)
 		else:
 			SFXManager.play("piece_placed")
 			play_landing_feel(to_pos, display_texture)

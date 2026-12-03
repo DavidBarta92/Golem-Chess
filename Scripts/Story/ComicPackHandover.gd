@@ -56,6 +56,8 @@ const EDITOR_OUTLINE_COLOR: Color = Color(0.85, 0.3, 0.2, 0.9)
 		queue_redraw()
 @export_range(0.0, 3.0, 0.05) var appear_seconds: float = 0.5
 @export_range(0.2, 8.0, 0.1) var travel_seconds: float = 2.6
+## Played as the pack starts to appear, the same tune as a reward screen's.
+@export var appear_sound: String = "reward_obtained"
 ## The panels that make way for it while it settles.
 @export var fade_away: Array[NodePath] = []
 
@@ -97,6 +99,8 @@ func _hand_over() -> void:
 		appear_seconds,
 		travel_seconds
 	)
+	if !appear_sound.strip_edges().is_empty():
+		SFXManager.play(appear_sound.strip_edges())
 	await get_tree().create_timer(appear_seconds).timeout
 	if is_instance_valid(self):
 		_make_way(travel_seconds)

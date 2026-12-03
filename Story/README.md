@@ -490,7 +490,8 @@ pack. On its click:
 1. the player gets the pack, once per save. `gift_id` is the guard, kept with the
    reward ids. A save that got the pack on an earlier run opens that one, if it
    is still unopened. If it was opened since, the page simply moves on.
-2. the real pack fades in over the drawn one (`appear_seconds`)
+2. the real pack fades in over the drawn one (`appear_seconds`), to the
+   reward screens' tune (`appear_sound`, `reward_obtained`)
 3. it turns upright and settles in the middle as a single pack does in the
    Collection (`travel_seconds`). Meanwhile the panels in `fade_away` and the
    line fade, the lamp goes out and the dark comes up
@@ -553,7 +554,10 @@ that particular reward needs in there, since every reward is its own scene.
 Fields: `reward_id` (**must be unique and must never change once shipped** —
 it is what stops a reward paying out twice), `reward_image`, `speaker_name` /
 `speaker_portrait` / `dialogue_lines`, and the payout: `unlocks_features`,
-`grant_points`, `grant_pack_ids`, `grant_stamps`.
+`grant_points`, `grant_pack_ids`, `grant_stamps`. `sfx_on_reward`
+(`reward_obtained`, in Audio/Jingles) plays when the payout has just happened,
+not on a re-entry, as the paper lifts off the screen
+(`SceneTransition.reveal_started`): the presenter has begun under it.
 
 For custom behaviour, override `_on_reward_ready(granted_now)` (build the
 right-hand visuals; `granted_now` is false on a re-entry, so skip the fanfare)

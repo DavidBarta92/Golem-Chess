@@ -232,8 +232,20 @@ func play_move_sequence(
 
 	holder.position = end_ground_pos
 	holder.z_index = get_depth_z_index(to_pos)
+	var wobble_variant: Dictionary = get_random_wobble_variant()
+	var wobble_angles: Array = wobble_variant.get("angles", [])
+	var wobble_durations: Array = wobble_variant.get("durations", [])
+	var wobble_seconds: Array[float] = []
+	for index in wobble_angles.size():
+		var duration_scale: float = float(wobble_durations[index]) if index < wobble_durations.size() else 1.0
+		wobble_seconds.append(wobble_step_duration * duration_scale * pace)
+	# Told how long the piece still rocks once down, and so how long the move
+	# has left.
 	if landed_callback.is_valid():
-		landed_callback.call()
+		var settle_seconds: float = 0.0
+		for seconds in wobble_seconds:
+			settle_seconds += seconds
+		landed_callback.call(settle_seconds)
 	play_landing_squash(holder, end_scale, end_ground_pos, pace)
 	var wobble_tween: Tween = create_animation_tween()
 	if wobble_tween == null:
@@ -242,16 +254,12 @@ func play_move_sequence(
 		return false
 	wobble_tween.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	var wobble_angle: float = deg_to_rad(wobble_rotation_degrees)
-	var wobble_variant: Dictionary = get_random_wobble_variant()
-	var wobble_angles: Array = wobble_variant.get("angles", [])
-	var wobble_durations: Array = wobble_variant.get("durations", [])
 	for index in wobble_angles.size():
-		var duration_scale: float = float(wobble_durations[index]) if index < wobble_durations.size() else 1.0
 		wobble_tween.tween_property(
 			holder,
 			"rotation",
 			resting_rotation + wobble_angle * float(wobble_angles[index]),
-			wobble_step_duration * duration_scale * pace
+			wobble_seconds[index]
 		)
 	await wobble_tween.finished
 	cleanup_movement_shadow(movement_shadow)

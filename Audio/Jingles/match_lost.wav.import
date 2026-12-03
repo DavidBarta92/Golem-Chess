@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bajxbsaypgmxy"
-path="res://.godot/imported/rank_down.wav-f99baa48cd4f0f81a3ac2356ffd11928.sample"
+uid="uid://3vyux07ie5e7"
+path="res://.godot/imported/match_lost.wav-5cd4659afa45d4e05803f889711f5a59.sample"
 
 [deps]
 
-source_file="res://Audio/SFX/rank_down.wav"
-dest_files=["res://.godot/imported/rank_down.wav-f99baa48cd4f0f81a3ac2356ffd11928.sample"]
+source_file="res://Audio/Jingles/match_lost.wav"
+dest_files=["res://.godot/imported/match_lost.wav-5cd4659afa45d4e05803f889711f5a59.sample"]
 
 [params]
 

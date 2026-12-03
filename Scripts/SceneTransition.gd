@@ -2,6 +2,8 @@ extends CanvasLayer
 
 ## The arriving screen has faded in and change_scene takes requests again.
 signal transition_finished
+## The arriving screen has settled and starts to show through the paper.
+signal reveal_started
 
 ## UiPalette.PAPER: what the screen shows while it is covered, after the
 ## paper finish has printed over the fade (see _sync_fade_colour).
@@ -118,6 +120,7 @@ func change_scene(scene_path: String) -> void:
 	# The leaving screen is gone, and with it what its cut-out kept clear.
 	_paper_cutout = 0.0
 	await _wait_for_arrival_to_settle()
+	reveal_started.emit()
 	await _fade_from_color_with_zoom()
 	_finish_transition()
 

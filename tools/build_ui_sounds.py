@@ -9,7 +9,7 @@ the Hijaz colour of its Eb, F# and Bb (D Eb F# G A Bb C).
 Run from the project root:
 
     python tools/build_ui_sounds.py              # every sound, into Audio/SFX
-    python tools/build_ui_sounds.py turn_start   # only the ones named
+    python tools/build_ui_sounds.py ui_deny      # only the ones named
     python tools/build_ui_sounds.py --out DIR    # elsewhere, to listen first
 
 A new or changed file needs Godot to import it (open the editor, or run it
@@ -18,8 +18,13 @@ with --headless --import).
 Loudness: each sound is scaled so that its loudest 400 ms (K-weighted, as EBU
 R128's momentary loudness) reaches TARGET_LUFS below. The game's own sounds
 measured the same way: piece_placed about -26, button_click -29, the crown
-points -32 (as played), win -37, codex_fold -42. To make one louder or
-quieter, change its number and run this again; the code plays them at 0 dB.
+points -32 (as played), the composed tunes in Audio/Jingles -30,
+codex_fold -42. To make one louder or quieter, change its number and run this
+again; the code plays them at 0 dB.
+
+The composed tunes in Audio/Jingles (the turn, rank and puzzle_solved ones
+among them) are not built here but prepared by tools/prepare_jingles.py: a
+sound named in both places would play as one group of two variants.
 """
 
 import argparse
@@ -39,14 +44,9 @@ TARGET_LUFS = {
     "counter_tick_2": -40.0,
     "counter_tick_3": -40.0,
     "counter_pop": -34.0,
-    "turn_start": -33.0,
-    "turn_reminder": -35.0,
     "ui_deny": -33.0,
-    "rank_up": -31.0,
-    "rank_down": -34.0,
     "quest_complete": -31.0,
     "bourse_sale": -32.0,
-    "puzzle_solved": -31.0,
     "puzzle_failed": -34.0,
 }
 
@@ -215,48 +215,11 @@ def counter_pop(rng):
     return Take(0.25).add(pop(rng)).finish(rng, rt60=0.25, wet=0.08)
 
 
-def turn_start(rng):
-    take = Take(1.6)
-    take.add(marimba(note("A4"), rng, hard=0.45), 0.0, 0.8, -0.15)
-    take.add(bell(note("A5"), rng, decay=0.3, bright=0.6), 0.0, 0.18, -0.15)
-    take.add(marimba(note("D5"), rng, hard=0.45), 0.12, 0.9, 0.15)
-    take.add(bell(note("D6"), rng, decay=0.35, bright=0.6), 0.12, 0.22, 0.15)
-    return take.finish(rng, rt60=0.6, wet=0.22)
-
-
-def turn_reminder(rng):
-    take = Take(2.0)
-    take.add(bell(note("D5"), rng, decay=0.5, bright=0.5, attack=0.03), 0.0, 0.6, -0.1)
-    take.add(bell(note("A5"), rng, decay=0.45, bright=0.5, attack=0.03), 0.0, 0.35, 0.1)
-    take.add(bell(note("D6"), rng, decay=0.35, bright=0.4), 0.2, 0.22, 0.25)
-    take.add(bell(note("A6"), rng, decay=0.25, bright=0.3), 0.32, 0.1, -0.25)
-    return take.finish(rng, rt60=0.9, wet=0.3)
-
-
 def ui_deny(rng):
     take = Take(0.4)
     take.add(knock(note("Bb3"), rng), 0.0, 1.0, -0.05)
     take.add(knock(note("A3"), rng), 0.085, 0.8, 0.05)
     return take.finish(rng, rt60=0.25, wet=0.1)
-
-
-def rank_up(rng):
-    take = Take(1.8)
-    steps = [("D5", 0.7, 0.12, 0.25), ("F#5", 0.75, 0.15, 0.25), ("A5", 0.8, 0.2, 0.3), ("D6", 0.9, 0.35, 0.5)]
-    for index, (name, wood, glass, decay) in enumerate(steps):
-        at = index * 0.075
-        pan = -0.3 + 0.2 * index
-        take.add(marimba(note(name), rng, hard=0.5), at, wood, pan)
-        take.add(bell(note(name), rng, decay=decay, bright=0.7), at, glass, pan)
-    return take.finish(rng, rt60=0.7, wet=0.25)
-
-
-def rank_down(rng):
-    take = Take(1.5)
-    steps = [("Bb4", 0.8, 0.6), ("A4", 0.75, 0.6), ("F#4", 0.7, 0.6), ("D4", 0.75, 1.0)]
-    for index, (name, gain, damp) in enumerate(steps):
-        take.add(marimba(note(name), rng, hard=0.3, damp=damp), index * 0.11, gain, 0.2 - 0.13 * index)
-    return take.finish(rng, rt60=0.5, wet=0.18)
 
 
 def quest_complete(rng):
@@ -278,18 +241,6 @@ def bourse_sale(rng):
     return take.finish(rng, rt60=0.6, wet=0.2)
 
 
-def puzzle_solved(rng):
-    take = Take(2.6)
-    for index, (name, gain) in enumerate((("D5", 0.7), ("A5", 0.75), ("D6", 0.8))):
-        take.add(marimba(note(name), rng, hard=0.55), index * 0.07, gain, -0.25 + 0.15 * index)
-    take.add(marimba(note("D4"), rng, hard=0.4), 0.26, 0.5, 0.0)
-    for name, gain, pan in (("D5", 0.3, -0.25), ("F#5", 0.28, -0.05), ("A5", 0.28, 0.1), ("D6", 0.4, 0.25)):
-        take.add(bell(note(name), rng, decay=0.6, bright=0.8), 0.26, gain, pan)
-    for name, at, gain, pan in (("A6", 0.33, 0.07, 0.4), ("D7", 0.40, 0.05, -0.35)):
-        take.add(bell(note(name), rng, decay=0.25, bright=0.4), at, gain, pan)
-    return take.finish(rng, rt60=1.0, wet=0.26)
-
-
 def puzzle_failed(rng):
     take = Take(1.6)
     for index, (name, gain, damp) in enumerate((("A4", 0.75, 0.7), ("Eb4", 0.7, 0.7), ("D4", 0.8, 1.1))):
@@ -302,14 +253,9 @@ SOUNDS = {
     "counter_tick_2": counter_tick(0.94),
     "counter_tick_3": counter_tick(1.06),
     "counter_pop": counter_pop,
-    "turn_start": turn_start,
-    "turn_reminder": turn_reminder,
     "ui_deny": ui_deny,
-    "rank_up": rank_up,
-    "rank_down": rank_down,
     "quest_complete": quest_complete,
     "bourse_sale": bourse_sale,
-    "puzzle_solved": puzzle_solved,
     "puzzle_failed": puzzle_failed,
 }
 

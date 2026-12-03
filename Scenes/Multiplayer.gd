@@ -547,8 +547,22 @@ func return_to_multiplayer_menu(message: String) -> void:
 	match_peer_left_return_scheduled = true
 	DebugLog.network_error(message)
 	GameConfig.set_multiplayer_menu_status_message(message)
+	if _has_match_started():
+		_muffle_street()
 	close_game_connection()
 	SceneTransition.change_scene(MULTIPLAYER_MENU_SCENE)
+
+func _has_match_started() -> bool:
+	var match_board = get_node_or_null("MatchBoard")
+	return match_board != null and bool(match_board.get("has_received_server_state"))
+
+## A match that ends without a result ends like one with it: the street goes
+## muffled (GameResultController.muffle_street). Back to the multiplayer menu
+## before a match began, it stays as Play left it.
+func _muffle_street() -> void:
+	var match_board = get_node_or_null("MatchBoard")
+	if match_board != null:
+		match_board.get_game_result_controller().muffle_street()
 
 func _log_host_connection_status_after_delay(port: int) -> void:
 	await get_tree().create_timer(CONNECTION_DIAGNOSTIC_DELAY).timeout
@@ -988,6 +1002,8 @@ func receive_custom_lobby_error(message: String) -> void:
 	set_custom_lobby_status(translated_message)
 	if is_using_single_server_room_mode():
 		GameConfig.set_multiplayer_menu_status_message(translated_message)
+		if _has_match_started():
+			_muffle_street()
 		close_game_connection()
 		SceneTransition.change_scene("res://Scenes/MultiplayerMenu.tscn")
 
@@ -1008,6 +1024,7 @@ func receive_match_peer_left(message: String) -> void:
 
 func return_to_menu_after_match_peer_left() -> void:
 	await get_tree().create_timer(5.0).timeout
+	_muffle_street()
 	close_game_connection()
 	if get_tree():
 		SceneTransition.change_scene("res://Scenes/MainMenu.tscn")

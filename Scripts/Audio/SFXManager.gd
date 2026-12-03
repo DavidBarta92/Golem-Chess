@@ -1,6 +1,8 @@
 extends Node
 
-const SFX_DIR: String = "res://Audio/SFX/"
+## Effects in SFX, the composed tunes (a result, a reward, a solved puzzle)
+## in Jingles; both are played the same way, by file name, on the SFX bus.
+const SFX_DIRS: Array[String] = ["res://Audio/SFX/", "res://Audio/Jingles/"]
 const BUS_NAME: String = "SFX"
 const POOL_SIZE: int = 12
 const VALID_EXTENSIONS: Array[String] = ["wav", "ogg", "mp3"]
@@ -68,22 +70,42 @@ func _build_player_pool() -> void:
 		add_child(player)
 		_players.append(player)
 
+## Fades a sound this pool is playing out over `seconds`, evenly in loudness,
+## and stops it. Should the pool hand the player to another sound meanwhile,
+## that one is left alone.
+func fade_out(player: AudioStreamPlayer, seconds: float) -> void:
+	if player == null or !is_instance_valid(player) or !player.playing:
+		return
+	var stream: AudioStream = player.stream
+	var start_linear: float = player.volume_linear
+	var tween: Tween = player.create_tween()
+	tween.tween_method(func(progress: float) -> void:
+		if player.stream == stream:
+			player.volume_linear = start_linear * (1.0 - progress)
+	, 0.0, 1.0, maxf(seconds, 0.01))
+	tween.tween_callback(func() -> void:
+		if player.stream == stream:
+			player.stop()
+			player.volume_db = 0.0
+	)
+
 func _scan_sfx_directory() -> void:
 	_groups.clear()
-	# ResourceLoader.list_directory instead of DirAccess: exported builds only
-	# ship the *.wav.import stubs, not the original *.wav files.
-	for file_name in ResourceLoader.list_directory(SFX_DIR):
-		if !VALID_EXTENSIONS.has(file_name.get_extension().to_lower()):
-			continue
+	for directory in SFX_DIRS:
+		# ResourceLoader.list_directory instead of DirAccess: exported builds
+		# only ship the *.wav.import stubs, not the original *.wav files.
+		for file_name in ResourceLoader.list_directory(directory):
+			if !VALID_EXTENSIONS.has(file_name.get_extension().to_lower()):
+				continue
 
-		var stream: AudioStream = load(SFX_DIR + file_name)
-		if stream == null:
-			continue
+			var stream: AudioStream = load(directory + file_name)
+			if stream == null:
+				continue
 
-		var group_name: String = _get_group_name(file_name.get_basename())
-		if !_groups.has(group_name):
-			_groups[group_name] = []
-		_groups[group_name].append(stream)
+			var group_name: String = _get_group_name(file_name.get_basename())
+			if !_groups.has(group_name):
+				_groups[group_name] = []
+			_groups[group_name].append(stream)
 
 func _get_group_name(base_name: String) -> String:
 	var last_underscore: int = base_name.rfind("_")

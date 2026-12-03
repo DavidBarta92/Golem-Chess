@@ -87,6 +87,13 @@ const RESULT_RAYS_END_SIZE: float = 1.8
 const RESULT_RAYS_ALPHA: float = 0.6
 const RESULT_RAYS_BURST_SECONDS: float = 0.8
 const RESULT_RAYS_TURN_SECONDS: float = 40.0
+## The result's tunes (Audio/Jingles), as the words go up: a win's is the
+## story's own in a story match, the tutorial included.
+const RESULT_WON_STORY_SOUND: String = "story_match_won"
+const RESULT_WON_SOUND: String = "random_match_won"
+const RESULT_LOST_SOUND: String = "match_lost"
+## As each turn is announced, the player's own and the opponent's (Audio/Jingles).
+const TURN_START_SOUND: String = "turn_start"
 ## "Play again right away?" under a lost story fight's result (show_retry_prompt):
 ## it comes once the words have sunk into place and the reward line is stamped.
 const RETRY_PROMPT_DELAY_SECONDS: float = 1.7
@@ -316,16 +323,16 @@ func create_turn_banner_ui() -> void:
 	turn_banner.theme_type_variation = &"DisplayLabel"
 	turn_banner.label_settings = make_big_line_settings()
 
-## Says whose turn it is: the player's own, or the opponent's by name. The
-## player's own comes with a soft chime, for a player looking elsewhere.
+## Says whose turn it is: the player's own, or the opponent's by name. Every
+## turn begins with the same chime, for a player looking elsewhere.
 func announce_turn(turn_color: int) -> void:
 	if turn_banner == null or !is_instance_valid(turn_banner):
 		return
 	if turn_color == get_own_color():
 		turn_banner.announce(tr("YOUR_TURN"))
-		SFXManager.play("turn_start")
 	else:
 		turn_banner.announce(tr("OPPONENT_TURN") % get_display_name_for_player(BoardConfig.get_player_id_for_color(turn_color)))
+	SFXManager.play(TURN_START_SOUND)
 
 ## rating_change_text: an extra line under the result - the player's rating
 ## change after a rated match - or empty for none.
@@ -348,7 +355,11 @@ func show_result_message(winner_color: int, rating_change_text: String = "") -> 
 	else:
 		var won: bool = winner_color == get_own_color()
 		result_label.text = tr("YOU WON!") if won else tr("YOU LOST!")
-		SFXManager.play("win" if won else "lose")
+		if bool(context.get("plays_result_sound", true)):
+			if !won:
+				SFXManager.play(RESULT_LOST_SOUND)
+			else:
+				SFXManager.play(RESULT_WON_STORY_SOUND if bool(context.get("is_story_match", false)) else RESULT_WON_SOUND)
 		mood = 1 if won else -1
 	if !rating_change_text.is_empty():
 		result_label.text += "\n" + rating_change_text

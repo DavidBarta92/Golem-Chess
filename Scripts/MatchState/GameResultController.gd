@@ -1,6 +1,15 @@
 extends RefCounted
 
 const RESULT_MESSAGE_DELAY_SECONDS: float = 0.25
+## The lead-in to a win's tune: it sets off with the winning step and has
+## faded out this long before the result's tune comes in (start_won_intro).
+const WON_INTRO_SOUND: String = "match_won_intro"
+const WON_INTRO_CLEARANCE_SECONDS: float = 0.05
+## Should the result come before the step has landed, the lead-in goes this fast.
+const WON_INTRO_CUT_SECONDS: float = 0.1
+## How long the street takes to go muffled once the match is over, or to open
+## again when a fight starts over (muffle_street, open_street).
+const STREET_FILTER_SECONDS: float = 2.0
 const MATCH_REWARD_PRESENTER = preload("res://Scripts/MatchView/MatchRewardPresenter.gd")
 
 const MATCH_END_FEEDBACK_SCENE: String = "res://Scenes/MatchEndFeedback.tscn"
@@ -10,6 +19,7 @@ var match_board
 var last_match_rated: bool = false
 var last_rating_change: int = 0
 var main_menu_scene: String = "res://Scenes/MainMenu.tscn"
+var _won_intro: AudioStreamPlayer
 
 func configure(config: Dictionary) -> void:
 	match_board = config.get("match_board", match_board)
@@ -22,7 +32,7 @@ func finish_game(winner_color: int) -> void:
 		return
 
 	match_board.game_over = true
-	AmbienceManager.set_muffled(true, 2.0)
+	muffle_street()
 	match_board.state = false
 	match_board.hovered_piece = Vector2(-1, -1)
 	match_board.get_match_input_controller().delete_dots()
@@ -42,6 +52,7 @@ func finish_game(winner_color: int) -> void:
 	await match_board.get_tree().create_timer(result_message_delay).timeout
 	if match_board == null or !is_instance_valid(match_board):
 		return
+	_fade_won_intro(WON_INTRO_CUT_SECONDS)
 	show_result_message(winner_color, "" if rewards_presented else rating_change_text)
 	if rewards_presented:
 		present_match_reward(coins_awarded, draw_awarded, last_rating_change if last_match_rated else 0, last_match_rated)
@@ -90,6 +101,7 @@ func _on_retry_answered(again: bool) -> void:
 		if match_parent != null and is_instance_valid(match_parent) and match_parent.has_method("close_game_connection"):
 			match_parent.close_game_connection()
 	if again:
+		open_street()
 		StoryManager.retry_lost_match()
 	else:
 		StoryManager.leave_lost_match()
@@ -229,6 +241,39 @@ func should_award_win_points(winner_color: int) -> bool:
 		return false
 
 	return did_local_player_win(winner_color)
+
+## The match's last step sets off, won by `winner_color`. When the player at
+## this machine is the one winning, the lead-in to the win's tune starts; it
+## fades once the step has landed (land_won_intro).
+## The match is over: the street noise goes muffled again, as it is in the
+## room with the window shut, until Play opens the window on the next match.
+## On a result, when the player leaves from the Esc menu, and when an online
+## match ends without one (Multiplayer).
+func muffle_street() -> void:
+	AmbienceManager.set_muffled(true, STREET_FILTER_SECONDS)
+
+## A fight starts over without the Play window (the retry under a lost
+## result, the Esc menu's Retry): the street opens as Play would open it.
+func open_street() -> void:
+	AmbienceManager.set_muffled(false, STREET_FILTER_SECONDS)
+
+func start_won_intro(winner_color: int) -> void:
+	if !match_board.plays_result_sound or GameConfig.is_ai_vs_ai_batch or match_board.side == null:
+		return
+	if !did_local_player_win(winner_color):
+		return
+	_won_intro = SFXManager.play(WON_INTRO_SOUND)
+
+## The winning step has landed. The lead-in fades out evenly over the
+## `settle_seconds` the piece still rocks and the pause before the result
+## (finish_game), so that it is gone when the result's tune comes in.
+func land_won_intro(settle_seconds: float) -> void:
+	_fade_won_intro(maxf(settle_seconds + RESULT_MESSAGE_DELAY_SECONDS - WON_INTRO_CLEARANCE_SECONDS, WON_INTRO_CUT_SECONDS))
+
+func _fade_won_intro(seconds: float) -> void:
+	if _won_intro != null:
+		SFXManager.fade_out(_won_intro, seconds)
+	_won_intro = null
 
 ## True when the player sitting at this machine won. In a singleplayer match
 ## there is no "own colour" to compare against, so the winning side is decided
