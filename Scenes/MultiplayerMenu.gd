@@ -152,7 +152,7 @@ func _populate_deck_options() -> void:
 
 		var deck_id: String = str(deck.get("deck_id", ""))
 		deck_ids.append(deck_id)
-		deck_option_button.add_item(str(deck.get("name", "Unnamed codex")))
+		deck_option_button.add_item(PlayerDeckStore.get_deck_display_name(deck))
 		if deck_id == current_deck_id:
 			selected_index = deck_ids.size() - 1
 

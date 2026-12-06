@@ -715,7 +715,7 @@ func _populate_ai_vs_ai_deck_options() -> void:
 		if deck_id.is_empty():
 			continue
 		ai_deck_ids.append(deck_id)
-		ai_deck_option_button.add_item(str(deck.get("name", "Unnamed codex")))
+		ai_deck_option_button.add_item(PlayerDeckStore.get_deck_display_name(deck))
 		if deck_id == current_deck_id:
 			selected_index = ai_deck_ids.size() - 1
 

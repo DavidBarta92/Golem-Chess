@@ -37,6 +37,13 @@ static func draw_icon(canvas: CanvasItem, icon_name: String, rect: Rect2, color:
 				pen.fill(pencil, TopBarStyle.PAPER)
 			pen.closed_line(pencil, 1.3)
 			pen.line([Vector2(13.6, 8.4), Vector2(15.6, 10.4)], 1.3)
+		"pencil":
+			# The draw icon's pencil on its own, filling the grid: "rename".
+			var pencil: Array[Vector2] = [Vector2(4.3, 19.7), Vector2(5.8, 14.8), Vector2(16.3, 4.3), Vector2(19.7, 7.7), Vector2(9.2, 18.2)]
+			if !mono:
+				pen.fill(pencil, TopBarStyle.PAPER)
+			pen.closed_line(pencil)
+			pen.line([Vector2(14.3, 6.3), Vector2(17.7, 9.7)])
 		"rank":
 			pen.line([Vector2(6, 13.4), Vector2(12, 7.8), Vector2(18, 13.4)], 2.1)
 			pen.line([Vector2(6, 18.6), Vector2(12, 13), Vector2(18, 18.6)], 2.1)
@@ -75,6 +82,15 @@ static func draw_icon(canvas: CanvasItem, icon_name: String, rect: Rect2, color:
 		"book":
 			pen.closed_line(_book_page(false))
 			pen.closed_line(_book_page(true))
+		"codex":
+			# A codex as the Collection's drawer shows it: a wide cover with
+			# rings through its top edge and its fold across the bottom,
+			# filled, as the fold is the codex's dark part. Lighter lines than
+			# usual, or the rings fill the cover and read as candles on a cake.
+			pen.closed_line(_rounded_rect(Vector2(3, 8), Vector2(21, 20), 3.0), 1.4)
+			pen.fill(_rounded_rect(Vector2(3, 15), Vector2(21, 20), 3.0, false), color)
+			for ring_x in [7.5, 12.0, 16.5]:
+				pen.line([Vector2(ring_x, 4), Vector2(ring_x, 11)], 1.3)
 		"globe":
 			# Only the equator: latitude lines would close up under the stroke.
 			pen.circle(Vector2(12, 12), 9.0)
@@ -154,6 +170,27 @@ static func _mirrored(points: Array[Vector2]) -> Array[Vector2]:
 	for point in points:
 		mirrored.append(Vector2(GRID - point.x, point.y))
 	return mirrored
+
+## A rectangle from `top_left` to `bottom_right` with round corners, or only
+## its bottom ones round.
+static func _rounded_rect(top_left: Vector2, bottom_right: Vector2, radius: float, round_top: bool = true, corner_segments: int = 6) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	var corners: Array = [
+		[Vector2(bottom_right.x - radius, top_left.y + radius), -PI * 0.5, round_top],
+		[Vector2(bottom_right.x - radius, bottom_right.y - radius), 0.0, true],
+		[Vector2(top_left.x + radius, bottom_right.y - radius), PI * 0.5, true],
+		[Vector2(top_left.x + radius, top_left.y + radius), PI, round_top],
+	]
+	for corner in corners:
+		var centre: Vector2 = corner[0]
+		var start: float = corner[1]
+		if !bool(corner[2]):
+			# A square corner: where the two sides meet.
+			points.append(centre + Vector2.from_angle(start) * radius + Vector2.from_angle(start + PI * 0.5) * radius)
+			continue
+		for step in range(corner_segments + 1):
+			points.append(centre + Vector2.from_angle(start + PI * 0.5 * float(step) / float(corner_segments)) * radius)
+	return points
 
 static func _book_page(right: bool) -> Array[Vector2]:
 	var page: Array[Vector2] = _cubic(Vector2(3.5, 6.5), Vector2(6.5, 5.5), Vector2(9.3, 5.6), Vector2(12, 7.3))

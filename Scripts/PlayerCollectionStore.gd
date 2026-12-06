@@ -14,6 +14,10 @@ const DEFAULT_COLLECTION_STAMP_NAMES: Array[String] = []
 ## free-copy rule a codex only had to own a stamp, not a copy per slot; the first
 ## load under the rule gives every codex what it plays, and never again after.
 const CODEX_COPIES_SETTLED_KEY: String = "codex_copies_settled"
+## Prints that came in for the first time (a pack, the Bourse, a reward) and
+## that the player has not pointed at in the album yet: the album marks them new.
+## Copies made good for a codex or granted with a new save do not count.
+const UNSEEN_PRINT_IDS_KEY: String = "unseen_print_ids"
 
 ## A copy is free when it is neither glued into a codex nor out on a Bourse lot.
 ## Emitted when that may have changed: a copy came or went, a codex was saved
@@ -168,7 +172,7 @@ func _prepare_reservations() -> void:
 		if !(deck is Dictionary):
 			continue
 		var deck_id: String = str(deck.get("deck_id", ""))
-		deck_names[deck_id] = str(deck.get("name", ""))
+		deck_names[deck_id] = PlayerDeckStore.get_deck_display_name(deck)
 		var stamps = deck.get("stamps", [])
 		if !(stamps is Array):
 			continue
@@ -238,9 +242,12 @@ func add_local_stamp_copy(stamp_name: String, variant_id: String = DEFAULT_VARIA
 
 func add_local_print_copy(print_id: String, amount: int = 1) -> Dictionary:
 	ensure_loaded()
+	var is_first_copy: bool = get_owned_count_for_print_id(print_id) <= 0
 	var item: Dictionary = _add_print_copy(print_id, amount)
 	if item.is_empty():
 		return {}
+	if is_first_copy:
+		_mark_print_unseen(str(item.get("print_id", "")))
 	save_collection()
 	return item.duplicate(true)
 
@@ -249,8 +256,40 @@ func add_local_print_copy(print_id: String, amount: int = 1) -> Dictionary:
 func add_local_print_copies(print_ids: Array[String]) -> void:
 	ensure_loaded()
 	for print_id in print_ids:
-		_add_print_copy(print_id, 1)
+		var is_first_copy: bool = get_owned_count_for_print_id(print_id) <= 0
+		var item: Dictionary = _add_print_copy(print_id, 1)
+		if is_first_copy and !item.is_empty():
+			_mark_print_unseen(str(item.get("print_id", "")))
 	save_collection()
+
+# --- New prints ------------------------------------------------------------------
+
+func is_print_unseen(print_id: String) -> bool:
+	ensure_loaded()
+	return _get_unseen_print_ids().has(_resolve_print_id(print_id))
+
+## The player has looked at the print in the album: it is no longer new.
+func mark_print_seen(print_id: String) -> void:
+	ensure_loaded()
+	var unseen: Array = _get_unseen_print_ids()
+	var normalized_print_id: String = _resolve_print_id(print_id)
+	if !unseen.has(normalized_print_id):
+		return
+	unseen.erase(normalized_print_id)
+	collection_data[UNSEEN_PRINT_IDS_KEY] = unseen
+	save_collection()
+
+func _mark_print_unseen(print_id: String) -> void:
+	if print_id.is_empty():
+		return
+	var unseen: Array = _get_unseen_print_ids()
+	if !unseen.has(print_id):
+		unseen.append(print_id)
+	collection_data[UNSEEN_PRINT_IDS_KEY] = unseen
+
+func _get_unseen_print_ids() -> Array:
+	var unseen = collection_data.get(UNSEEN_PRINT_IDS_KEY, [])
+	return unseen if unseen is Array else []
 
 ## The caller saves.
 func _add_print_copy(print_id: String, amount: int) -> Dictionary:
@@ -346,7 +385,9 @@ func _normalize_collection(raw_data: Dictionary) -> Dictionary:
 	}
 	if bool(raw_data.get(CODEX_COPIES_SETTLED_KEY, false)):
 		normalized[CODEX_COPIES_SETTLED_KEY] = true
-
+	var unseen = raw_data.get(UNSEEN_PRINT_IDS_KEY, [])
+	if unseen is Array and !unseen.is_empty():
+		normalized[UNSEEN_PRINT_IDS_KEY] = unseen.duplicate()
 
 	var normalized_items: Array = []
 	var raw_items = raw_data.get("items", [])

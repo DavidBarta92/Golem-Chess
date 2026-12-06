@@ -869,7 +869,7 @@ PLAY_MODE_STORY_LOCKED,Story (continues in a later version),Történet (egy kés
 STORY_MULTIPLAYER_SCREEN_TITLE,Multiplayer,Többjátékos
 PUZZLES_SCREEN_TITLE,Letters,Levelek
 PLACEHOLDER_SCREEN_NOTE,This screen is still being built.,Ez a képernyő még készül.
-REWARD_GRANDPA_DECK_NAME,Grandpa's codex,Nagypapa codexe
+REWARD_GRANDPA_DECK_NAME,Grandpa's codex,Nagypapa kódexe
 REWARD_04_LINE_1,"Here, a few coins for the win.","Tessék, pár érme a győzelemért."
 REWARD_05_LINE_1,A new stamp for your collection.,Egy új bélyeg a gyűjteményedbe.
 REWARD_07_LINE_1,A new stamp for your collection.,Egy új bélyeg a gyűjteményedbe.
@@ -1269,3 +1269,26 @@ PUZZLE_REWARD_COLLECT_COINS,Click the coins to put them away.,"Kattints az érm�
 PUZZLE_REWARD_COLLECT_DRAW,Click the draw point to take it.,"Kattints a rajzpontra, hogy elvedd."
 PUZZLE_REWARD_CUT_HINT,"Hold the left mouse button and follow the dashed line round to cut the stamp out.","Nyomva tartott bal egérgombbal kövesd körbe a szaggatott vonalat, és vágd ki a bélyeget."
 PUZZLE_REWARD_CUT_RETRY,"That left the line - try again, all the way round.","Ez letért a vonalról – próbáld újra, végig körbe."
+CODEX_DELETE_CONFIRM_TEXT,Delete “{name}”?,Biztosan törlöd ezt a kódexet: „{name}”?
+CODEX_DELETE_CONFIRM_NOTE,Its stamps go back to the album.,A bélyegei visszakerülnek az albumba.
+CODEX_DELETE_CONFIRM_OK,Delete,Törlés
+CODEX_DISCARD_TITLE,Discard changes?,Elveted a módosításokat?
+CODEX_DISCARD_TEXT,The changes to this codex have not been saved.,A kódexen végzett módosítások nincsenek elmentve.
+CODEX_DISCARD_OK,Discard,Elvetem
+CODEX_KEEP_EDITING,Keep editing,Folytatom
+CODEX_DONE_NEEDS_STAMPS,Stamps still needed: {count},Még {count} bélyeg hiányzik
+CODEX_DONE_TOO_MANY_COPIES,A codex can hold at most {max} copies of a stamp,Egy bélyegből legfeljebb {max} példány lehet egy kódexben
+CODEX_RENAME_TOOLTIP,Click to rename,Kattints az átnevezéshez
+COLLECTION_NEW_BADGE,New,Új
+COPIES_FREE_OF_OWNED,{free} of {owned} copies free,{owned} példányból {free} szabad
+SET_PROGRESS,{set}: {owned}/{total} stamps,{set}: {owned}/{total} bélyeg
+SET_PROGRESS_ALL,Collection: {owned}/{total} stamps,Gyűjtemény: {owned}/{total} bélyeg
+SET_PROGRESS_CODEX_READY,enough for a codex,elég egy kódexhez
+SET_PROGRESS_CODEX_SHORT,{count} short of a codex,kódexhez még {count} bélyeg kell
+SET_PROGRESS_CODEX_TOOLTIP,"A codex takes {size} stamps of one set, at most {max} copies of each. Counted from your free copies.","Egy kódexbe {size} bélyeg kell egy típusból, mindegyikből legfeljebb {max} példány. A szabad példányaidból számolva."
+CODEX_WIN_RATE_CAPTION,win rate,győzelmi arány
+CODEX_ONLY_SET_TOOLTIP,This codex only takes {set} stamps,Ebbe a kódexbe csak {set} típusú bélyeg kerülhet
+CODEX_STAMP_NOT_OWNED,You don't have this stamp yet,Ez a bélyeg még nincs meg
+CODEX_NO_FREE_COPY,You have no free copy of this stamp,Nincs szabad példányod ebből a bélyegből
+CODEX_FULL_HINT,The codex is full ({max} stamps),A kódex megtelt ({max} bélyeg)
+COPIES_OWNED,Copies owned: {owned},Példányaid: {owned}

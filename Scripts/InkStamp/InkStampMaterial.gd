@@ -35,6 +35,24 @@ static func apply(item: CanvasItem, mostly_fill: bool = false, black_art: bool =
 		item.set_instance_shader_parameter(&"stamp_fill", 1.0)
 	if black_art:
 		item.set_instance_shader_parameter(&"stamp_reink", 1.0)
+		if item is BaseButton:
+			_follow_disabled(item as BaseButton)
+
+## Black art on a button out of use is re-inked in UiPalette.INK_INACTIVE
+## instead, at the 60 % the theme gives disabled labels - as the top bar's
+## inactive buttons look. A plain icon colour cannot do it: black stays black
+## under any multiply. Set again each time the button redraws, which it does
+## when it is disabled or enabled.
+const DISABLED_ART_ALPHA: float = 0.6
+
+static func _follow_disabled(button: BaseButton) -> void:
+	button.add_theme_color_override(&"icon_disabled_color", Color(1.0, 1.0, 1.0, DISABLED_ART_ALPHA))
+	button.draw.connect(func() -> void: _sync_disabled_ink(button))
+	_sync_disabled_ink(button)
+
+static func _sync_disabled_ink(button: BaseButton) -> void:
+	if is_stamped(button):
+		button.set_instance_shader_parameter(&"stamp_reink", 2.0 if button.disabled else 1.0)
 
 ## Pins the pattern to a point of the item instead of its origin, for an item
 ## whose ink moves inside it - a ribbon pulled down carries its specks along.

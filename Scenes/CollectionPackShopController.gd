@@ -9,6 +9,7 @@ const BOOSTER_PACK_TEXTURE = preload("res://Assets/booster.png")
 const WINDOW_CLOSE_ICON = preload("res://ui/themes/icons/window_close_large.svg")
 const COIN_TEXTURE = preload("res://Assets/coin.svg")
 const STAMP_VISUAL = preload("res://Scenes/StampVisual.tscn")
+const PACK_CARD_HOVER_SCRIPT = preload("res://Scenes/CollectionPackCardHover.gd")
 const BUY_PACKS_WINDOW_MIN_SIZE: Vector2 = Vector2(860.0, 430.0)
 const BUY_PACKS_WINDOW_MAX_SIZE: Vector2 = Vector2(1180.0, 640.0)
 const BUY_PACKS_MODAL_BLOCKER_Z_INDEX: int = 2300
@@ -16,6 +17,16 @@ const BUY_PACKS_WINDOW_Z_INDEX: int = 2310
 const BUY_PACKS_TOOLTIP_Z_INDEX: int = 2320
 const BUY_PACKS_RIGHT_COLUMN_WIDTH: float = 492.0
 const BUY_PACKS_PACK_CARD_SIZE: Vector2 = Vector2(132.0, 188.0)
+const BUY_PACKS_PACK_CARD_PADDING: float = 9.0
+const BUY_PACKS_PACK_ART_HEIGHT: float = 102.0
+## Room above the first row of packs, so a pack lifted under the mouse is not
+## cut off by the scroll's edge.
+const BUY_PACKS_PACK_LIFT_ROOM: int = 8
+## A pack's name stays on one line: a name too long for the card has its letters
+## pulled closer first, down to this spacing (px), and only then gets smaller,
+## down to this size.
+const BUY_PACKS_PACK_NAME_MIN_SPACING: int = -1
+const BUY_PACKS_PACK_NAME_MIN_FONT_SIZE: int = 11
 const BUY_PACKS_CONTENT_STAMP_SCALE: float = 0.37
 const BUY_PACKS_CONTENT_STAMP_CELL_SIZE: Vector2 = Vector2(62.419, 84.73)
 const BUY_PACKS_CONTENT_COLUMNS: int = 5
@@ -178,9 +189,15 @@ func _ensure_buy_packs_window() -> void:
 	pack_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pack_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
+	var pack_grid_margin := MarginContainer.new()
+	pack_grid_margin.name = "PackGridMargin"
+	pack_scroll.add_child(pack_grid_margin)
+	pack_grid_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pack_grid_margin.add_theme_constant_override("margin_top", BUY_PACKS_PACK_LIFT_ROOM)
+
 	buy_packs_pack_grid = GridContainer.new()
 	buy_packs_pack_grid.name = "PackGrid"
-	pack_scroll.add_child(buy_packs_pack_grid)
+	pack_grid_margin.add_child(buy_packs_pack_grid)
 	buy_packs_pack_grid.columns = 4
 	buy_packs_pack_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy_packs_pack_grid.add_theme_constant_override("h_separation", 16)
@@ -464,6 +481,8 @@ func _populate_pack_selector() -> void:
 		var card := _create_buy_pack_card(pack_definition)
 		buy_packs_pack_grid.add_child(card)
 		buy_packs_pack_cards[pack_definition.get_resolved_id()] = card
+		# Its theme's font is known only once the card is in the window.
+		_fit_pack_card_name(card.get_meta("name_label") as Label)
 
 	_update_buy_pack_card_selection()
 	_refresh_buy_pack_contents()
@@ -503,32 +522,33 @@ func _create_buy_pack_card(pack_definition: PackDefinition) -> Button:
 	var root := VBoxContainer.new()
 	card.add_child(root)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 9.0
-	root.offset_top = 9.0
-	root.offset_right = -9.0
-	root.offset_bottom = -9.0
+	root.offset_left = BUY_PACKS_PACK_CARD_PADDING
+	root.offset_top = BUY_PACKS_PACK_CARD_PADDING
+	root.offset_right = -BUY_PACKS_PACK_CARD_PADDING
+	root.offset_bottom = -BUY_PACKS_PACK_CARD_PADDING
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_theme_constant_override("separation", 6)
 
-	var texture_rect := TextureRect.new()
-	root.add_child(texture_rect)
-	texture_rect.custom_minimum_size = Vector2(0.0, 102.0)
-	texture_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texture_rect.texture = pack_definition.get_front_texture()
-	if texture_rect.texture == null:
-		texture_rect.texture = BOOSTER_PACK_TEXTURE
-	texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# The pack's picture, which rises and leans under the mouse.
+	var pack_texture: Texture2D = pack_definition.get_front_texture()
+	if pack_texture == null:
+		pack_texture = BOOSTER_PACK_TEXTURE
+	var art_holder: Control = PACK_CARD_HOVER_SCRIPT.new()
+	art_holder.name = "PackArtHolder"
+	root.add_child(art_holder)
+	art_holder.custom_minimum_size = Vector2(0.0, BUY_PACKS_PACK_ART_HEIGHT)
+	art_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art_holder.call("setup", pack_texture, card)
 
 	var name_label := Label.new()
 	root.add_child(name_label)
 	name_label.text = pack_definition.get_display_name()
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Kept as a last resort, for a name too long even at the smallest size.
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.theme_type_variation = &"PackCardNameLabel"
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.set_meta("name_label", name_label)
 
 	var price_row := HBoxContainer.new()
 	root.add_child(price_row)
@@ -553,6 +573,36 @@ func _create_buy_pack_card(pack_definition: PackDefinition) -> Button:
 
 	card.pressed.connect(Callable(self, "_on_purchase_pack_card_pressed").bind(pack_id))
 	return card
+
+## Keeps a pack's name on one line of its card: letters closer first, then a
+## smaller size. Short names keep the theme's font untouched.
+func _fit_pack_card_name(label: Label) -> void:
+	if label == null or !label.is_inside_tree():
+		return
+	var style: StyleBox = label.get_theme_stylebox(&"normal")
+	var width: float = BUY_PACKS_PACK_CARD_SIZE.x - BUY_PACKS_PACK_CARD_PADDING * 2.0
+	if style != null:
+		width -= style.get_minimum_size().x
+	var text: String = tr(label.text)
+	var font: Font = label.get_theme_font(&"font")
+	var font_size: int = label.get_theme_font_size(&"font_size")
+	if font == null or _pack_name_fits(font, text, font_size, width):
+		return
+
+	var tight := FontVariation.new()
+	tight.base_font = font
+	var spacing: int = 0
+	while spacing > BUY_PACKS_PACK_NAME_MIN_SPACING and !_pack_name_fits(tight, text, font_size, width):
+		spacing -= 1
+		tight.spacing_glyph = spacing
+	while font_size > BUY_PACKS_PACK_NAME_MIN_FONT_SIZE and !_pack_name_fits(tight, text, font_size, width):
+		font_size -= 1
+	label.add_theme_font_override(&"font", tight)
+	label.add_theme_font_size_override(&"font_size", font_size)
+
+## A pixel to spare, so rounding never tips it onto a second line.
+func _pack_name_fits(font: Font, text: String, font_size: int, width: float) -> bool:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= width - 1.0
 
 func _update_buy_pack_card_selection() -> void:
 	for pack_id_value in buy_packs_pack_cards.keys():

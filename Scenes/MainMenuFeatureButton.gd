@@ -30,6 +30,10 @@ enum LockedLook { SHOWN, HIDDEN, COVERED }
 ## Off: unlocked, the button shows, but takes no clicks yet - for a screen
 ## that is still to be built (the phone, until matches with friends are).
 @export var available: bool = true
+## A sound of the screen it opens, played over the click as soon as it is
+## pressed, so it carries on while the screen changes (the Collection's
+## pages flipping). Empty for none.
+@export var open_sound: String = ""
 
 var _cover: CanvasItem
 var _extras: Array[CanvasItem] = []
@@ -82,4 +86,7 @@ func play_intro(delay: float, seconds: float) -> void:
 func _on_pressed() -> void:
 	super()
 	if !target_scene_path.is_empty():
+		# A second click while the screen is already changing opens nothing.
+		if !open_sound.is_empty() and !SceneTransition.is_transition_in_progress():
+			SFXManager.play(open_sound)
 		SceneTransition.change_scene(target_scene_path)

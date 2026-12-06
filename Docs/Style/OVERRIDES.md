@@ -50,6 +50,11 @@ missing print falls back to drawing the shape plainly.
 - The shadow is drawn plainly, under the whole box when the box has a centre,
   as a StyleBoxFlat draws it. (Drawn only around the box, an offset shadow
   left an unshaded band under every window and dialog.)
+- A control smaller than the print's two corners together (the codex
+  editor's Done and Cancel, 36 high on corners of 20, or a 40-unit round
+  button) gets the whole print scaled down to fit, drawn in nine pieces by
+  hand. A plain 9-patch draws its corners at full size, so they overlapped
+  and each round end looked cut in half.
 - About 4-10 % of the ink is missing, drifting across a control; specks are
   0.35-0.75 units across, in clusters of one or two; edges wander by up to
   0.35 units. All of it is set by the constants at the top of the tool.
@@ -112,6 +117,15 @@ Packs on the collection) no longer slides in from above and out upwards.
   degrees either way at random, it drops onto its place on an exponential
   ease-in - slowly, then all at once - in 0.42 s, fully opaque halfway down
   so the drop still shows. Items follow 0.07 s apart.
+- **The thud.** A button lands with a thick stamp's sound
+  (`Audio/SFX/button_thick_stamp_1..3`, one at random, never the same twice
+  in a row), started 15 ms early because that is where the recording's hit
+  lies. A label stamped in, such as the main menu's version, lands quietly.
+  As recorded they are as loud as the crown forming, so they play 18 dB
+  lower, under a click's loudness, so a whole top bar stamping in stays in
+  the background. `STAMP_SOUND_VOLUME_DB` in
+  `InkStampMotion.gd` sets that. The Play window's buttons thud the same way,
+  each time they are stamped in.
 - **The main menu's logo** writes itself instead, left to right, the way the
   main menu's room draws itself: `Shaders/art_line_reveal.gdshader` (the
   room's line reveal, keeping the art's colours) with
@@ -463,9 +477,14 @@ own:
 
 - `Collection.gd` - the codex panel's top margin makes room for the top bar
   (`TOP_BAR_HEIGHT`), and the stamp-remove button is a circle as wide as
-  `DECK_SLOT_REMOVE_BUTTON_SIZE`.
+  `DECK_SLOT_REMOVE_BUTTON_SIZE`. It sits over the stamp's top-right corner,
+  mostly off the stamp, since pressing a stamp picks it up at once: a click
+  a little wide of the X lands on nothing.
 - `CollectionStampBrowserController.gd` - the count badge is a pill as tall
-  as `COUNT_BADGE_HEIGHT`.
+  as `COUNT_BADGE_HEIGHT`. When a codex holds some of the copies, the count
+  has a little codex before it: `TopBarIcons`' "codex", drawn like the
+  codexes in the drawer, with rings through its top edge and its fold
+  filled across the bottom.
 - `QuestPanel.gd` - the progress pips and track are drawn in `_draw`, in
   `TopBarStyle`'s colours and stroke.
 

@@ -6,7 +6,54 @@ const STAMP_BROWSER_CONTROLLER_SCRIPT = preload("res://Scenes/CollectionStampBro
 const SAVED_DECK_LIST_CONTROLLER_SCRIPT = preload("res://Scenes/CollectionSavedDeckListController.gd")
 const INTRO_CONTROLLER_SCRIPT = preload("res://Scenes/CollectionIntroController.gd")
 const ELASTIC_SCROLL_SCRIPT = preload("res://Scenes/CollectionElasticScroll.gd")
+const CODEX_DRAWER_SCRIPT = preload("res://Scenes/CollectionCodexDrawer.gd")
+const OPEN_CODEX_SCRIPT = preload("res://Scenes/CollectionOpenCodex.gd")
 const WINDOW_CLOSE_ICON: Texture2D = preload("res://ui/themes/icons/window_close.svg")
+const TOP_BAR_ICON_SCRIPT = preload("res://Scripts/TopBar/TopBarIcon.gd")
+const COMIC_LAMP_SCRIPT = preload("res://Scripts/Story/ComicLamp.gd")
+## While a stamp is dragged the room goes a little darker and a pool of light,
+## the story comic pages' lamp, lies on the codex slot it would land in.
+const DRAG_LAMP_FADE_IN_SECONDS: float = 0.18
+const DRAG_LAMP_FADE_OUT_SECONDS: float = 0.35
+const DRAG_LAMP_MOVE_SECONDS: float = 0.2
+## After a drop the light stays on the slot a moment before it goes out.
+const DRAG_LAMP_LINGER_SECONDS: float = 0.2
+## The 15th stamp in: the light goes over to Done and rests there.
+const CODEX_READY_LIGHT_MOVE_SECONDS: float = 0.35
+const CODEX_READY_LIGHT_HOLD_SECONDS: float = 0.9
+## A stamp dropped into the codex comes down onto its slot like a stamp on the
+## board: a touch big, a little squashed, then at rest.
+const DROP_PRESS_START_SCALE: float = 1.12
+const DROP_PRESS_SQUASH_SCALE: float = 0.95
+const DROP_PRESS_DOWN_SECONDS: float = 0.07
+const DROP_PRESS_SETTLE_SECONDS: float = 0.18
+const DROP_SOUND: String = "stamp_glue"
+## An opened codex's stamps glue in one after another once it is down, each
+## glue a little quieter than a drop and a little different in pitch.
+const CODEX_GLUE_FIRST_DELAY: float = 0.05
+const CODEX_GLUE_STAGGER_SECONDS: float = 0.07
+const CODEX_GLUE_VOLUME_DB: float = -5.0
+const CODEX_GLUE_PITCHES: Array[float] = [1.0, 1.06, 0.95, 1.03, 0.98, 1.08]
+## An album stamp let go anywhere but the codex flies back to its place.
+const FLY_BACK_SECONDS: float = 0.26
+## A stamp the codex cannot take shakes its head, and says why.
+const REFUSAL_SOUND: String = "ui_deny"
+const REFUSAL_SHAKE_OFFSETS: Array[float] = [5.0, -5.0, 3.0, -2.0, 0.0]
+const REFUSAL_SHAKE_STEP_SECONDS: float = 0.05
+const REFUSAL_HINT_FADE_SECONDS: float = 0.12
+const REFUSAL_HINT_HOLD_SECONDS: float = 1.8
+const REFUSAL_HINT_GAP: float = 6.0
+## The codex's "x/15" and Done jump a little when they change.
+const COUNT_POP_SCALE: float = 1.25
+const COUNT_POP_SECONDS: float = 0.24
+const CODEX_READY_SOUND: String = "counter_pop"
+## The magnifier case leans out a little under the mouse.
+const MAGNIFIER_CASE_HOVER_TILT_DEGREES: float = -4.0
+const MAGNIFIER_CASE_HOVER_IN_SECONDS: float = 0.14
+const MAGNIFIER_CASE_HOVER_OUT_SECONDS: float = 0.18
+## The pencil after the codex name in the editor: the name can be clicked.
+const RENAME_PENCIL_SIZE: float = 18.0
+const RENAME_PENCIL_GAP: float = 6.0
 const MAIN_MENU_SCENE = "res://Scenes/MainMenu.tscn"
 const STAMP_VISUAL_SIZE: Vector2 = Vector2(168.7, 229)
 const TOP_BAR_HEIGHT: int = 60
@@ -24,7 +71,12 @@ const BROWSER_STAMP_COLUMNS: int = 3
 const BROWSER_STAMP_SLOT_SIZE: Vector2 = Vector2(128, 142) * ALBUM_SCALE
 const BROWSER_STAMP_GAP: Vector2 = Vector2(8, 2) * ALBUM_SCALE
 const DECK_EDIT_STAMP_SLOT_SIZE: Vector2 = Vector2(100, 140)
-const DECK_SLOT_REMOVE_BUTTON_SIZE: Vector2 = Vector2(20, 20)
+## The X on a stamp in the open codex sits over the stamp's top-right corner,
+## its middle this far in from the corner, so most of it hangs off the stamp:
+## a click a little wide of it lands on nothing rather than picking the stamp
+## up (a stamp is picked up as soon as it is pressed).
+const DECK_SLOT_REMOVE_BUTTON_SIZE: Vector2 = Vector2(24, 24)
+const DECK_SLOT_REMOVE_BUTTON_CORNER_PULL: Vector2 = Vector2(-4.0, 4.0)
 const CODEX_PAGE_GRID_HORIZONTAL_GAP: int = 8
 const CODEX_PAGE_BOTTOM_SPACING: int = 2
 const PAGER_BUTTON_PRESSED_SCALE: float = 0.92
@@ -57,6 +109,10 @@ const SET_TAG_SHADOW_COLOR: Color = Color8(211, 213, 216)
 const SET_TAG_POP_SCALE: float = 1.06
 const SET_TAG_POP_IN_SECONDS: float = 0.07
 const SET_TAG_POP_OUT_SECONDS: float = 0.14
+## The progress line over the tags ("Állatok: 9/15 bélyeg"): from the first
+## tag's left edge, this far above the tags' top.
+const SET_PROGRESS_GAP_ABOVE_TAGS: float = 6.0
+const SET_PROGRESS_LEFT_INSET: float = 4.0
 # The search tools and the pager share one bar under the album.
 const CONTROL_BAR_GAP_BELOW_BOOK: float = 8.0
 const CONTROL_BAR_GAP_BEFORE_PANEL: float = 16.0
@@ -68,20 +124,58 @@ const SEARCH_FIELD_WIDTH: float = 140.0
 const SEARCH_FIELD_MIN_WIDTH: float = 90.0
 const PACK_NOTICE_Z_INDEX: int = 25
 const DECK_PANEL_Z_INDEX: int = PACK_NOTICE_Z_INDEX + 5
-# A warm paper grey: a step darker than the codex art's paper so the codexes
-# still stand out on it.
-const DECK_PANEL_BACKGROUND_COLOR: Color = UiPalette.PAPER_SHADE
 const DECK_PANEL_SIDE_PADDING: float = 10.0
 # How far the panel sits left of where the codex art is placed in the frame.
 const DECK_PANEL_LEFT_SHIFT: float = 40.0
-const DECK_PANEL_BOTTOM_RADIUS: int = 10
 const DECK_PANEL_CONTENT_TOP_MARGIN: float = 12.0
-const DECK_PANEL_BOTTOM_MARGIN: float = 24.0
+## Until the drawer is laid out; then the content ends at the drawer's front
+## (_layout_deck_panel).
+const DECK_PANEL_CONTENT_BOTTOM_MARGIN: float = 12.0
+## "My codexes" and New codex sit this far in from the panel's sides, well
+## clear of the drawer's walls, and this much lower than the editor's name, so
+## the quest ribbons hanging from the top bar (longest while a quest waits to
+## be claimed) end above them.
+const DECK_HEADER_INSET: float = 20.0
+const DECK_HEADER_DROP: float = 14.0
+## Room under the panel. Small enough that the drawer's front hangs below the
+## book's foot, so the two lines do not run on into each other.
+const DECK_PANEL_BOTTOM_MARGIN: float = 10.0
+## The open codex's line on its fold (CollectionOpenCodex): this far in from
+## the fold's top and bottom; Done and Cancel this tall, with this much room
+## either side of their text; Done while it cannot be pressed this faint.
+const CODEX_STRIP_LINE_INSET: float = 8.0
+const CODEX_STRIP_LINE_SEPARATION: int = 8
+const CODEX_STRIP_BUTTON_HEIGHT: float = 36.0
+const CODEX_STRIP_BUTTON_PADDING: float = 13.0
+const CODEX_STRIP_BUTTON_DISABLED_ALPHA: float = 0.45
+## The panel is the codex drawer and drops with its sound (drawer_open). Into
+## the recording: the pull (heard at DECK_PANEL_SLIDE_DELAY, while the drawer
+## is still under the top bar and the screen comes in), where the drawer
+## starts to drop, and the knock - the one sharp click in it - where it hits
+## its stop; the jolt back follows. Half a second from start to stop.
+const DRAWER_OPEN_SOUND: String = "drawer_open"
+const DRAWER_OPEN_SOUND_PULL: float = 0.08
+const DRAWER_OPEN_SOUND_MOVE: float = 0.58
+const DRAWER_OPEN_SOUND_STOP: float = 1.08
+## Louder than recorded.
+const DRAWER_OPEN_VOLUME_DB: float = 3.0
+## The drawer's speed at the start and at the stop, in slide lengths per slide
+## time: yanked, gliding a little slower, and hitting the stop at speed, so
+## the stop lands on the knock and does not creep up to it.
+const DRAWER_PULL_START_SPEED: float = 1.8
+const DRAWER_PULL_END_SPEED: float = 1.2
+## Leaving the Collection the drawer is shut (drawer_close), louder than
+## recorded.
+const DRAWER_CLOSE_SOUND: String = "drawer_close"
+const DRAWER_CLOSE_VOLUME_DB: float = 7.0
 const DECK_PANEL_SLIDE_DELAY: float = 0.2
-const DECK_PANEL_SLIDE_SECONDS: float = 0.3
-const DECK_PANEL_SLIDE_OVERSHOOT: float = 16.0
-const DECK_PANEL_BOUNCE_OFFSETS: Array[float] = [-6.0, 2.0, 0.0]
-const DECK_PANEL_BOUNCE_SECONDS: Array[float] = [0.1, 0.08, 0.07]
+## At the knock the drawer is only just past its place, and jolts back.
+const DECK_PANEL_SLIDE_OVERSHOOT: float = 5.0
+const DECK_PANEL_BOUNCE_OFFSETS: Array[float] = [-3.0, 1.0, 0.0]
+const DECK_PANEL_BOUNCE_SECONDS: Array[float] = [0.08, 0.07, 0.06]
+## The pager under the album (_configure_pager_buttons).
+const PAGER_HOVER_SOUND: String = "flip"
+const PAGER_TURN_SOUND: String = "codex_fold"
 const MAGNIFIER_SHADER = preload("res://Shaders/collection_magnifier.gdshader")
 const MAGNIFIER_GLASS_TEXTURE = preload("res://Assets/glass.png")
 const MAGNIFIER_CASE_CLOSED_TEXTURE = preload("res://Assets/magnifying_glass_case_closed.png")
@@ -90,6 +184,13 @@ const MAGNIFIER_CASE_DEFAULT_SIZE: Vector2 = Vector2(54, 121)
 const MAGNIFIER_CASE_PRESSED_SCALE: float = 0.92
 const MAGNIFIER_CASE_PRESS_IN_SECONDS: float = 0.055
 const MAGNIFIER_CASE_PRESS_OUT_SECONDS: float = 0.075
+## The case's own sounds: case_hover_1..3 at random under the mouse, and
+## case_open whenever the lens comes out of it or goes back in, by a click on
+## it, a right-click or Esc, or a question that needs the mouse. The stamp
+## close-up hides the lens and gives it back without them: that is the
+## close-up's own move, with its own sounds.
+const MAGNIFIER_CASE_HOVER_SOUND: String = "case_hover"
+const MAGNIFIER_CASE_SOUND: String = "case_open"
 const MAGNIFIER_LENS_SIZE: Vector2 = Vector2(220, 220)
 const MAGNIFIER_ZOOM: float = 1.85
 const MAGNIFIER_DISTORTION: float = 0.12
@@ -103,6 +204,38 @@ const MAGNIFIER_Z_INDEX: int = 1800
 const MAGNIFIER_CASE_Z_INDEX: int = MAGNIFIER_Z_INDEX + 10
 const MAGNIFIER_LENS_Z_INDEX: int = MAGNIFIER_Z_INDEX + 30
 const DRAGGED_STAMP_Z_INDEX: int = MAGNIFIER_LENS_Z_INDEX + 40
+## The close-up: with the magnifier out, a left click on a stamp lifts it off
+## the page. The room goes dark as for a pack opening, the magnifier is put
+## away, and the stamp shows at twice its album size, its description and
+## details beside it. The top bar's Back, a right click or Esc put it down and
+## give the magnifier back.
+const STAMP_CLOSEUP_Z_INDEX: int = DRAGGED_STAMP_Z_INDEX + 10
+## As the pack opening's (PackOpeningOverlay.PACK_OVERLAY_DIM).
+const STAMP_CLOSEUP_DIM: Color = Color(0.0, 0.0, 0.0, 0.9)
+## Of the album's stamps, as they show on the page.
+const STAMP_CLOSEUP_SCALE: float = 2.0
+const STAMP_CLOSEUP_PANEL_WIDTH: float = 360.0
+const STAMP_CLOSEUP_GAP: float = 40.0
+const STAMP_CLOSEUP_OPEN_SECONDS: float = 0.3
+const STAMP_CLOSEUP_CLOSE_SECONDS: float = 0.22
+const STAMP_CLOSEUP_PANEL_DELAY: float = 0.1
+const STAMP_CLOSEUP_PANEL_SECONDS: float = 0.2
+const STAMP_CLOSEUP_PANEL_SLIDE: float = 16.0
+const STAMP_CLOSEUP_OPEN_SOUND: String = "stamp_up"
+## Put back down on its page as a stamp is glued down. (Not "stamp_moves": that
+## file is a 93-second recording, not a single sound.)
+const STAMP_CLOSEUP_CLOSE_SOUND: String = "stamp_glue"
+## The drag light shades everything under the lens and the dragged stamp.
+const DRAG_LAMP_Z_INDEX: int = MAGNIFIER_LENS_Z_INDEX - 10
+const REFUSAL_HINT_Z_INDEX: int = DRAGGED_STAMP_Z_INDEX - 5
+## The pool of light around a codex slot (100x140), in screen units.
+const DRAG_LAMP_MARGIN: float = 6.0
+const DRAG_LAMP_MIN_HALF_SIZE: Vector2 = Vector2(48.0, 60.0)
+const DRAG_LAMP_CORNER_RADIUS: float = 34.0
+const DRAG_LAMP_FEATHER: float = 70.0
+const DRAG_LAMP_DUST_FADE_IN_SECONDS: float = 0.3
+## A slot scrolled mostly out of the codex's view lights the codex pages whole.
+const DRAG_LAMP_MIN_VISIBLE_SLOT_SHARE: float = 0.4
 const MAGNIFIER_GLASS_SOURCE_SIZE: Vector2 = Vector2(337, 570)
 const MAGNIFIER_GLASS_LENS_SOURCE_RECT: Rect2 = Rect2(15, 15, 305, 305)
 const MAGNIFIER_GLASS_ROTATION_DEGREES: float = -36.0
@@ -110,6 +243,10 @@ const HOVER_DESCRIPTION_WIDTH: float = 300.0
 # Same line as beside the dialogue panels' text in the match.
 const HOVER_DESCRIPTION_LINE_WIDTH: float = 1.5
 const HOVER_DESCRIPTION_LINE_COLOR: Color = CollectionPalette.INK
+## Between a description and the print's details under it, and between the
+## details' lines.
+const STAMP_INFO_GAP: int = 8
+const STAMP_INFO_LINE_GAP: int = 3
 const InkStampMaterial = preload("res://Scripts/InkStamp/InkStampMaterial.gd")
 const STAMP_SLOT_SCALE_MULTIPLIER: float = 0.88
 const BROWSER_STAMP_VERTICAL_OFFSET: float = -12.0
@@ -120,8 +257,48 @@ var editing_deck_id: String = ""
 var selected_deck_stamps: Array = []
 var dragged_print_id: String = ""
 var hovered_browser_stamp_name: String = ""
-var editing_deck_has_missing_stamps: bool = false
 var is_editing_deck_name: bool = false
+## The codex being edited as it was opened, to tell whether leaving it loses
+## anything (_get_editing_codex_signature).
+var editing_codex_opened_signature: Array = []
+var confirm_dialog: ConfirmationDialog
+var confirm_dialog_action: Callable = Callable()
+var deck_name_pencil: Control
+## While a codex is open the album turns to its set; the tag the album was on
+## before comes back when the codex closes.
+var album_filter_before_editor: String = ""
+## The codex's set the album last turned to ("" while the codex has none).
+var album_codex_set: String = ""
+var drag_lamp
+var drag_lamp_fade_tween: Tween
+var drag_lamp_following: bool = false
+## The stamp being dragged; the light goes out if it is gone or let go some
+## other way than a drop.
+var drag_lamp_stamp: StampVisual
+var drag_lamp_rect: Rect2 = Rect2()
+## The codex slot a dragged codex stamp came from; -1 for an album stamp.
+var codex_drag_from_index: int = -1
+## Where an album stamp lay before it was picked up, in the Collection's
+## space: its top-left corner and its scale at rest, to fly it back to.
+var drag_rest_origin: Vector2 = Vector2.ZERO
+var drag_rest_scale: Vector2 = Vector2.ONE
+var refusal_hint: PanelContainer
+var refusal_hint_label: Label
+var refusal_hint_tween: Tween
+## The codex's stamp count as last shown; -1 right after it opened.
+var shown_codex_count: int = -1
+var stamp_closeup: Control
+var stamp_closeup_dim: ColorRect
+var stamp_closeup_visual: StampVisual
+var stamp_closeup_panel: PanelContainer
+## The stamp on the page it was lifted from, and where it lies there.
+var stamp_closeup_origin: StampVisual
+var stamp_closeup_origin_rect: Rect2 = Rect2()
+var stamp_closeup_panel_x: float = 0.0
+var stamp_closeup_tween: Tween
+var stamp_closeup_closing: bool = false
+var magnifier_case_rest_rotation: float = 0.0
+var magnifier_case_hover_tween: Tween
 var codex_scroll_motion
 var deck_selector_scroll_motion
 
@@ -158,8 +335,25 @@ var book_stage: Control
 var book_image: TextureRect
 var book_shadow: TextureRect
 var deck_header: HBoxContainer
+var deck_panel_style: StyleBoxEmpty
+## The drawer the codexes lie in, drawn behind the panel's content.
+var codex_drawer: Node2D
+## Above the header in the list view, to drop it clear of the quest ribbons.
+var deck_header_drop: Control
+## The codex open in the editor, over the drawer and under the editor.
+var open_codex: Node2D
+var deck_panel_spacer: Control
+## The open codex's line, on its fold: the set's mark, the count, the win
+## rate, delete, Done and Cancel, between spacers that line it up with the fold.
+var deck_footer: HBoxContainer
+var strip_lead: Control
+var strip_tail: Control
+var strip_set_icon: TextureRect
+var strip_win_rate: Label
+var strip_delete_button: Button
 var set_tags: Dictionary = {}
 var set_tag_pop_tween: Tween
+var set_progress_label: Label
 var browser_tools: HBoxContainer
 var pager: HBoxContainer
 var deck_panel_rest_position: Vector2 = Vector2.ZERO
@@ -176,6 +370,9 @@ var magnifier_material: ShaderMaterial
 var magnifier_screen_lens: ColorRect
 var hover_description_panel: PanelContainer
 var hover_description_label: RichTextLabel
+var hover_stamp_info: VBoxContainer
+## The stamp the description panel speaks of.
+var hovered_description_visual: StampVisual
 var magnifier_enabled: bool = false
 var magnifier_previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
@@ -184,6 +381,7 @@ func _ready() -> void:
 	# Binding the tags already asks the browser for its active filter.
 	stamp_browser_controller = STAMP_BROWSER_CONTROLLER_SCRIPT.new()
 	_bind_scene_ui()
+	_setup_drag_lamp()
 	_setup_elastic_scrolls()
 	_setup_pack_controller()
 	_setup_stamp_browser_controller()
@@ -197,14 +395,292 @@ func _ready() -> void:
 	_play_deck_panel_slide_in()
 
 func _process(delta: float) -> void:
+	_update_drag_lamp()
 	_update_browser_stamp_description_hover()
 	codex_scroll_motion.update(delta)
 	deck_selector_scroll_motion.update(delta)
 	_update_magnifier_position()
 
+## A right-click while the magnifier is out puts it back in its case, wherever
+## the mouse is; before the GUI, so a stamp under it does not take it.
+func _input(event: InputEvent) -> void:
+	if stamp_closeup != null:
+		if _is_right_click(event) or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_stamp_closeup()
+		return
+	if _turn_page_by_key(event):
+		return
+	if !magnifier_enabled:
+		return
+	# A left click on a stamp under the lens lifts it into the close-up, before
+	# the stamp itself could take the click as a drag.
+	if _is_left_click(event) and (pack_controller == null or !pack_controller.is_buy_packs_modal_open()):
+		var clicked_visual: StampVisual = _get_stamp_visual_at((event as InputEventMouseButton).position)
+		if clicked_visual != null:
+			get_viewport().set_input_as_handled()
+			_open_stamp_closeup(clicked_visual)
+		return
+	if !_is_right_click(event):
+		return
+	get_viewport().set_input_as_handled()
+	_set_magnifier_by_hand(false)
+
+## The left and right arrows turn the album's pages as its arrows do, with the
+## same press and sound. Before the GUI, so a focused button does not take
+## them for focus moves; not while typing in a field, holding a stamp, with
+## the pack shop or a pack opening up, or while the screen changes. At the
+## first or last page the key does nothing.
+func _turn_page_by_key(event: InputEvent) -> bool:
+	var button: Button = null
+	if event.is_action_pressed("ui_left", false, true):
+		button = previous_button
+	elif event.is_action_pressed("ui_right", false, true):
+		button = next_button
+	if button == null or !_can_turn_page_by_key():
+		return false
+	get_viewport().set_input_as_handled()
+	if !button.disabled and button.is_visible_in_tree():
+		stamp_browser_controller.animate_pager_button_press(button)
+		button.pressed.emit()
+	return true
+
+func _can_turn_page_by_key() -> bool:
+	if SceneTransition.is_transition_in_progress() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return false
+	if pack_controller != null and (pack_controller.is_buy_packs_modal_open() or pack_controller.is_opening_pack()):
+		return false
+	var focus_owner: Control = get_viewport().gui_get_focus_owner()
+	return !(focus_owner is LineEdit or focus_owner is TextEdit)
+
+func _is_right_click(event: InputEvent) -> bool:
+	var mouse_button := event as InputEventMouseButton
+	return mouse_button != null and mouse_button.button_index == MOUSE_BUTTON_RIGHT and mouse_button.pressed
+
+func _is_left_click(event: InputEvent) -> bool:
+	var mouse_button := event as InputEventMouseButton
+	return mouse_button != null and mouse_button.button_index == MOUSE_BUTTON_LEFT and mouse_button.pressed
+
+func _open_stamp_closeup(origin: StampVisual) -> void:
+	if origin == null or origin.stamp == null or stamp_closeup != null:
+		return
+	var in_album: bool = _is_album_stamp_visual(origin)
+	stamp_closeup_origin = origin
+	stamp_closeup_origin_rect = stamp_browser_controller.get_stamp_visual_screen_rect(origin)
+	stamp_closeup_closing = false
+	_set_magnifier_enabled(false)
+	SFXManager.play(STAMP_CLOSEUP_OPEN_SOUND)
+
+	stamp_closeup = Control.new()
+	stamp_closeup.name = "StampCloseUp"
+	stamp_closeup.mouse_filter = Control.MOUSE_FILTER_STOP
+	stamp_closeup.z_as_relative = false
+	stamp_closeup.z_index = STAMP_CLOSEUP_Z_INDEX
+	# The last child: on top for the mouse as well as to the eye.
+	add_child(stamp_closeup)
+	stamp_closeup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	stamp_closeup_dim = ColorRect.new()
+	stamp_closeup_dim.name = "Dim"
+	stamp_closeup_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamp_closeup_dim.color = Color(STAMP_CLOSEUP_DIM, 0.0)
+	stamp_closeup.add_child(stamp_closeup_dim)
+	stamp_closeup_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# The stamp on the left, its text on the right, the two centred together
+	# under the top bar.
+	var big_scale: float = _get_album_stamp_screen_scale() * STAMP_CLOSEUP_SCALE
+	var stamp_size: Vector2 = STAMP_VISUAL_SIZE * big_scale
+	var view_size: Vector2 = get_viewport_rect().size
+	var area := Rect2(0.0, float(TOP_BAR_HEIGHT), view_size.x, view_size.y - float(TOP_BAR_HEIGHT))
+	var group_left: float = area.position.x + (area.size.x - (stamp_size.x + STAMP_CLOSEUP_GAP + STAMP_CLOSEUP_PANEL_WIDTH)) * 0.5
+	var stamp_top_left := Vector2(group_left, area.get_center().y - stamp_size.y * 0.5)
+	stamp_closeup_panel_x = group_left + stamp_size.x + STAMP_CLOSEUP_GAP
+
+	stamp_closeup_panel = _create_stamp_closeup_panel(origin.stamp, origin.stamp_print, in_album)
+	stamp_closeup.add_child(stamp_closeup_panel)
+	stamp_closeup_panel.modulate.a = 0.0
+	stamp_closeup_panel.minimum_size_changed.connect(_layout_stamp_closeup_panel)
+	_layout_stamp_closeup_panel()
+
+	stamp_closeup_visual = STAMP_VISUAL.instantiate() as StampVisual
+	stamp_closeup.add_child(stamp_closeup_visual)
+	stamp_closeup_visual.name = "CloseUpStamp"
+	stamp_closeup_visual.size = STAMP_VISUAL_SIZE
+	if origin.stamp_print != null:
+		stamp_closeup_visual.set_stamp_print(origin.stamp_print)
+	else:
+		stamp_closeup_visual.set_stamp(origin.stamp)
+	stamp_closeup_visual.set_face_down(false)
+	stamp_closeup_visual.set_collection_owned(origin.collection_owned)
+	stamp_closeup_visual.draggable = false
+	# Under the mouse it only tilts (and a foil catches the light); it does not
+	# grow past twice its size.
+	stamp_closeup_visual.hover_scale = 1.0
+	stamp_closeup_visual.set_hover_raise_enabled(true)
+	stamp_closeup_visual.set_rest_scale(Vector2.ONE * big_scale)
+	stamp_closeup_visual.set_home_position(_get_stamp_visual_position_for_draw_top_left(stamp_closeup_visual, stamp_top_left, big_scale), false)
+	# It comes up from where it lies on the page, which shows it gone meanwhile.
+	var start_scale: float = stamp_closeup_origin_rect.size.x / STAMP_VISUAL_SIZE.x
+	stamp_closeup_visual.scale = Vector2.ONE * start_scale
+	stamp_closeup_visual.position = _get_stamp_visual_position_for_draw_top_left(stamp_closeup_visual, stamp_closeup_origin_rect.position, start_scale)
+	stamp_closeup_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	origin.visible = false
+
+	stamp_closeup_tween = create_tween()
+	stamp_closeup_tween.set_parallel(true)
+	stamp_closeup_tween.tween_property(stamp_closeup_dim, "color:a", STAMP_CLOSEUP_DIM.a, STAMP_CLOSEUP_OPEN_SECONDS) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	stamp_closeup_tween.tween_property(stamp_closeup_visual, "position", stamp_closeup_visual.home_position, STAMP_CLOSEUP_OPEN_SECONDS) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	stamp_closeup_tween.tween_property(stamp_closeup_visual, "scale", Vector2.ONE * big_scale, STAMP_CLOSEUP_OPEN_SECONDS) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	stamp_closeup_tween.tween_property(stamp_closeup_panel, "modulate:a", 1.0, STAMP_CLOSEUP_PANEL_SECONDS).set_delay(STAMP_CLOSEUP_PANEL_DELAY)
+	stamp_closeup_tween.tween_property(stamp_closeup_panel, "position:x", stamp_closeup_panel_x, STAMP_CLOSEUP_PANEL_SECONDS) \
+		.from(stamp_closeup_panel_x + STAMP_CLOSEUP_PANEL_SLIDE).set_delay(STAMP_CLOSEUP_PANEL_DELAY) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	stamp_closeup_tween.chain().tween_callback(_on_stamp_closeup_arrived)
+
+## Up: from now on it tilts under the mouse. A stamp not owned stays still,
+## as on the page.
+func _on_stamp_closeup_arrived() -> void:
+	if stamp_closeup_visual != null and stamp_closeup_visual.collection_owned:
+		stamp_closeup_visual.mouse_filter = Control.MOUSE_FILTER_STOP
+
+## The album's stamps as they show on the page: the page's scale times a
+## stamp's own in its slot.
+func _get_album_stamp_screen_scale() -> float:
+	var page_scale: float = stamp_grid.get_global_transform().get_scale().x if stamp_grid != null else 1.0
+	return page_scale * stamp_browser_controller.get_stamp_scale_for_slot_size(stamp_browser_controller.current_stamp_slot_size)
+
+## The close-up's text: the stamp's name, its description, then the same
+## details as under the description beside the lens.
+func _create_stamp_closeup_panel(stamp: Stamp, stamp_print: StampPrint, in_album: bool) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = "CloseUpPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.custom_minimum_size = Vector2(STAMP_CLOSEUP_PANEL_WIDTH, 0.0)
+
+	var box := VBoxContainer.new()
+	box.name = "CloseUpText"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", STAMP_INFO_GAP)
+	panel.add_child(box)
+
+	var title := Label.new()
+	title.name = "StampName"
+	title.theme_type_variation = &"TitleLabel"
+	title.text = tr(stamp.stamp_name)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(title)
+
+	var description: String = stamp.get_display_description().strip_edges()
+	if !description.is_empty():
+		var description_label := RichTextLabel.new()
+		description_label.name = "Description"
+		box.add_child(description_label)
+		description_label.bbcode_enabled = true
+		description_label.fit_content = true
+		description_label.scroll_active = false
+		description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		description_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		description_label.theme_type_variation = &"StampDescriptionText"
+		description_label.text = DescriptionMarkup.to_bbcode(description, description_label.get_theme_font_size("normal_font_size"))
+
+	var info := _create_stamp_info_block()
+	box.add_child(info)
+	_fill_stamp_info_block(info, stamp, stamp_print, in_album, true)
+	return panel
+
+## The text is as tall as it needs, centred beside the stamp; it is measured
+## again whenever its wrapped text settles.
+func _layout_stamp_closeup_panel() -> void:
+	if stamp_closeup_panel == null or !is_instance_valid(stamp_closeup_panel):
+		return
+	stamp_closeup_panel.size = Vector2(STAMP_CLOSEUP_PANEL_WIDTH, 0.0)
+	var view_size: Vector2 = get_viewport_rect().size
+	var area_top: float = float(TOP_BAR_HEIGHT) + 12.0
+	var centre_y: float = (float(TOP_BAR_HEIGHT) + view_size.y) * 0.5
+	var panel_y: float = clampf(centre_y - stamp_closeup_panel.size.y * 0.5, area_top, maxf(area_top, view_size.y - stamp_closeup_panel.size.y - 12.0))
+	stamp_closeup_panel.position.y = panel_y
+	if stamp_closeup_tween == null or !stamp_closeup_tween.is_running():
+		stamp_closeup_panel.position.x = stamp_closeup_panel_x
+
+## Puts the stamp back down on its page and gives the magnifier back; false
+## when no close-up is open. `animate` false does it at once.
+func _close_stamp_closeup(animate: bool = true) -> bool:
+	if stamp_closeup == null:
+		return false
+	if stamp_closeup_closing and animate:
+		return true
+	stamp_closeup_closing = true
+	if stamp_closeup_tween != null and stamp_closeup_tween.is_valid():
+		stamp_closeup_tween.kill()
+	if !animate:
+		_finish_stamp_closeup()
+		return true
+
+	SFXManager.play(STAMP_CLOSEUP_CLOSE_SOUND)
+	stamp_closeup_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamp_closeup_visual.set_hover_raise_enabled(false)
+	stamp_closeup_visual.reset_tilt_without_scale()
+	var end_scale: float = stamp_closeup_origin_rect.size.x / STAMP_VISUAL_SIZE.x
+	var end_position: Vector2 = _get_stamp_visual_position_for_draw_top_left(stamp_closeup_visual, stamp_closeup_origin_rect.position, end_scale)
+	stamp_closeup_tween = create_tween()
+	stamp_closeup_tween.set_parallel(true)
+	stamp_closeup_tween.tween_property(stamp_closeup_dim, "color:a", 0.0, STAMP_CLOSEUP_CLOSE_SECONDS) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	stamp_closeup_tween.tween_property(stamp_closeup_panel, "modulate:a", 0.0, STAMP_CLOSEUP_CLOSE_SECONDS * 0.6)
+	stamp_closeup_tween.tween_property(stamp_closeup_visual, "position", end_position, STAMP_CLOSEUP_CLOSE_SECONDS) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	stamp_closeup_tween.tween_property(stamp_closeup_visual, "scale", Vector2.ONE * end_scale, STAMP_CLOSEUP_CLOSE_SECONDS) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	stamp_closeup_tween.chain().tween_callback(_finish_stamp_closeup)
+	return true
+
+func _finish_stamp_closeup() -> void:
+	if stamp_closeup_origin != null and is_instance_valid(stamp_closeup_origin):
+		stamp_closeup_origin.visible = true
+	if stamp_closeup != null and is_instance_valid(stamp_closeup):
+		stamp_closeup.queue_free()
+	stamp_closeup = null
+	stamp_closeup_dim = null
+	stamp_closeup_visual = null
+	stamp_closeup_panel = null
+	stamp_closeup_origin = null
+	stamp_closeup_closing = false
+	_set_magnifier_enabled(true)
+
+## A right-click on a stamp, in the album or in the codex, takes the magnifier
+## out of its case straight onto it.
+func _on_stamp_magnifier_input(event: InputEvent) -> void:
+	if magnifier_enabled or !dragged_print_id.is_empty() or !_is_right_click(event):
+		return
+	get_viewport().set_input_as_handled()
+	_set_magnifier_by_hand(true)
+
+## As a click on the case, but at once: the case's sound and press, and the
+## lens out (or back) in the same frame.
+func _set_magnifier_by_hand(is_enabled: bool) -> void:
+	if magnifier_case_tween != null and magnifier_case_tween.is_valid():
+		magnifier_case_tween.kill()
+	_set_magnifier_enabled(is_enabled)
+	if magnifier_case_click_area != null:
+		SFXManager.play(MAGNIFIER_CASE_SOUND)
+	if magnifier_case_button == null:
+		return
+	magnifier_case_button.pivot_offset = magnifier_case_button.size * 0.5
+	magnifier_case_tween = create_tween()
+	magnifier_case_tween.set_trans(Tween.TRANS_SINE)
+	magnifier_case_tween.set_ease(Tween.EASE_IN_OUT)
+	magnifier_case_tween.tween_property(magnifier_case_button, "scale", Vector2.ONE * MAGNIFIER_CASE_PRESSED_SCALE, MAGNIFIER_CASE_PRESS_IN_SECONDS)
+	magnifier_case_tween.tween_property(magnifier_case_button, "scale", Vector2.ONE, MAGNIFIER_CASE_PRESS_OUT_SECONDS)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if magnifier_enabled && event.is_action_pressed("ui_cancel"):
-		_set_magnifier_enabled(false)
+		_set_magnifier_by_hand(false)
 		get_viewport().set_input_as_handled()
 		return
 	if pack_controller != null and pack_controller.is_buy_packs_modal_open():
@@ -271,6 +747,8 @@ func _setup_stamp_browser_controller() -> void:
 		"stamp_drag_released_callback": Callable(self, "_on_stamp_drag_released"),
 		"deck_stamp_display_name_provider": Callable(self, "_get_deck_stamp_display_name"),
 		"free_count_provider": Callable(self, "_get_album_free_count"),
+		"stamp_blocked_reason_provider": Callable(self, "_get_album_stamp_blocked_reason"),
+		"stamp_input_callback": Callable(self, "_on_album_stamp_input"),
 	})
 	stamp_browser_controller.apply_layout(
 		BROWSER_STAMP_COLUMNS,
@@ -289,11 +767,98 @@ func _setup_saved_deck_list_controller() -> void:
 		"stamp_visual_size": STAMP_VISUAL_SIZE,
 		"max_deck_size": MAX_DECK_SIZE,
 		"reset_scroll_callback": Callable(deck_selector_scroll_motion, "reset"),
-		"edit_deck_callback": Callable(self, "_on_edit_deck_pressed"),
+		"edit_deck_callback": Callable(self, "_open_saved_codex"),
 		"editor_back_callback": Callable(self, "_on_deck_editor_back_pressed"),
 		"print_for_deck_stamp_provider": Callable(self, "_get_print_for_deck_stamp"),
+		"confirm_callback": Callable(self, "_ask_to_confirm"),
 		"codex_size": _get_codex_row_size(),
+		"codex_drawer": codex_drawer,
 	})
+	if open_codex != null:
+		open_codex.bind({
+			"panel": deck_panel_frame,
+			"right_column": right_column,
+			"drawer": codex_drawer,
+			"list_controller": saved_deck_list_controller,
+			"list_parts": [deck_header, deck_list_scroll],
+			"editor_parts": [deck_name_display, deck_stamp_scroll, deck_footer],
+			"list_scroll": deck_list_scroll,
+			"list_scroll_reset": Callable(deck_selector_scroll_motion, "reset"),
+			"glue_callback": Callable(self, "_glue_in_codex_stamps"),
+		})
+	_setup_codex_strip_line()
+
+## The open codex's line on its fold (CollectionOpenCodex), built from the
+## editor's footer: the set's mark, the count and the win rate as the codex
+## shows them in the list, then delete, Done and Cancel as paper buttons on
+## the black. Spacers at the ends line it up with the fold
+## (_apply_deck_panel_margins).
+func _setup_codex_strip_line() -> void:
+	if deck_footer == null or saved_deck_list_controller == null:
+		return
+	deck_footer.alignment = BoxContainer.ALIGNMENT_BEGIN
+	deck_footer.add_theme_constant_override("separation", CODEX_STRIP_LINE_SEPARATION)
+	strip_lead = _ensure_strip_spacer("StripLead")
+	deck_footer.move_child(strip_lead, 0)
+	strip_set_icon = deck_footer.get_node_or_null("StripSetIcon") as TextureRect
+	if strip_set_icon == null:
+		strip_set_icon = saved_deck_list_controller.create_set_icon([])
+		strip_set_icon.name = "StripSetIcon"
+		deck_footer.add_child(strip_set_icon)
+	deck_footer.move_child(strip_set_icon, 1)
+	deck_footer.move_child(deck_count_label, 2)
+	deck_count_label.custom_minimum_size = Vector2.ZERO
+	deck_count_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	deck_count_label.theme_type_variation = &"CodexRowCountLabel"
+	strip_win_rate = deck_footer.get_node_or_null("StripWinRate") as Label
+	if strip_win_rate == null:
+		strip_win_rate = Label.new()
+		strip_win_rate.name = "StripWinRate"
+		strip_win_rate.theme_type_variation = &"CodexRowCountLabel"
+		strip_win_rate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		strip_win_rate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		strip_win_rate.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		strip_win_rate.mouse_filter = Control.MOUSE_FILTER_PASS
+		deck_footer.add_child(strip_win_rate)
+	deck_footer.move_child(strip_win_rate, 3)
+	strip_delete_button = deck_footer.get_node_or_null("StripDeleteButton") as Button
+	if strip_delete_button == null:
+		strip_delete_button = saved_deck_list_controller.create_circle_icon_button(SAVED_DECK_LIST_CONTROLLER_SCRIPT.DELETE_ICON, tr("Delete codex"))
+		strip_delete_button.name = "StripDeleteButton"
+		deck_footer.add_child(strip_delete_button)
+		_connect_once(strip_delete_button.pressed, Callable(self, "_on_strip_delete_pressed"))
+	deck_footer.move_child(strip_delete_button, 4)
+	deck_footer.move_child(done_button, 5)
+	deck_footer.move_child(deck_editor_back_button, 6)
+	for button in [done_button, deck_editor_back_button]:
+		_style_codex_strip_button(button)
+	strip_tail = _ensure_strip_spacer("StripTail")
+	deck_footer.move_child(strip_tail, deck_footer.get_child_count() - 1)
+	deck_footer.visible = is_creating_deck
+
+func _ensure_strip_spacer(spacer_name: String) -> Control:
+	var spacer := deck_footer.get_node_or_null(spacer_name) as Control
+	if spacer == null:
+		spacer = Control.new()
+		spacer.name = spacer_name
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		deck_footer.add_child(spacer)
+	return spacer
+
+## A paper pill like the codex's delete button, its text in ink in every
+## state; when it cannot be pressed it keeps its shape and goes faint
+## (_update_deck_editor_state).
+func _style_codex_strip_button(button: Button) -> void:
+	button.theme_type_variation = &"CodexIconButton"
+	button.focus_mode = Control.FOCUS_NONE
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for colour_name in [&"font_pressed_color", &"font_hover_pressed_color", &"font_disabled_color"]:
+		button.add_theme_color_override(colour_name, UiPalette.INK)
+	button.add_theme_stylebox_override(&"disabled", button.get_theme_stylebox(&"normal", &"CodexIconButton"))
+	var font: Font = button.get_theme_font(&"font")
+	var font_size: int = button.get_theme_font_size(&"font_size")
+	var text_width: float = font.get_string_size(tr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x if font != null else 48.0
+	button.custom_minimum_size = Vector2(ceilf(text_width + CODEX_STRIP_BUTTON_PADDING * 2.0), CODEX_STRIP_BUTTON_HEIGHT)
 
 func _setup_intro_controller() -> void:
 	intro_controller = INTRO_CONTROLLER_SCRIPT.new()
@@ -304,7 +869,7 @@ func _setup_intro_controller() -> void:
 		"collection": self,
 		"drawn_nodes": drawn_nodes,
 		"fill_only_nodes": [book_shadow],
-		"late_nodes": [stamp_grid, browser_tools, pager, pack_panel],
+		"late_nodes": [stamp_grid, browser_tools, pager, pack_panel, set_progress_label],
 	})
 	intro_controller.prepare()
 
@@ -379,6 +944,68 @@ func _apply_set_tag_states() -> void:
 		if tag.get_index() > book_image.get_index():
 			book_stage.move_child(tag, book_image.get_index())
 
+## A caption line over the tags: how much of the chosen set (or of the whole
+## collection) the player has, and whether its free copies make a codex.
+func _setup_set_progress_label() -> void:
+	set_progress_label = Label.new()
+	set_progress_label.name = "SetProgressLabel"
+	set_progress_label.theme_type_variation = &"CaptionLabel"
+	set_progress_label.add_theme_color_override("font_color", CollectionPalette.INK_SOFT)
+	# PASS, so the line's tooltip shows; it covers nothing else.
+	set_progress_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(set_progress_label)
+	# Among the album's own tools, under the panels that open over the album.
+	if browser_tools != null:
+		move_child(set_progress_label, browser_tools.get_index() + 1)
+
+func _refresh_set_progress() -> void:
+	if set_progress_label == null or stamp_browser_controller == null:
+		return
+	var progress: Dictionary = stamp_browser_controller.get_set_progress()
+	for set_id in set_tags:
+		(set_tags[set_id] as Control).tooltip_text = _get_set_progress_text(set_id, progress.get(set_id, {}))
+
+	var active_set: String = stamp_browser_controller.active_set_filter
+	var active_progress: Dictionary = progress.get(active_set, {})
+	var text: String = _get_set_progress_text(active_set, active_progress)
+	var tooltip: String = ""
+	# Whether the free copies make a new codex; a codex is of one set, and
+	# while one is being edited its own copies blur the count.
+	if !active_set.is_empty() and !is_creating_deck and !active_progress.is_empty():
+		var missing: int = MAX_DECK_SIZE - int(active_progress.get("codex_slots", 0))
+		if missing <= 0:
+			text += " · " + tr("SET_PROGRESS_CODEX_READY")
+		else:
+			text += " · " + tr("SET_PROGRESS_CODEX_SHORT").format({"count": missing})
+		tooltip = tr("SET_PROGRESS_CODEX_TOOLTIP").format({"size": MAX_DECK_SIZE, "max": MAX_COPIES_PER_STAMP})
+	set_progress_label.text = text
+	set_progress_label.tooltip_text = tooltip
+	_layout_set_progress_label()
+
+## "Állatok: 9/15 bélyeg", or the whole collection's for no set.
+func _get_set_progress_text(set_id: String, progress: Dictionary) -> String:
+	var values: Dictionary = {
+		"set": tr(set_id),
+		"owned": int(progress.get("owned", 0)),
+		"total": int(progress.get("total", 0)),
+	}
+	return tr("SET_PROGRESS_ALL").format(values) if set_id.is_empty() else tr("SET_PROGRESS").format(values)
+
+func _layout_set_progress_label() -> void:
+	if set_progress_label == null or set_tags.is_empty():
+		return
+	var tags_top_left := Vector2(INF, INF)
+	for tag in set_tags.values():
+		tags_top_left.x = minf(tags_top_left.x, (tag as Control).position.x)
+		tags_top_left.y = minf(tags_top_left.y, (tag as Control).position.y)
+	var anchor: Vector2 = _album_to_screen(tags_top_left)
+	var label_size: Vector2 = set_progress_label.get_combined_minimum_size()
+	set_progress_label.size = label_size
+	set_progress_label.position = Vector2(
+		anchor.x + SET_PROGRESS_LEFT_INSET,
+		anchor.y - SET_PROGRESS_GAP_ABOVE_TAGS - label_size.y
+	).round()
+
 func _play_set_tag_pop(tag: Control) -> void:
 	if tag == null:
 		return
@@ -395,16 +1022,30 @@ func _play_set_tag_pop(tag: Control) -> void:
 func _bind_scene_ui() -> void:
 	_bind_book_stage()
 	deck_panel_frame = $DeckPanelFrame
-	var deck_panel_style := _create_panel_style(DECK_PANEL_BACKGROUND_COLOR, Color.TRANSPARENT, 0, DECK_PANEL_BOTTOM_RADIUS)
+	# The panel is the codex drawer: its art (CollectionCodexDrawer) is drawn
+	# behind the panel's content, so the panel itself draws nothing.
+	deck_panel_style = StyleBoxEmpty.new()
 	deck_panel_style.content_margin_left = DECK_PANEL_SIDE_PADDING
 	deck_panel_style.content_margin_right = DECK_PANEL_SIDE_PADDING
 	deck_panel_style.content_margin_top = TOP_BAR_HEIGHT + DECK_PANEL_CONTENT_TOP_MARGIN
+	deck_panel_style.content_margin_bottom = DECK_PANEL_CONTENT_BOTTOM_MARGIN
 	deck_panel_frame.add_theme_stylebox_override("panel", deck_panel_style)
+	codex_drawer = deck_panel_frame.get_node_or_null("CodexDrawer") as Node2D
+	if codex_drawer == null:
+		codex_drawer = CODEX_DRAWER_SCRIPT.new()
+		deck_panel_frame.add_child(codex_drawer)
+		deck_panel_frame.move_child(codex_drawer, 0)
+	open_codex = deck_panel_frame.get_node_or_null("OpenCodex") as Node2D
+	if open_codex == null:
+		open_codex = OPEN_CODEX_SCRIPT.new()
+		deck_panel_frame.add_child(open_codex)
+		deck_panel_frame.move_child(open_codex, codex_drawer.get_index() + 1)
 	# The packs peek out from behind the codex panel, never across it.
 	deck_panel_frame.z_as_relative = false
 	deck_panel_frame.z_index = DECK_PANEL_Z_INDEX
 	right_column = $DeckPanelFrame/RightColumn
 	browser_tools = $BrowserTools
+	_setup_set_progress_label()
 	stamp_grid = $StampGrid
 	stamp_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	owned_only_check = $BrowserTools/OwnedOnlyCheck
@@ -414,6 +1055,7 @@ func _bind_scene_ui() -> void:
 	page_label = $Pager/PageLabel
 	next_button = $Pager/NextButton
 	deck_header = $DeckPanelFrame/RightColumn/DeckHeader
+	_setup_deck_header_place()
 	new_deck_button = $DeckPanelFrame/RightColumn/DeckHeader/NewDeckButton
 	deck_editor_back_button = $DeckPanelFrame/RightColumn/DeckFooter/DeckEditorBackButton
 	deck_name_edit = $DeckPanelFrame/RightColumn/DeckNameEdit
@@ -428,6 +1070,11 @@ func _bind_scene_ui() -> void:
 	deck_stamp_list.add_theme_constant_override("separation", CODEX_EDITOR_LIST_SPACING)
 	deck_count_label = $DeckPanelFrame/RightColumn/DeckFooter/DeckCountLabel
 	done_button = $DeckPanelFrame/RightColumn/DeckFooter/DoneButton
+	deck_footer = $DeckPanelFrame/RightColumn/DeckFooter
+	# The list ends at the drawer's front, the editor at the open codex's fold.
+	deck_panel_spacer = right_column.get_node_or_null("DeckPanelSpacer") as Control
+	if deck_panel_spacer != null:
+		deck_panel_spacer.visible = false
 	GlobalTopBar.show_collection(Callable(self, "_on_back_pressed"), Callable(self, "_on_buy_packs_pressed"))
 	buy_packs_button = GlobalTopBar.get_button("buy_packs")
 	if buy_packs_button != null:
@@ -450,7 +1097,7 @@ func _bind_scene_ui() -> void:
 	_connect_once(previous_button.pressed, Callable(self, "_on_previous_pressed"))
 	_connect_once(next_button.pressed, Callable(self, "_on_next_pressed"))
 	_connect_once(new_deck_button.pressed, Callable(self, "_on_new_deck_pressed"))
-	_connect_once(deck_editor_back_button.pressed, Callable(self, "_on_deck_editor_back_pressed"))
+	_connect_once(deck_editor_back_button.pressed, Callable(self, "_on_cancel_codex_edit_pressed"))
 	_connect_once(deck_name_display.gui_input, Callable(self, "_on_deck_name_display_gui_input"))
 	_connect_once(deck_name_edit.text_changed, Callable(self, "_on_deck_name_changed"))
 	_connect_once(deck_name_edit.text_submitted, Callable(self, "_on_deck_name_edit_submitted"))
@@ -471,6 +1118,23 @@ func _bind_scene_ui() -> void:
 	_setup_magnifier()
 
 
+## The header is centred at the codexes' width less the inset (see
+## _layout_deck_panel), with a spacer above it for the drop.
+func _setup_deck_header_place() -> void:
+	if deck_header == null or right_column == null:
+		return
+	deck_header.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	deck_header_drop = right_column.get_node_or_null("DeckHeaderDrop") as Control
+	if deck_header_drop == null:
+		deck_header_drop = Control.new()
+		deck_header_drop.name = "DeckHeaderDrop"
+		deck_header_drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		right_column.add_child(deck_header_drop)
+		right_column.move_child(deck_header_drop, deck_header.get_index())
+	# The column's own gap below the spacer is part of the drop.
+	var column_gap: float = float(right_column.get_theme_constant(&"separation"))
+	deck_header_drop.custom_minimum_size = Vector2(0.0, maxf(0.0, DECK_HEADER_DROP - column_gap))
+
 func _configure_pager_buttons() -> void:
 	stamp_browser_controller.configure_pager_buttons()
 	# The arrow art is black; re-ink and stamp it like the UI's other ink - a
@@ -482,6 +1146,11 @@ func _configure_pager_buttons() -> void:
 			continue
 		InkStampMaterial.apply(button, true, true)
 		button.theme_type_variation = &"PagerArrowButton"
+		# The album's pages riffle under the mouse (flip_1..4, as on the codexes
+		# and the main menu's Collection button) and turn as the board's codex
+		# does (codex_fold_1..5). UIButtonSoundHook plays them.
+		button.set_meta("sfx_hover", PAGER_HOVER_SOUND)
+		button.set_meta("sfx_click", PAGER_TURN_SOUND)
 
 func _configure_pack_notice_panel() -> void:
 	if pack_panel == null:
@@ -520,8 +1189,15 @@ func _setup_hover_description_panel() -> void:
 		# The text decides the height; refit whenever it changes what it needs.
 		hover_description_panel.minimum_size_changed.connect(_on_hover_description_minimum_size_changed)
 
+		# The description, and under it what the player has of the print.
+		var description_box := VBoxContainer.new()
+		description_box.name = "DescriptionBox"
+		description_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		description_box.add_theme_constant_override("separation", STAMP_INFO_GAP)
+		hover_description_panel.add_child(description_box)
+
 		hover_description_label = RichTextLabel.new()
-		hover_description_panel.add_child(hover_description_label)
+		description_box.add_child(hover_description_label)
 		hover_description_label.bbcode_enabled = true
 		hover_description_label.fit_content = true
 		hover_description_label.scroll_active = false
@@ -530,9 +1206,12 @@ func _setup_hover_description_panel() -> void:
 		hover_description_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hover_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hover_description_label.theme_type_variation = &"StampDescriptionText"
+		hover_stamp_info = _create_stamp_info_block()
+		description_box.add_child(hover_stamp_info)
 	elif hover_description_label == null or !is_instance_valid(hover_description_label):
-		if hover_description_panel.get_child_count() > 0:
-			hover_description_label = hover_description_panel.get_child(0) as RichTextLabel
+		var labels: Array[Node] = hover_description_panel.find_children("*", "RichTextLabel", true, false)
+		hover_description_label = labels[0] as RichTextLabel if !labels.is_empty() else null
+		hover_stamp_info = hover_description_panel.find_child("StampInfo", true, false) as VBoxContainer
 
 func _draw_hover_description_line() -> void:
 	hover_description_panel.draw_rect(Rect2(0.0, 0.0, HOVER_DESCRIPTION_LINE_WIDTH, hover_description_panel.size.y), HOVER_DESCRIPTION_LINE_COLOR)
@@ -614,6 +1293,7 @@ func _layout_stamp_browser() -> void:
 		var stamp_bounds: Rect2 = stamp_browser_controller.get_page_stamp_bounds()
 		stamp_grid.position = (page_rect.get_center() - stamp_bounds.get_center()).round()
 	_layout_control_bar()
+	_layout_set_progress_label()
 
 # "My stamps", the search field and the pager share one bar under the
 # album: the tools from the book's left edge, the pager up against the codex
@@ -650,13 +1330,48 @@ func _layout_deck_panel() -> void:
 	)
 	if right_column != null:
 		right_column.custom_minimum_size = Vector2(codex_width, 0.0)
+	if deck_header != null:
+		deck_header.custom_minimum_size.x = maxf(0.0, codex_width - DECK_HEADER_INSET * 2.0)
 	# Codex rows built from now on take the new size.
 	if saved_deck_list_controller != null:
 		saved_deck_list_controller.codex_size = _get_codex_row_size()
 	deck_panel_frame.custom_minimum_size = Vector2(panel_size.x, 0.0)
 	deck_panel_frame.size = panel_size
+	# The drawer fills the panel; the codexes go out of sight behind its front.
+	if codex_drawer != null:
+		codex_drawer.fit_panel(panel_size)
+	_apply_deck_panel_margins()
+	if open_codex != null:
+		open_codex.refit()
 	deck_panel_rest_position = Vector2(_get_deck_panel_left(), 0.0)
 	_apply_deck_panel_slide_offset()
+
+## The list runs from below the top bar to the drawer's front, where the
+## codexes go out of sight. The editor runs from below the open codex's rings
+## to its fold, and its line (the footer) lies on the fold.
+func _apply_deck_panel_margins() -> void:
+	if deck_panel_style == null or deck_panel_frame == null:
+		return
+	var panel_height: float = deck_panel_frame.size.y
+	if !is_creating_deck or open_codex == null:
+		deck_panel_style.content_margin_top = TOP_BAR_HEIGHT + DECK_PANEL_CONTENT_TOP_MARGIN
+		var list_bottom: float = codex_drawer.get_front_top() if codex_drawer != null else panel_height - DECK_PANEL_CONTENT_BOTTOM_MARGIN
+		deck_panel_style.content_margin_bottom = maxf(0.0, panel_height - list_bottom)
+		return
+	var strip: Rect2 = open_codex.get_open_strip_rect()
+	deck_panel_style.content_margin_top = open_codex.get_editor_top()
+	deck_panel_style.content_margin_bottom = maxf(0.0, panel_height - strip.end.y + CODEX_STRIP_LINE_INSET)
+	if deck_footer == null:
+		return
+	deck_footer.custom_minimum_size.y = maxf(0.0, strip.size.y - CODEX_STRIP_LINE_INSET * 2.0)
+	var line: Vector2 = open_codex.get_open_line_span()
+	var column_left: float = deck_panel_style.content_margin_left
+	var column_right: float = deck_panel_frame.size.x - deck_panel_style.content_margin_right
+	var gap: float = float(deck_footer.get_theme_constant(&"separation"))
+	if strip_lead != null:
+		strip_lead.custom_minimum_size.x = maxf(0.0, line.x - column_left - gap)
+	if strip_tail != null:
+		strip_tail.custom_minimum_size.x = maxf(0.0, column_right - line.y - gap)
 
 ## The panel's left edge: where the codex art sits in the book frame, nudged
 ## a little left.
@@ -671,8 +1386,10 @@ func _set_deck_panel_slide_offset(value: float) -> void:
 	deck_panel_slide_offset = value
 	_apply_deck_panel_slide_offset()
 
-# The panel drops out from under the global top bar like a drawer: one quick
-# slide past its rest position, then a couple of small settling bounces.
+# The panel drops out from under the global top bar like a drawer pulled open,
+# with the drawer's sound: after the sound's pull, one quick slide just past
+# its rest position, timed to hit the stop on the sound's knock, then a jolt
+# back.
 func _play_deck_panel_slide_in() -> void:
 	if deck_panel_frame == null:
 		return
@@ -692,15 +1409,26 @@ func _play_deck_panel_slide_in() -> void:
 	if intro_controller != null:
 		intro_controller.play(DECK_PANEL_SLIDE_DELAY)
 	deck_panel_slide_tween = create_tween()
-	deck_panel_slide_tween.tween_interval(DECK_PANEL_SLIDE_DELAY)
-	deck_panel_slide_tween.tween_method(slide_callable, hidden_offset, DECK_PANEL_SLIDE_OVERSHOOT, DECK_PANEL_SLIDE_SECONDS) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	deck_panel_slide_tween.tween_interval(maxf(0.0, DECK_PANEL_SLIDE_DELAY - DRAWER_OPEN_SOUND_PULL))
+	deck_panel_slide_tween.tween_callback(SFXManager.play_pitched.bind(DRAWER_OPEN_SOUND, 1.0, DRAWER_OPEN_VOLUME_DB))
+	deck_panel_slide_tween.tween_interval(DRAWER_OPEN_SOUND_MOVE)
+	deck_panel_slide_tween.tween_method(_set_deck_panel_pull.bind(hidden_offset), 0.0, 1.0, DRAWER_OPEN_SOUND_STOP - DRAWER_OPEN_SOUND_MOVE)
 	var previous_offset: float = DECK_PANEL_SLIDE_OVERSHOOT
 	for index in range(DECK_PANEL_BOUNCE_OFFSETS.size()):
 		var next_offset: float = DECK_PANEL_BOUNCE_OFFSETS[index]
 		deck_panel_slide_tween.tween_method(slide_callable, previous_offset, next_offset, DECK_PANEL_BOUNCE_SECONDS[index]) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		previous_offset = next_offset
+
+## `progress` of the drawer's pull (0 to 1, even in time) puts the panel
+## between `hidden_offset` and just past its rest position. The pull is a
+## cubic from DRAWER_PULL_START_SPEED to DRAWER_PULL_END_SPEED.
+func _set_deck_panel_pull(progress: float, hidden_offset: float) -> void:
+	var t: float = clampf(progress, 0.0, 1.0)
+	var t2: float = t * t
+	var t3: float = t2 * t
+	var pulled: float = (t3 - 2.0 * t2 + t) * DRAWER_PULL_START_SPEED + (3.0 * t2 - 2.0 * t3) + (t3 - t2) * DRAWER_PULL_END_SPEED
+	_set_deck_panel_slide_offset(lerpf(hidden_offset, DECK_PANEL_SLIDE_OVERSHOOT, pulled))
 
 func _setup_magnifier() -> void:
 	# The lens shows a second render of the room's own canvas, zoomed in around
@@ -771,8 +1499,13 @@ func _bind_magnifier_case_button() -> void:
 		magnifier_case_click_area.tooltip_text = tr("Magnifier")
 		magnifier_case_click_area.flat = true
 		magnifier_case_click_area.focus_mode = Control.FOCUS_NONE
+		magnifier_case_click_area.set_meta("sfx_hover", MAGNIFIER_CASE_HOVER_SOUND)
+		magnifier_case_click_area.set_meta("sfx_click", MAGNIFIER_CASE_SOUND)
 		_connect_once(magnifier_case_click_area.pressed, Callable(self, "_on_magnifier_case_pressed"))
+		_connect_once(magnifier_case_click_area.mouse_entered, Callable(self, "_set_magnifier_case_hovered").bind(true))
+		_connect_once(magnifier_case_click_area.mouse_exited, Callable(self, "_set_magnifier_case_hovered").bind(false))
 
+	magnifier_case_rest_rotation = magnifier_case_button.rotation
 	magnifier_case_button.z_as_relative = false
 	magnifier_case_button.z_index = MAGNIFIER_CASE_Z_INDEX
 	magnifier_case_button.pivot_offset = magnifier_case_button.size * 0.5
@@ -840,6 +1573,20 @@ func _on_magnifier_case_pressed() -> void:
 	)
 	magnifier_case_tween.tween_property(magnifier_case_button, "scale", Vector2.ONE, MAGNIFIER_CASE_PRESS_OUT_SECONDS)
 
+## The case leans out a little under the mouse, and back when it leaves. Its
+## press is a scale, so the two never fight.
+func _set_magnifier_case_hovered(is_hovered: bool) -> void:
+	if magnifier_case_button == null:
+		return
+	if magnifier_case_hover_tween != null and magnifier_case_hover_tween.is_valid():
+		magnifier_case_hover_tween.kill()
+	var target_rotation: float = magnifier_case_rest_rotation + (deg_to_rad(MAGNIFIER_CASE_HOVER_TILT_DEGREES) if is_hovered else 0.0)
+	magnifier_case_hover_tween = create_tween()
+	magnifier_case_hover_tween.set_trans(Tween.TRANS_BACK if is_hovered else Tween.TRANS_SINE)
+	magnifier_case_hover_tween.set_ease(Tween.EASE_OUT)
+	magnifier_case_hover_tween.tween_property(magnifier_case_button, "rotation", target_rotation,
+		MAGNIFIER_CASE_HOVER_IN_SECONDS if is_hovered else MAGNIFIER_CASE_HOVER_OUT_SECONDS)
+
 func _set_magnifier_case_opened(is_opened: bool) -> void:
 	if magnifier_case_closed_image != null and is_instance_valid(magnifier_case_closed_image):
 		magnifier_case_closed_image.visible = !is_opened
@@ -859,6 +1606,7 @@ func _set_magnifier_enabled(is_enabled: bool) -> void:
 	if magnifier_viewport != null:
 		magnifier_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_enabled else SubViewport.UPDATE_DISABLED
 
+	_sync_album_stamp_tooltips()
 	if is_enabled:
 		if !was_enabled:
 			Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
@@ -903,29 +1651,11 @@ func _sync_magnifier_view(lens_center: Vector2) -> void:
 	var zoom_into_view := Transform2D(0.0, Vector2.ONE * MAGNIFIER_ZOOM * pixel_scale, 0.0, Vector2(view_size) * 0.5)
 	magnifier_viewport.canvas_transform = zoom_into_view * Transform2D(0.0, -lens_center) * get_viewport().canvas_transform
 
-func _create_panel_style(bg_color: Color, border_color: Color, radius_top: int, radius_bottom: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg_color
-	style.border_color = border_color
-	var border_width: int = 0 if border_color.a <= 0.0 else 1
-	style.border_width_left = border_width
-	style.border_width_top = border_width
-	style.border_width_right = border_width
-	style.border_width_bottom = border_width
-	style.corner_radius_top_left = radius_top
-	style.corner_radius_top_right = radius_top
-	style.corner_radius_bottom_left = radius_bottom
-	style.corner_radius_bottom_right = radius_bottom
-	style.content_margin_left = 14
-	style.content_margin_top = 12
-	style.content_margin_right = 14
-	style.content_margin_bottom = 12
-	return style
-
 func _load_stamps() -> void:
 	stamp_browser_controller.load_stamps()
 
 func _on_buy_packs_pressed() -> void:
+	_close_stamp_closeup(false)
 	# Its button stays pressed while the shop is open; a second click is nothing.
 	if pack_controller != null and !pack_controller.is_buy_packs_modal_open():
 		pack_controller.show_buy_packs()
@@ -1015,14 +1745,62 @@ func _configure_deck_name_display() -> void:
 	deck_name_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	deck_name_display.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	deck_name_display.clip_text = true
+	deck_name_display.tooltip_text = tr("CODEX_RENAME_TOOLTIP")
+	if deck_name_pencil == null:
+		deck_name_pencil = TOP_BAR_ICON_SCRIPT.new("pencil", RENAME_PENCIL_SIZE, UiPalette.INK, true)
+		deck_name_pencil.name = "RenamePencil"
+		deck_name_display.add_child(deck_name_pencil)
+		_connect_once(deck_name_display.resized, Callable(self, "_layout_deck_name_pencil"))
 	_sync_deck_name_display()
 
+## A codex the player has not named takes its set's name with the first free
+## number ("Állatok 3") as soon as it holds a stamp, and keeps following its set
+## until the player types a name. Before its first stamp it shows a faded "New".
 func _sync_deck_name_display() -> void:
 	if deck_name_display == null or deck_name_edit == null:
 		return
 	var name_text: String = deck_name_edit.text.strip_edges()
-	deck_name_display.text = name_text if !name_text.is_empty() else tr("New")
-	deck_name_display.theme_type_variation = &"CodexNameLabel" if !name_text.is_empty() else &"CodexNamePlaceholderLabel"
+	var has_name: bool = true
+	if !name_text.is_empty():
+		deck_name_display.text = name_text
+	elif _get_selected_deck_sets().size() == 1:
+		deck_name_display.text = _get_generated_codex_name()
+	else:
+		deck_name_display.text = tr("New")
+		has_name = false
+	deck_name_display.theme_type_variation = &"CodexNameLabel" if has_name else &"CodexNamePlaceholderLabel"
+	_layout_deck_name_pencil()
+
+## Right after the name's text, which stays centred like the page titles under
+## it; a name too long for the panel keeps the pencil inside the panel's edge.
+func _layout_deck_name_pencil() -> void:
+	if deck_name_pencil == null or deck_name_display == null:
+		return
+	var font: Font = deck_name_display.get_theme_font("font")
+	var font_size: int = deck_name_display.get_theme_font_size("font_size")
+	var text_width: float = font.get_string_size(deck_name_display.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x if font != null else 0.0
+	var pencil_size := Vector2.ONE * RENAME_PENCIL_SIZE
+	var label_size: Vector2 = deck_name_display.size
+	var text_left: float = (label_size.x - text_width) * 0.5
+	deck_name_pencil.size = pencil_size
+	deck_name_pencil.position = Vector2(
+		clampf(text_left + text_width + RENAME_PENCIL_GAP, 0.0, maxf(0.0, label_size.x - pencil_size.x)),
+		(label_size.y - pencil_size.y) * 0.5
+	).round()
+
+## The name a codex gets when the player gives it none: its set's, with the
+## first number no other codex uses ("Animals 2").
+func _get_generated_codex_name() -> String:
+	var deck_sets: Array[String] = _get_selected_deck_sets()
+	var base_name: String = tr(deck_sets[0]) if deck_sets.size() == 1 else tr("New")
+	var taken_names: Array[String] = []
+	for deck in PlayerDeckStore.list_decks():
+		if deck is Dictionary and str(deck.get("deck_id", "")) != editing_deck_id:
+			taken_names.append(PlayerDeckStore.get_deck_display_name(deck))
+	var number: int = 1
+	while taken_names.has("%s %d" % [base_name, number]):
+		number += 1
+	return "%s %d" % [base_name, number]
 
 func _on_deck_name_display_gui_input(event: InputEvent) -> void:
 	if !is_creating_deck:
@@ -1038,6 +1816,9 @@ func _on_deck_name_display_gui_input(event: InputEvent) -> void:
 func _start_deck_name_edit() -> void:
 	if !is_creating_deck:
 		return
+	# The name shown is the one to change, the set's own included.
+	if deck_name_edit.text.strip_edges().is_empty() and _get_selected_deck_sets().size() == 1:
+		deck_name_edit.text = _get_generated_codex_name()
 	is_editing_deck_name = true
 	_update_deck_editor_state()
 	call_deferred("_focus_deck_name_edit")
@@ -1052,16 +1833,45 @@ func _finish_deck_name_edit() -> void:
 	if !is_editing_deck_name:
 		return
 	is_editing_deck_name = false
+	# Left as the set's name it was given, it goes on following the set; a
+	# codex opened with a name of its own keeps it.
+	var opened_name: String = str(editing_codex_opened_signature[0]) if !editing_codex_opened_signature.is_empty() else ""
+	if opened_name.is_empty() and _get_selected_deck_sets().size() == 1 and deck_name_edit.text.strip_edges() == _get_generated_codex_name():
+		deck_name_edit.text = ""
 	_sync_deck_name_display()
 	_update_deck_editor_state()
 
 func _on_deck_name_edit_submitted(_new_text: String) -> void:
 	_finish_deck_name_edit()
 
+## New codex: an empty codex comes up out of the drawer and opens
+## (CollectionOpenCodex), the editor coming on once the list is out of sight.
 func _on_new_deck_pressed() -> void:
+	if is_creating_deck or _is_codex_moving():
+		return
+	if open_codex == null:
+		_start_new_codex()
+		return
+	open_codex.open({}, null, Callable(self, "_start_new_codex"))
+
+## A codex in the list was clicked: it rises out of the drawer and opens.
+func _open_saved_codex(deck_data: Dictionary) -> void:
+	if is_creating_deck or _is_codex_moving():
+		return
+	if open_codex == null:
+		_on_edit_deck_pressed(deck_data)
+		return
+	var row: Control = saved_deck_list_controller.find_deck_row(str(deck_data.get("deck_id", "")))
+	open_codex.open(deck_data, row, Callable(self, "_on_edit_deck_pressed").bind(deck_data))
+
+## While the codex opens or closes, the editor's buttons wait.
+func _is_codex_moving() -> bool:
+	return open_codex != null and open_codex.is_busy()
+
+func _start_new_codex() -> void:
+	_lend_album_to_codex()
 	is_creating_deck = true
 	editing_deck_id = ""
-	editing_deck_has_missing_stamps = false
 	is_editing_deck_name = false
 	selected_deck_stamps.clear()
 	_ensure_selected_deck_slots()
@@ -1069,32 +1879,158 @@ func _on_new_deck_pressed() -> void:
 	deck_name_edit.text = ""
 	_sync_deck_name_display()
 	_refresh_selected_deck_stamps()
+	_reset_codex_scroll()
+	editing_codex_opened_signature = _get_editing_codex_signature()
+	shown_codex_count = -1
 	_update_deck_editor_state()
 	_show_page(stamp_browser_controller.get_current_page())
 
+## A codex opens on its first page, wherever the last one was left.
+func _reset_codex_scroll() -> void:
+	deck_stamp_scroll.scroll_vertical = 0
+	codex_scroll_motion.reset()
+
+## Cancel closes the codex; changes that were not saved are asked about first.
+func _on_cancel_codex_edit_pressed() -> void:
+	if _is_codex_moving():
+		return
+	if !_has_unsaved_codex_changes():
+		_on_deck_editor_back_pressed()
+		return
+	_ask_to_confirm(tr("CODEX_DISCARD_TITLE"), tr("CODEX_DISCARD_TEXT"), tr("CODEX_DISCARD_OK"), tr("CODEX_KEEP_EDITING"),
+		Callable(self, "_on_deck_editor_back_pressed"))
+
+func _has_unsaved_codex_changes() -> bool:
+	return is_creating_deck and _get_editing_codex_signature() != editing_codex_opened_signature
+
+## The codex being edited, slot by slot, and its name: what saving it would keep.
+func _get_editing_codex_signature() -> Array:
+	var signature: Array = [deck_name_edit.text.strip_edges()]
+	_ensure_selected_deck_slots()
+	for deck_stamp in selected_deck_stamps:
+		signature.append(StampPrintLibrary.resolve_print_id_alias(str(deck_stamp.get("print_id", ""))) if deck_stamp is Dictionary else "")
+	return signature
+
+## Asks before something that cannot be undone: deleting a codex, or leaving
+## one with changes that were not saved. `action` runs only on the OK.
+func _ask_to_confirm(title_text: String, body_text: String, ok_text: String, cancel_text: String, action: Callable) -> void:
+	if confirm_dialog == null:
+		confirm_dialog = ConfirmationDialog.new()
+		confirm_dialog.exclusive = true
+		add_child(confirm_dialog)
+		confirm_dialog.confirmed.connect(_on_confirm_dialog_confirmed)
+		confirm_dialog.canceled.connect(func() -> void: confirm_dialog_action = Callable())
+	# The lens hides the mouse; the question needs it.
+	if magnifier_enabled:
+		_set_magnifier_by_hand(false)
+	confirm_dialog_action = action
+	confirm_dialog.title = title_text
+	confirm_dialog.dialog_text = body_text
+	confirm_dialog.ok_button_text = ok_text
+	confirm_dialog.cancel_button_text = cancel_text
+	confirm_dialog.popup_centered()
+
+func _on_confirm_dialog_confirmed() -> void:
+	var action: Callable = confirm_dialog_action
+	confirm_dialog_action = Callable()
+	if action.is_valid():
+		action.call()
+
+## The codex closes without saving (Cancel), or was deleted: it folds back up
+## and sinks into its place in the list, or slides off if it is gone
+## (CollectionOpenCodex); the editor goes once it is out of sight.
 func _on_deck_editor_back_pressed() -> void:
+	if open_codex == null or !open_codex.is_open():
+		_close_codex_editor()
+		return
+	if open_codex.is_busy():
+		return
+	var deck_after: Dictionary = PlayerDeckStore.get_deck(editing_deck_id) if !editing_deck_id.is_empty() else {}
+	var deleted: bool = !editing_deck_id.is_empty() and deck_after.is_empty()
+	open_codex.close(deck_after, Callable(self, "_close_codex_editor"), deleted)
+
+## The delete button on the open codex's fold: as on the codex in the list,
+## asked first.
+func _on_strip_delete_pressed() -> void:
+	if _is_codex_moving() or editing_deck_id.is_empty():
+		return
+	var deck: Dictionary = PlayerDeckStore.get_deck(editing_deck_id)
+	saved_deck_list_controller.on_delete_deck_pressed(editing_deck_id, PlayerDeckStore.get_deck_display_name(deck))
+
+func _close_codex_editor() -> void:
 	is_creating_deck = false
 	editing_deck_id = ""
-	editing_deck_has_missing_stamps = false
 	is_editing_deck_name = false
 	selected_deck_stamps.clear()
 	dragged_print_id = ""
 	_refresh_selected_deck_stamps()
 	_update_deck_editor_state()
+	_give_album_back()
 	_show_page(stamp_browser_controller.get_current_page())
+
+## A codex opens: the album will turn to its set (_follow_codex_set_in_album)
+## and come back to this tag when the codex closes.
+func _lend_album_to_codex() -> void:
+	album_filter_before_editor = stamp_browser_controller.active_set_filter
+	album_codex_set = ""
+
+## The codex closed: the album goes back to the tag it was on before.
+func _give_album_back() -> void:
+	album_codex_set = ""
+	if stamp_browser_controller.active_set_filter == album_filter_before_editor:
+		return
+	stamp_browser_controller.set_active_set_filter(album_filter_before_editor)
+	_apply_set_tag_states()
+
+## Once the open codex has a set, the album turns to that set's tag, once per
+## set: the player may still leaf through other sets, whose stamps show faded.
+func _follow_codex_set_in_album() -> void:
+	if !is_creating_deck:
+		return
+	var deck_sets: Array[String] = _get_selected_deck_sets()
+	var codex_set: String = deck_sets[0] if deck_sets.size() == 1 else ""
+	if codex_set == album_codex_set:
+		return
+	album_codex_set = codex_set
+	if !codex_set.is_empty() and stamp_browser_controller.active_set_filter != codex_set:
+		# Not while the album is still building the page that asked.
+		call_deferred("_turn_album_to_set", codex_set)
+
+func _turn_album_to_set(set_id: String) -> void:
+	if !is_creating_deck or stamp_browser_controller.active_set_filter == set_id:
+		return
+	stamp_browser_controller.set_active_set_filter(set_id)
+	_apply_set_tag_states()
+	if set_tags.has(set_id):
+		_play_set_tag_pop(set_tags[set_id] as Control)
+
+## While a codex is open, an album stamp it cannot take (another set, or two
+## copies already in it) is faded like a used-up one; this says why.
+func _get_album_stamp_blocked_reason(stamp: Stamp) -> String:
+	if !is_creating_deck or stamp == null or _can_add_stamp_to_deck(stamp):
+		return ""
+	var deck_sets: Array[String] = _get_selected_deck_sets()
+	if deck_sets.size() > 1:
+		return tr("CODEX_MIXED_SETS_TOOLTIP")
+	if !_selected_deck_accepts_set(stamp.Set):
+		return tr("CODEX_ONLY_SET_TOOLTIP").format({"set": tr(deck_sets[0])})
+	return tr("CODEX_DONE_TOO_MANY_COPIES").format({"max": MAX_COPIES_PER_STAMP})
 
 func _on_deck_name_changed(_new_text: String) -> void:
 	_sync_deck_name_display()
 	_update_deck_editor_state()
 
-func _on_browser_stamp_mouse_entered(stamp: Stamp, stamp_print: StampPrint = null) -> void:
+## `in_album` is false for the open codex's stamps: they are already in it.
+func _on_browser_stamp_mouse_entered(stamp: Stamp, stamp_print: StampPrint = null, in_album: bool = true) -> void:
 	if stamp == null:
 		return
 	if !magnifier_enabled:
 		return
 
 	hovered_browser_stamp_name = stamp.stamp_name
-	_show_stamp_preview(stamp, stamp_print)
+	# The next frame's look under the lens finds the stamp itself again.
+	hovered_description_visual = null
+	_show_stamp_preview(stamp, stamp_print, in_album)
 
 func _on_browser_stamp_mouse_exited(stamp_name: String) -> void:
 	if hovered_browser_stamp_name != stamp_name:
@@ -1111,35 +2047,44 @@ func _update_browser_stamp_description_hover() -> void:
 		return
 
 	var mouse_position: Vector2 = get_viewport().get_mouse_position()
-	var hovered_stamp: Stamp = null
-	var hovered_stamp_visual: StampVisual = _get_hovered_stamp_visual(stamp_grid, mouse_position)
-	if hovered_stamp_visual != null:
-		hovered_stamp = hovered_stamp_visual.stamp
-
-	if hovered_stamp == null && deck_stamp_list != null:
-		hovered_stamp_visual = _get_hovered_stamp_visual(deck_stamp_list, mouse_position)
-		if hovered_stamp_visual != null:
-			hovered_stamp = hovered_stamp_visual.stamp
-
-	if hovered_stamp == null:
+	var hovered_stamp_visual: StampVisual = _get_stamp_visual_at(mouse_position)
+	if hovered_stamp_visual == null:
 		if !hovered_browser_stamp_name.is_empty():
 			_clear_browser_stamp_description()
 		return
 
-	if hovered_browser_stamp_name == hovered_stamp.stamp_name:
+	# By the stamp itself: two prints of one stamp say different things.
+	if hovered_stamp_visual == hovered_description_visual:
 		return
 
-	hovered_browser_stamp_name = hovered_stamp.stamp_name
-	_show_stamp_preview(hovered_stamp)
+	hovered_description_visual = hovered_stamp_visual
+	_show_stamp_preview(hovered_stamp_visual.stamp, hovered_stamp_visual.stamp_print, _is_album_stamp_visual(hovered_stamp_visual))
 
 func _clear_browser_stamp_description() -> void:
 	hovered_browser_stamp_name = ""
+	hovered_description_visual = null
 	if hover_description_label != null:
 		hover_description_label.text = ""
 	if hover_description_panel != null:
 		hover_description_panel.visible = false
 
-func _show_stamp_preview(stamp: Stamp, stamp_print: StampPrint = null) -> void:
+## The stamp under a point of the screen: on the album's page, or on the open
+## codex's pages where they show.
+func _get_stamp_visual_at(point: Vector2) -> StampVisual:
+	var visual: StampVisual = _get_hovered_stamp_visual(stamp_grid, point) if stamp_grid != null else null
+	if visual == null and deck_stamp_list != null and deck_stamp_scroll != null and deck_stamp_scroll.is_visible_in_tree() \
+			and deck_stamp_scroll.get_global_rect().has_point(point):
+		visual = _get_hovered_stamp_visual(deck_stamp_list, point)
+	if visual == null or visual.stamp == null:
+		return null
+	return visual
+
+func _is_album_stamp_visual(stamp_visual: StampVisual) -> bool:
+	return stamp_grid != null and stamp_visual != null and stamp_grid.is_ancestor_of(stamp_visual)
+
+## The description panel beside the lens: the stamp's description, then its
+## print and what the player has of it (_fill_stamp_info_block).
+func _show_stamp_preview(stamp: Stamp, stamp_print: StampPrint = null, in_album: bool = true) -> void:
 	if stamp == null:
 		return
 
@@ -1147,35 +2092,457 @@ func _show_stamp_preview(stamp: Stamp, stamp_print: StampPrint = null) -> void:
 	var description: String = stamp.get_display_description().strip_edges()
 	if hover_description_label != null:
 		hover_description_label.text = DescriptionMarkup.to_bbcode(description, hover_description_label.get_theme_font_size("normal_font_size"))
+		hover_description_label.visible = !description.is_empty()
+	var has_info: bool = false
+	if hover_stamp_info != null:
+		has_info = _fill_stamp_info_block(hover_stamp_info, stamp, stamp_print, in_album, !description.is_empty())
 	if hover_description_panel != null:
-		hover_description_panel.visible = !description.is_empty()
+		hover_description_panel.visible = !description.is_empty() or has_info
 		if hover_description_panel.visible:
 			_layout_hover_description_panel()
 
+## Under a stamp's description: a hairline, the print's set and kind ("ÁLLATOK
+## · FÓLIA"), then caption lines - why the open codex will not take it, how
+## many copies the player has and how many are free, and where the others are.
+func _create_stamp_info_block() -> VBoxContainer:
+	var block := VBoxContainer.new()
+	block.name = "StampInfo"
+	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	block.add_theme_constant_override("separation", STAMP_INFO_LINE_GAP)
+
+	var rule := ColorRect.new()
+	rule.name = "Rule"
+	rule.color = UiPalette.LINE_SOFT
+	rule.custom_minimum_size = Vector2(0.0, 1.0)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	block.add_child(rule)
+
+	var kicker := Label.new()
+	kicker.name = "Kicker"
+	kicker.theme_type_variation = &"KickerLabel"
+	kicker.uppercase = true
+	kicker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	block.add_child(kicker)
+
+	var lines := Label.new()
+	lines.name = "Lines"
+	lines.theme_type_variation = &"CaptionLabel"
+	lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	block.add_child(lines)
+	return block
+
+## Fills the block for this print; false when there is nothing to say.
+func _fill_stamp_info_block(block: Control, stamp: Stamp, stamp_print: StampPrint, in_album: bool, after_description: bool) -> bool:
+	var rule := block.get_node("Rule") as Control
+	var kicker := block.get_node("Kicker") as Label
+	var lines := block.get_node("Lines") as Label
+	kicker.text = _get_stamp_info_kicker(stamp, stamp_print)
+	var info_lines: PackedStringArray = _get_stamp_info_lines(stamp, stamp_print, in_album)
+	lines.text = "\n".join(info_lines)
+	lines.visible = !info_lines.is_empty()
+	kicker.visible = !kicker.text.is_empty()
+	block.visible = kicker.visible or lines.visible
+	rule.visible = after_description and block.visible
+	return block.visible
+
+func _get_stamp_info_kicker(stamp: Stamp, stamp_print: StampPrint) -> String:
+	var parts: PackedStringArray = []
+	if stamp != null and !str(stamp.Set).is_empty():
+		parts.append(tr(str(stamp.Set)))
+	parts.append(StampPrintLibrary.get_variant_name(stamp_print.variant_id if stamp_print != null else ""))
+	return " · ".join(parts)
+
+func _get_stamp_info_lines(stamp: Stamp, stamp_print: StampPrint, in_album: bool) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	if stamp_print == null:
+		return lines
+	var print_id: String = stamp_print.print_id
+	var owned_count: int = PlayerCollectionStore.get_owned_count_for_print_id(print_id)
+	if owned_count <= 0:
+		lines.append(tr("CODEX_STAMP_NOT_OWNED"))
+		return lines
+	if in_album:
+		var blocked_reason: String = _get_album_stamp_blocked_reason(stamp)
+		if !blocked_reason.is_empty():
+			lines.append(blocked_reason)
+	var free_count: int = stamp_browser_controller.get_free_count(print_id)
+	if free_count >= owned_count:
+		lines.append(tr("COPIES_OWNED").format({"owned": owned_count}))
+	else:
+		lines.append(tr("COPIES_FREE_OF_OWNED").format({"free": free_count, "owned": owned_count}))
+	lines.append_array(stamp_browser_controller.get_copy_location_lines(print_id))
+	return lines
+
+## The album's stamps keep their copy lines out of their tooltips while the
+## magnifier is out: the description panel beside the lens has them.
+func _sync_album_stamp_tooltips() -> void:
+	if stamp_grid == null:
+		return
+	for slot in stamp_grid.get_children():
+		var visual: StampVisual = _get_browser_stamp_visual(slot)
+		if visual != null and visual.has_meta("copy_tooltip"):
+			visual.tooltip_text = "" if magnifier_enabled else str(visual.get_meta("copy_tooltip"))
+
 func _on_stamp_drag_started(stamp_visual: StampVisual, print_id: String) -> void:
 	dragged_print_id = print_id
+	_remember_drag_rest_place(stamp_visual)
 	_set_stamp_drag_floating(stamp_visual, true)
+	if is_creating_deck:
+		_start_drag_lamp(-1, stamp_visual)
+
+## start_drag has already grown the stamp; its place at rest is worked out from
+## its position and rest scale in the album slot.
+func _remember_drag_rest_place(stamp_visual: StampVisual) -> void:
+	var parent_item := stamp_visual.get_parent() as CanvasItem
+	var parent_transform: Transform2D = parent_item.get_global_transform() if parent_item != null else Transform2D.IDENTITY
+	var rest_origin: Vector2 = stamp_visual.position + stamp_visual.pivot_offset * (Vector2.ONE - stamp_visual.rest_scale)
+	drag_rest_origin = parent_transform * rest_origin
+	drag_rest_scale = parent_transform.get_scale() * stamp_visual.rest_scale
 
 func _on_stamp_drag_released(stamp_visual: StampVisual, print_id: String) -> void:
-	_set_stamp_drag_floating(stamp_visual, false)
-	if !is_creating_deck:
+	_release_album_stamp_at(stamp_visual, print_id, get_viewport().get_mouse_position())
+
+func _release_album_stamp_at(stamp_visual: StampVisual, print_id: String, mouse_position: Vector2) -> void:
+	var landed_index: int = -1
+	if is_creating_deck:
+		if deck_stamp_scroll.get_global_rect().has_point(mouse_position) && _can_add_print_to_deck(print_id):
+			var drop_index: int = _get_deck_drop_index(mouse_position)
+			if drop_index >= 0 && !_is_deck_slot_empty(drop_index):
+				drop_index = -1
+			if drop_index == -1:
+				drop_index = _get_first_empty_deck_slot()
+			if drop_index != -1:
+				_set_deck_slot(drop_index, _create_deck_stamp_entry(print_id, drop_index))
+				landed_index = drop_index
+			_reindex_selected_deck_stamps()
+			_refresh_selected_deck_stamps()
+	dragged_print_id = ""
+
+	if landed_index == -1:
+		_stop_drag_lamp(0.0)
+		_fly_album_stamp_back(stamp_visual)
 		return
 
-	var mouse_position := get_viewport().get_mouse_position()
-	if deck_stamp_scroll.get_global_rect().has_point(mouse_position) && _can_add_print_to_deck(print_id):
-		var drop_index: int = _get_deck_drop_index(mouse_position)
-		if drop_index >= 0 && !_is_deck_slot_empty(drop_index):
-			drop_index = -1
-		if drop_index == -1:
-			drop_index = _get_first_empty_deck_slot()
-		if drop_index != -1:
-			_set_deck_slot(drop_index, _create_deck_stamp_entry(print_id, drop_index))
-		_reindex_selected_deck_stamps()
-		_refresh_selected_deck_stamps()
-		_update_deck_editor_state()
+	# The light rests on the slot a moment; the 15th stamp sends it on to Done
+	# (_update_deck_editor_state).
+	_stop_drag_lamp(DRAG_LAMP_LINGER_SECONDS)
+	_play_codex_slot_press(landed_index)
+	_update_deck_editor_state()
+	_set_stamp_drag_floating(stamp_visual, false)
+	stamp_browser_controller.pop_badge_print_id = StampPrintLibrary.resolve_print_id_alias(print_id)
+	# The page is read when the call runs: the album may have turned to the
+	# codex's set in between, onto its first page.
+	call_deferred("_show_current_page")
 
-	dragged_print_id = ""
-	call_deferred("_show_page", stamp_browser_controller.get_current_page())
+## An album stamp let go anywhere the codex would not take it flies back to
+## its place; the page is built again once it is there.
+func _fly_album_stamp_back(stamp_visual: StampVisual) -> void:
+	if stamp_visual == null or !is_instance_valid(stamp_visual):
+		call_deferred("_show_current_page")
+		return
+	stamp_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var target_position: Vector2 = drag_rest_origin - stamp_visual.pivot_offset * (Vector2.ONE - drag_rest_scale)
+	var tween := stamp_visual.create_tween()
+	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(stamp_visual, "position", target_position, FLY_BACK_SECONDS)
+	tween.parallel().tween_property(stamp_visual, "scale", drag_rest_scale, FLY_BACK_SECONDS)
+	tween.parallel().tween_property(stamp_visual, "rotation", 0.0, FLY_BACK_SECONDS)
+	tween.tween_callback(_show_current_page)
+
+## A stamp that has just landed in a codex slot comes down onto it as a stamp
+## does on the board. Its slot is new and not laid out yet - laying it out
+## sets its scale - so it shows from the tween's first step on.
+func _play_codex_slot_press(deck_stamp_index: int) -> void:
+	SFXManager.play(DROP_SOUND)
+	_press_stamp_into_slot(_get_codex_slot_stamp_visual(deck_stamp_index))
+
+## An opened codex is down (CollectionOpenCodex): the stamps in sight glue in
+## one after another with the drop's press; the rest are simply there.
+func _glue_in_codex_stamps() -> void:
+	if deck_stamp_scroll == null:
+		return
+	var view: Rect2 = deck_stamp_scroll.get_global_rect()
+	var order: int = 0
+	for deck_stamp_index in range(MAX_DECK_SIZE):
+		var stamp_visual: StampVisual = _get_codex_slot_stamp_visual(deck_stamp_index)
+		if stamp_visual == null or !view.intersects(stamp_visual.get_global_rect()):
+			continue
+		stamp_visual.modulate.a = 0.0
+		var delay: float = CODEX_GLUE_FIRST_DELAY + CODEX_GLUE_STAGGER_SECONDS * float(order)
+		get_tree().create_timer(delay).timeout.connect(_glue_codex_stamp.bind(stamp_visual, order))
+		order += 1
+
+func _glue_codex_stamp(stamp_visual: StampVisual, order: int) -> void:
+	if !is_instance_valid(stamp_visual) or !stamp_visual.is_inside_tree():
+		return
+	SFXManager.play_pitched(DROP_SOUND, CODEX_GLUE_PITCHES[order % CODEX_GLUE_PITCHES.size()], CODEX_GLUE_VOLUME_DB)
+	_press_stamp_into_slot(stamp_visual)
+
+func _press_stamp_into_slot(stamp_visual: StampVisual) -> void:
+	if stamp_visual == null:
+		return
+	var rest: Vector2 = stamp_visual.rest_scale
+	stamp_visual.modulate.a = 0.0
+	var tween := stamp_visual.create_tween()
+	tween.tween_property(stamp_visual, "modulate:a", 1.0, 0.0)
+	tween.tween_property(stamp_visual, "scale", rest * DROP_PRESS_SQUASH_SCALE, DROP_PRESS_DOWN_SECONDS) \
+		.from(rest * DROP_PRESS_START_SCALE).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(stamp_visual, "scale", rest, DROP_PRESS_SETTLE_SECONDS) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _get_codex_slot_stamp_visual(deck_stamp_index: int) -> StampVisual:
+	var slot: Control = _find_deck_slot_control(deck_stamp_list, deck_stamp_index)
+	if slot == null:
+		return null
+	for child in slot.get_children():
+		if child is StampVisual:
+			return child as StampVisual
+	return null
+
+func _find_deck_slot_control(node: Node, deck_stamp_index: int) -> Control:
+	if node == null or deck_stamp_index < 0:
+		return null
+	for child in node.get_children():
+		var control := child as Control
+		if control != null and control.has_meta("deck_slot_index") and int(control.get_meta("deck_slot_index")) == deck_stamp_index:
+			return control
+		var nested: Control = _find_deck_slot_control(child, deck_stamp_index)
+		if nested != null:
+			return nested
+	return null
+
+## The drag light: the story comic pages' lamp over the whole Collection, under
+## the lens and the dragged stamp. Out (strength 0, hidden) until a stamp is
+## picked up while a codex is open.
+func _setup_drag_lamp() -> void:
+	drag_lamp = COMIC_LAMP_SCRIPT.new()
+	drag_lamp.name = "DragLamp"
+	add_child(drag_lamp)
+	drag_lamp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	drag_lamp.z_as_relative = false
+	drag_lamp.z_index = DRAG_LAMP_Z_INDEX
+	drag_lamp.strength = 0.0
+	drag_lamp.margin = DRAG_LAMP_MARGIN
+	drag_lamp.min_half_size = DRAG_LAMP_MIN_HALF_SIZE
+	drag_lamp.corner_radius = DRAG_LAMP_CORNER_RADIUS
+	drag_lamp.feather = DRAG_LAMP_FEATHER
+	drag_lamp.dust_fade_in_seconds = DRAG_LAMP_DUST_FADE_IN_SECONDS
+	drag_lamp.overview_delay_seconds = -1.0
+
+## A stamp was picked up: the room dims and the light lies on the slot it would
+## land in. `from_codex_index` is the codex slot it came from, -1 for the album.
+func _start_drag_lamp(from_codex_index: int, stamp_visual: StampVisual) -> void:
+	if drag_lamp == null:
+		return
+	codex_drag_from_index = from_codex_index
+	drag_lamp_stamp = stamp_visual
+	drag_lamp_following = true
+	var target: Rect2 = _get_drag_lamp_target()
+	if !target.has_area():
+		return
+	drag_lamp_rect = target
+	if drag_lamp.strength <= 0.0 or !drag_lamp.visible:
+		drag_lamp.snap_to(target)
+	else:
+		drag_lamp.move_to(target, DRAG_LAMP_MOVE_SECONDS)
+	drag_lamp.visible = true
+	_fade_drag_lamp(1.0, DRAG_LAMP_FADE_IN_SECONDS)
+
+## Each frame of a drag: the light glides after the slot the stamp would land in.
+func _update_drag_lamp() -> void:
+	if !drag_lamp_following or drag_lamp == null:
+		return
+	if !is_creating_deck or drag_lamp_stamp == null or !is_instance_valid(drag_lamp_stamp) or !drag_lamp_stamp.is_dragging:
+		_stop_drag_lamp(0.0)
+		return
+	var target: Rect2 = _get_drag_lamp_target()
+	if !target.has_area() or target.is_equal_approx(drag_lamp_rect):
+		return
+	drag_lamp_rect = target
+	drag_lamp.move_to(target, DRAG_LAMP_MOVE_SECONDS)
+
+## Where the dragged stamp would land, as the drop works it out: an album stamp
+## in the empty slot under the mouse, else the first empty one; a codex stamp
+## in the slot under the mouse, else back in its own. Cut to what the codex
+## shows; a slot scrolled out of sight lights the codex pages whole. In the
+## lamp's space.
+func _get_drag_lamp_target() -> Rect2:
+	if deck_stamp_scroll == null or !deck_stamp_scroll.is_visible_in_tree():
+		return Rect2()
+	var mouse_position: Vector2 = get_viewport().get_mouse_position()
+	var pages_rect: Rect2 = deck_stamp_scroll.get_global_rect()
+	var target_index: int = -1
+	if pages_rect.has_point(mouse_position):
+		var hovered_index: int = _get_deck_drop_index(mouse_position)
+		if codex_drag_from_index >= 0 or _is_deck_slot_empty(hovered_index):
+			target_index = hovered_index
+	if target_index < 0:
+		target_index = codex_drag_from_index if codex_drag_from_index >= 0 else _get_first_empty_deck_slot()
+	var slot: Control = _find_deck_slot_control(deck_stamp_list, target_index)
+	var lit_rect: Rect2 = pages_rect
+	if slot != null:
+		var slot_rect: Rect2 = slot.get_global_rect()
+		var shown_rect: Rect2 = slot_rect.intersection(pages_rect)
+		if slot_rect.has_area() and shown_rect.get_area() >= slot_rect.get_area() * DRAG_LAMP_MIN_VISIBLE_SLOT_SHARE:
+			lit_rect = shown_rect
+	return Rect2(lit_rect.position - drag_lamp.global_position, lit_rect.size)
+
+## The drag is over: the light goes out, at once or after resting a moment.
+func _stop_drag_lamp(linger_seconds: float) -> void:
+	drag_lamp_following = false
+	drag_lamp_stamp = null
+	codex_drag_from_index = -1
+	if drag_lamp != null and drag_lamp.visible:
+		_fade_drag_lamp(0.0, DRAG_LAMP_FADE_OUT_SECONDS, linger_seconds)
+
+func _fade_drag_lamp(target_strength: float, seconds: float, delay: float = 0.0) -> void:
+	if drag_lamp == null:
+		return
+	if drag_lamp_fade_tween != null and drag_lamp_fade_tween.is_valid():
+		drag_lamp_fade_tween.kill()
+	drag_lamp_fade_tween = create_tween()
+	if delay > 0.0:
+		drag_lamp_fade_tween.tween_interval(delay)
+	drag_lamp_fade_tween.tween_property(drag_lamp, "strength", target_strength, seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if target_strength <= 0.0:
+		drag_lamp_fade_tween.tween_callback(func() -> void: drag_lamp.visible = false)
+
+## The 15th stamp is in and the codex can be saved: the light, still on the
+## slot it landed in, goes over to Done, rests there and goes out.
+func _light_done_button() -> void:
+	if drag_lamp == null or done_button == null or !done_button.is_visible_in_tree():
+		return
+	var done_rect: Rect2 = done_button.get_global_rect()
+	done_rect.position -= drag_lamp.global_position
+	drag_lamp_following = false
+	if drag_lamp_fade_tween != null and drag_lamp_fade_tween.is_valid():
+		drag_lamp_fade_tween.kill()
+	if !drag_lamp.visible or drag_lamp.strength <= 0.0:
+		drag_lamp.snap_to(done_rect)
+	drag_lamp.visible = true
+	drag_lamp_fade_tween = create_tween()
+	drag_lamp_fade_tween.tween_property(drag_lamp, "strength", 1.0, DRAG_LAMP_FADE_IN_SECONDS)
+	drag_lamp_fade_tween.tween_interval(DRAG_LAMP_LINGER_SECONDS)
+	drag_lamp_fade_tween.tween_callback(func() -> void: drag_lamp.move_to(done_rect, CODEX_READY_LIGHT_MOVE_SECONDS))
+	drag_lamp_fade_tween.tween_interval(CODEX_READY_LIGHT_MOVE_SECONDS + CODEX_READY_LIGHT_HOLD_SECONDS)
+	drag_lamp_fade_tween.tween_property(drag_lamp, "strength", 0.0, DRAG_LAMP_FADE_OUT_SECONDS) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	drag_lamp_fade_tween.tween_callback(func() -> void: drag_lamp.visible = false)
+
+## Input on an album stamp: a right-click takes the magnifier out; a press on a
+## stamp the open codex cannot take shakes it and says why.
+func _on_album_stamp_input(event: InputEvent, stamp_visual: StampVisual) -> void:
+	_on_stamp_magnifier_input(event)
+	var mouse_button := event as InputEventMouseButton
+	if mouse_button == null or mouse_button.button_index != MOUSE_BUTTON_LEFT or !mouse_button.pressed:
+		return
+	if !is_creating_deck or stamp_visual == null or stamp_visual.draggable or !dragged_print_id.is_empty():
+		return
+	var reason: String = _get_album_stamp_refusal_reason(stamp_visual)
+	if !reason.is_empty():
+		_play_stamp_refusal(stamp_visual, reason)
+
+func _get_album_stamp_refusal_reason(stamp_visual: StampVisual) -> String:
+	if !stamp_visual.collection_owned:
+		return tr("CODEX_STAMP_NOT_OWNED")
+	var blocked_reason: String = _get_album_stamp_blocked_reason(stamp_visual.stamp)
+	if !blocked_reason.is_empty():
+		return blocked_reason
+	if stamp_visual.stamp_print != null and _get_album_free_count(stamp_visual.stamp_print.print_id) <= 0:
+		return tr("CODEX_NO_FREE_COPY")
+	if _get_selected_deck_stamp_count() >= MAX_DECK_SIZE:
+		return tr("CODEX_FULL_HINT").format({"max": MAX_DECK_SIZE})
+	return ""
+
+## The stamp shakes its head; the reason shows above it for a moment.
+func _play_stamp_refusal(stamp_visual: StampVisual, reason: String) -> void:
+	SFXManager.play(REFUSAL_SOUND)
+	if !stamp_visual.has_meta("refusal_rest_x"):
+		stamp_visual.set_meta("refusal_rest_x", stamp_visual.position.x)
+	var rest_x: float = float(stamp_visual.get_meta("refusal_rest_x"))
+	var previous_shake = stamp_visual.get_meta("refusal_shake", null)
+	if previous_shake is Tween and (previous_shake as Tween).is_valid():
+		(previous_shake as Tween).kill()
+	var shake := stamp_visual.create_tween()
+	for offset in REFUSAL_SHAKE_OFFSETS:
+		shake.tween_property(stamp_visual, "position:x", rest_x + offset, REFUSAL_SHAKE_STEP_SECONDS) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	stamp_visual.set_meta("refusal_shake", shake)
+	_show_refusal_hint(stamp_visual.get_global_rect(), reason)
+
+func _show_refusal_hint(stamp_rect: Rect2, reason: String) -> void:
+	if refusal_hint == null:
+		refusal_hint = PanelContainer.new()
+		refusal_hint.name = "RefusalHint"
+		refusal_hint.theme_type_variation = &"ShopTooltipPanel"
+		refusal_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		refusal_hint.z_as_relative = false
+		refusal_hint.z_index = REFUSAL_HINT_Z_INDEX
+		refusal_hint_label = Label.new()
+		refusal_hint_label.name = "HintLabel"
+		refusal_hint_label.theme_type_variation = &"ShopTooltipLabel"
+		refusal_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		refusal_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		refusal_hint.add_child(refusal_hint_label)
+		add_child(refusal_hint)
+	refusal_hint_label.text = reason
+	refusal_hint.size = refusal_hint.get_combined_minimum_size()
+	var hint_size: Vector2 = refusal_hint.size
+	var view_size: Vector2 = get_viewport_rect().size
+	var hint_position := Vector2(stamp_rect.get_center().x - hint_size.x * 0.5, stamp_rect.position.y - REFUSAL_HINT_GAP - hint_size.y)
+	hint_position.x = clampf(hint_position.x, 4.0, maxf(4.0, view_size.x - hint_size.x - 4.0))
+	hint_position.y = clampf(hint_position.y, float(TOP_BAR_HEIGHT) + 4.0, maxf(float(TOP_BAR_HEIGHT) + 4.0, view_size.y - hint_size.y - 4.0))
+	refusal_hint.global_position = hint_position
+	refusal_hint.visible = true
+	if refusal_hint_tween != null and refusal_hint_tween.is_valid():
+		refusal_hint_tween.kill()
+	refusal_hint_tween = create_tween()
+	refusal_hint_tween.tween_property(refusal_hint, "modulate:a", 1.0, REFUSAL_HINT_FADE_SECONDS).from(0.0 if refusal_hint.modulate.a >= 1.0 else refusal_hint.modulate.a)
+	refusal_hint_tween.tween_interval(REFUSAL_HINT_HOLD_SECONDS)
+	refusal_hint_tween.tween_property(refusal_hint, "modulate:a", 0.0, REFUSAL_HINT_FADE_SECONDS)
+	refusal_hint_tween.tween_callback(func() -> void: refusal_hint.visible = false)
+
+func _hide_refusal_hint() -> void:
+	if refusal_hint_tween != null and refusal_hint_tween.is_valid():
+		refusal_hint_tween.kill()
+	if refusal_hint != null:
+		refusal_hint.visible = false
+
+## Pops a counter or button once its container has laid it out: containers set
+## their children's scale back to 1 when they sort them.
+func _pop_control(control: Control) -> void:
+	if control == null or !is_instance_valid(control) or !control.is_visible_in_tree():
+		return
+	control.pivot_offset = control.size * 0.5
+	var previous_pop = control.get_meta("count_pop", null)
+	if previous_pop is Tween and (previous_pop as Tween).is_valid():
+		(previous_pop as Tween).kill()
+	var pop := control.create_tween()
+	pop.tween_property(control, "scale", Vector2.ONE * COUNT_POP_SCALE, COUNT_POP_SECONDS * 0.35) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	pop.tween_property(control, "scale", Vector2.ONE, COUNT_POP_SECONDS * 0.65) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	control.set_meta("count_pop", pop)
+
+## The codex's count changed: "x/15" pops; at 15 with nothing else missing Done
+## pops too, with a sound, and the light goes over to it.
+func _follow_codex_count() -> void:
+	if !is_creating_deck:
+		shown_codex_count = -1
+		return
+	var count: int = _get_selected_deck_stamp_count()
+	if shown_codex_count >= 0 and count != shown_codex_count:
+		call_deferred("_pop_control", deck_count_label)
+		if count == MAX_DECK_SIZE and _can_complete_deck():
+			SFXManager.play(CODEX_READY_SOUND)
+			call_deferred("_pop_control", done_button)
+			call_deferred("_light_done_button")
+	shown_codex_count = count
+
+func _show_current_page() -> void:
+	_show_page(stamp_browser_controller.get_current_page())
 
 func _get_deck_drop_index(mouse_position: Vector2) -> int:
 	if deck_stamp_list == null:
@@ -1193,18 +2560,30 @@ func _find_deck_slot_index_at_position(node: Node, mouse_position: Vector2) -> i
 			return nested_index
 	return -1
 
+## Saves the codex; it then folds back up and sinks into its place in the
+## list (CollectionOpenCodex), and the editor goes once it is out of sight.
 func _on_done_pressed() -> void:
-	if !_can_complete_deck():
+	if !_can_complete_deck() or _is_codex_moving():
 		return
 
 	var stamps_to_save: Array = _get_selected_deck_stamps_for_save()
+	var deck_name: String = deck_name_edit.text.strip_edges()
+	if deck_name.is_empty():
+		deck_name = _get_generated_codex_name()
+	var saved_deck: Dictionary = {}
 	if editing_deck_id.is_empty():
-		PlayerDeckStore.save_new_deck(deck_name_edit.text, stamps_to_save)
+		saved_deck = PlayerDeckStore.save_new_deck(deck_name, stamps_to_save)
 	else:
-		PlayerDeckStore.save_existing_deck(editing_deck_id, deck_name_edit.text, stamps_to_save)
+		PlayerDeckStore.save_existing_deck(editing_deck_id, deck_name, stamps_to_save)
+		saved_deck = PlayerDeckStore.get_deck(editing_deck_id)
+	if open_codex == null:
+		_close_codex_editor_after_save()
+		return
+	open_codex.close(saved_deck, Callable(self, "_close_codex_editor_after_save"))
+
+func _close_codex_editor_after_save() -> void:
 	is_creating_deck = false
 	editing_deck_id = ""
-	editing_deck_has_missing_stamps = false
 	is_editing_deck_name = false
 	selected_deck_stamps.clear()
 	deck_name_edit.text = ""
@@ -1212,11 +2591,26 @@ func _on_done_pressed() -> void:
 	_refresh_selected_deck_stamps()
 	_populate_saved_decks_list()
 	_update_deck_editor_state()
+	_give_album_back()
 	_show_page(stamp_browser_controller.get_current_page())
 
 func _on_back_pressed() -> void:
+	# Back from a close-up is back to the album.
+	if _close_stamp_closeup():
+		return
 	if pack_controller != null and pack_controller.handle_back_pressed():
 		return
+	if _has_unsaved_codex_changes():
+		_ask_to_confirm(tr("CODEX_DISCARD_TITLE"), tr("CODEX_DISCARD_TEXT"), tr("CODEX_DISCARD_OK"), tr("CODEX_KEEP_EDITING"),
+			Callable(self, "_leave_collection"))
+		return
+	_leave_collection()
+
+func _leave_collection() -> void:
+	# Already on the way out (Back clicked twice): the drawer shuts once.
+	if SceneTransition.is_transition_in_progress():
+		return
+	SFXManager.play_pitched(DRAWER_CLOSE_SOUND, 1.0, DRAWER_CLOSE_VOLUME_DB)
 	# A story beat waiting in front of the hub comes straight on instead of
 	# the menu: after Boss 2 the comic lands the player here, and the first way
 	# back out is the thank-you screen. It completes there, so only once.
@@ -1231,6 +2625,8 @@ func _update_deck_editor_state() -> void:
 
 	if deck_header != null:
 		deck_header.visible = !is_creating_deck
+	if deck_header_drop != null:
+		deck_header_drop.visible = !is_creating_deck
 	if deck_title_label != null:
 		deck_title_label.visible = !is_creating_deck
 	new_deck_button.visible = !is_creating_deck
@@ -1244,15 +2640,28 @@ func _update_deck_editor_state() -> void:
 	deck_stamp_scroll.visible = is_creating_deck
 	deck_count_label.visible = is_creating_deck
 	done_button.visible = is_creating_deck
+	if deck_footer != null:
+		deck_footer.visible = is_creating_deck
+	_apply_deck_panel_margins()
 	_sync_deck_stamp_list_width()
 	deck_count_label.text = "%d/%d" % [_get_selected_deck_stamp_count(), MAX_DECK_SIZE]
 	done_button.disabled = !_can_complete_deck()
+	done_button.self_modulate.a = CODEX_STRIP_BUTTON_DISABLED_ALPHA if done_button.disabled else 1.0
+	done_button.tooltip_text = _get_done_blocker_text()
+	_sync_codex_strip_line()
+	if is_creating_deck:
+		_sync_deck_name_display()
+		_follow_codex_set_in_album()
+	else:
+		_hide_refusal_hint()
+	_follow_codex_count()
+	_refresh_set_progress()
 
 	for child in stamp_grid.get_children():
 		var visual: StampVisual = _get_browser_stamp_visual(child)
 		if visual != null:
 			var has_free_copy: bool = visual.stamp_print != null && _get_album_free_count(visual.stamp_print.print_id) > 0
-			visual.draggable = is_creating_deck && !editing_deck_has_missing_stamps && visual.collection_owned && has_free_copy && _can_add_stamp_to_deck(visual.stamp) && _get_selected_deck_stamp_count() < MAX_DECK_SIZE
+			visual.draggable = is_creating_deck && visual.collection_owned && has_free_copy && _can_add_stamp_to_deck(visual.stamp) && _get_selected_deck_stamp_count() < MAX_DECK_SIZE
 			visual.disabled = false
 			# A stamp that cannot be picked up stays quiet under the mouse; an
 			# empty name plays nothing, no meta falls back to the usual hover.
@@ -1261,12 +2670,52 @@ func _update_deck_editor_state() -> void:
 			else:
 				visual.set_meta("sfx_hover", "")
 
+## The open codex's line shows what the codex in the list shows: its set's
+## mark as the stamps in it now make it, and the win rate it was saved with.
+## Once the stamps or their order differ from the saved ones it is another
+## codex, not played yet: its win rate shows as starting over, as saving it
+## will make it (PlayerDeckStore.save_existing_deck).
+## A new codex has no win rate yet and nothing to delete.
+func _sync_codex_strip_line() -> void:
+	if !is_creating_deck or saved_deck_list_controller == null:
+		return
+	if strip_set_icon != null:
+		saved_deck_list_controller.apply_set_icon(strip_set_icon, _get_selected_deck_sets())
+	var saved_deck: Dictionary = PlayerDeckStore.get_deck(editing_deck_id) if !editing_deck_id.is_empty() else {}
+	if strip_win_rate != null:
+		var shows_win_rate: bool = !saved_deck.is_empty() and PlayerDeckStore.is_deck_playable(saved_deck)
+		var rated_deck: Dictionary = saved_deck
+		if shows_win_rate and !PlayerDeckStore.has_same_stamps(saved_deck, _get_selected_deck_stamps_for_save()):
+			rated_deck = saved_deck.duplicate(true)
+			rated_deck.erase("stats")
+		strip_win_rate.text = saved_deck_list_controller.get_win_rate_text(rated_deck) if shows_win_rate else ""
+		if shows_win_rate:
+			var stats: Dictionary = PlayerDeckStore.get_deck_stats(rated_deck)
+			strip_win_rate.tooltip_text = tr("CODEX_WIN_RATE_TOOLTIP").format({"won": int(stats["won"]), "played": int(stats["played"])})
+		else:
+			strip_win_rate.tooltip_text = ""
+	if strip_delete_button != null:
+		strip_delete_button.visible = !saved_deck.is_empty()
+
+## A codex with no name is saved under its set's (_get_generated_codex_name).
 func _can_complete_deck() -> bool:
-	return is_creating_deck && !editing_deck_has_missing_stamps && !deck_name_edit.text.strip_edges().is_empty() && _get_selected_deck_stamp_count() == MAX_DECK_SIZE && !_has_too_many_stamp_copies() && _get_selected_deck_sets().size() <= 1
+	return is_creating_deck && _get_selected_deck_stamp_count() == MAX_DECK_SIZE && !_has_too_many_stamp_copies() && _get_selected_deck_sets().size() <= 1
+
+## What keeps Done from being pressed, one reason a line, for its tooltip.
+func _get_done_blocker_text() -> String:
+	if !is_creating_deck:
+		return ""
+	var reasons: PackedStringArray = []
+	var stamps_needed: int = MAX_DECK_SIZE - _get_selected_deck_stamp_count()
+	if stamps_needed > 0:
+		reasons.append(tr("CODEX_DONE_NEEDS_STAMPS").format({"count": stamps_needed}))
+	if _has_too_many_stamp_copies():
+		reasons.append(tr("CODEX_DONE_TOO_MANY_COPIES").format({"max": MAX_COPIES_PER_STAMP}))
+	if _get_selected_deck_sets().size() > 1:
+		reasons.append(tr("CODEX_MIXED_SETS_TOOLTIP"))
+	return "\n".join(reasons)
 
 func _can_add_print_to_deck(print_id: String) -> bool:
-	if editing_deck_has_missing_stamps:
-		return false
 
 	var stamp_print: StampPrint = StampPrintLibrary.get_print(print_id)
 	var stamp: Stamp = StampPrintLibrary.get_stamp_for_print(stamp_print)
@@ -1455,24 +2904,23 @@ func _create_selected_deck_stamp_slot(stamp: Stamp, stamp_print: StampPrint, dec
 		stamp_visual.set_stamp(stamp)
 	stamp_visual.set_face_down(false)
 	stamp_visual.set_collection_owned(true)
-	stamp_visual.draggable = is_creating_deck && !editing_deck_has_missing_stamps
+	stamp_visual.draggable = is_creating_deck
 	stamp_visual.disabled = false
 	stamp_visual.mouse_filter = Control.MOUSE_FILTER_PASS
-	stamp_visual.mouse_entered.connect(_on_browser_stamp_mouse_entered.bind(stamp, stamp_print))
+	stamp_visual.mouse_entered.connect(_on_browser_stamp_mouse_entered.bind(stamp, stamp_print, false))
 	stamp_visual.mouse_exited.connect(_on_browser_stamp_mouse_exited.bind(stamp.stamp_name if stamp != null else ""))
 	stamp_visual.drag_started.connect(_on_selected_deck_stamp_drag_started.bind(deck_stamp_index))
 	stamp_visual.drag_released.connect(_on_selected_deck_stamp_drag_released.bind(deck_stamp_index))
+	stamp_visual.gui_input.connect(_on_stamp_magnifier_input)
 
-	var remove_button: Control = null
-	if !editing_deck_has_missing_stamps:
-		remove_button = _create_deck_slot_remove_button(deck_stamp_index)
-		stamp_slot.add_child(remove_button)
-		stamp_slot.mouse_entered.connect(_set_slot_remove_button_visible.bind(remove_button, true))
-		stamp_slot.mouse_exited.connect(_queue_slot_remove_button_hover_update.bind(stamp_slot, remove_button))
-		stamp_visual.mouse_entered.connect(_set_slot_remove_button_visible.bind(remove_button, true))
-		stamp_visual.mouse_exited.connect(_queue_slot_remove_button_hover_update.bind(stamp_slot, remove_button))
-		remove_button.mouse_entered.connect(_set_slot_remove_button_visible.bind(remove_button, true))
-		remove_button.mouse_exited.connect(_queue_slot_remove_button_hover_update.bind(stamp_slot, remove_button))
+	var remove_button: Control = _create_deck_slot_remove_button(deck_stamp_index)
+	stamp_slot.add_child(remove_button)
+	stamp_slot.mouse_entered.connect(_set_slot_remove_button_visible.bind(remove_button, true))
+	stamp_slot.mouse_exited.connect(_queue_slot_remove_button_hover_update.bind(stamp_slot, remove_button))
+	stamp_visual.mouse_entered.connect(_set_slot_remove_button_visible.bind(remove_button, true))
+	stamp_visual.mouse_exited.connect(_queue_slot_remove_button_hover_update.bind(stamp_slot, remove_button))
+	remove_button.mouse_entered.connect(_set_slot_remove_button_visible.bind(remove_button, true))
+	remove_button.mouse_exited.connect(_queue_slot_remove_button_hover_update.bind(stamp_slot, remove_button))
 
 	stamp_slot.resized.connect(_layout_selected_deck_stamp_slot.bind(stamp_slot, stamp_visual, remove_button))
 	_layout_selected_deck_stamp_slot(stamp_slot, stamp_visual, remove_button)
@@ -1530,10 +2978,10 @@ func _create_deck_slot_remove_button(deck_stamp_index: int) -> Control:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-	icon.offset_left = 4.0
-	icon.offset_top = 4.0
-	icon.offset_right = -4.0
-	icon.offset_bottom = -4.0
+	icon.offset_left = 6.0
+	icon.offset_top = 6.0
+	icon.offset_right = -6.0
+	icon.offset_bottom = -6.0
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return root
 
@@ -1572,12 +3020,13 @@ func _layout_deck_slot_remove_button(stamp_visual: StampVisual, remove_button: C
 	remove_button.size = DECK_SLOT_REMOVE_BUTTON_SIZE
 	var scaled_stamp_size: Vector2 = STAMP_VISUAL_SIZE * stamp_visual.rest_scale
 	var stamp_top_left: Vector2 = _get_stamp_visual_draw_top_left(stamp_visual)
-	remove_button.position = stamp_top_left + Vector2(scaled_stamp_size.x - DECK_SLOT_REMOVE_BUTTON_SIZE.x - 2.0, 2.0)
+	var corner: Vector2 = stamp_top_left + Vector2(scaled_stamp_size.x, 0.0) + DECK_SLOT_REMOVE_BUTTON_CORNER_PULL
+	remove_button.position = corner - DECK_SLOT_REMOVE_BUTTON_SIZE * 0.5
 
 func _set_slot_remove_button_visible(remove_button: Control, should_show: bool) -> void:
 	if remove_button == null or !is_instance_valid(remove_button):
 		return
-	remove_button.visible = should_show && is_creating_deck && !editing_deck_has_missing_stamps
+	remove_button.visible = should_show && is_creating_deck
 
 func _queue_slot_remove_button_hover_update(stamp_slot: Control, remove_button: Control) -> void:
 	call_deferred("_update_slot_remove_button_hover", stamp_slot, remove_button)
@@ -1586,33 +3035,40 @@ func _update_slot_remove_button_hover(stamp_slot: Control, remove_button: Contro
 	if stamp_slot == null or remove_button == null or !is_instance_valid(stamp_slot) or !is_instance_valid(remove_button):
 		return
 	var mouse_position: Vector2 = get_viewport().get_mouse_position()
-	var is_hovered: bool = stamp_slot.get_global_rect().has_point(mouse_position)
+	var is_hovered: bool = stamp_slot.get_global_rect().has_point(mouse_position) or (remove_button.visible and remove_button.get_global_rect().has_point(mouse_position))
 	_set_slot_remove_button_visible(remove_button, is_hovered)
 
 func _on_selected_deck_stamp_drag_started(_stamp_visual: StampVisual, deck_stamp_index: int) -> void:
 	_set_stamp_drag_floating(_stamp_visual, true)
+	if is_creating_deck:
+		_start_drag_lamp(deck_stamp_index, _stamp_visual)
 
 func _on_selected_deck_stamp_drag_released(stamp_visual: StampVisual, deck_stamp_index: int) -> void:
 	_set_stamp_drag_floating(stamp_visual, false)
-	if !is_creating_deck or editing_deck_has_missing_stamps:
+	if !is_creating_deck:
+		_stop_drag_lamp(0.0)
 		if stamp_visual != null and is_instance_valid(stamp_visual):
 			stamp_visual.fly_home()
 		return
 
 	var mouse_position := get_viewport().get_mouse_position()
 	if !deck_stamp_scroll.get_global_rect().has_point(mouse_position):
+		_stop_drag_lamp(0.0)
 		if stamp_visual != null and is_instance_valid(stamp_visual):
 			stamp_visual.fly_home()
 		return
 
 	var target_index: int = _get_deck_drop_index(mouse_position)
 	if target_index < 0 or target_index >= MAX_DECK_SIZE or target_index == deck_stamp_index:
+		_stop_drag_lamp(0.0)
 		if stamp_visual != null and is_instance_valid(stamp_visual):
 			stamp_visual.fly_home()
 		return
 
+	_stop_drag_lamp(DRAG_LAMP_LINGER_SECONDS)
 	_swap_or_move_deck_slots(deck_stamp_index, target_index)
 	_refresh_selected_deck_stamps()
+	_play_codex_slot_press(target_index)
 	_update_deck_editor_state()
 
 func _set_stamp_drag_floating(stamp_visual: StampVisual, floating: bool) -> void:
@@ -1629,11 +3085,13 @@ func _set_stamp_drag_floating(stamp_visual: StampVisual, floating: bool) -> void
 		stamp_visual.z_index = 0
 
 func _on_remove_selected_deck_stamp_pressed(deck_stamp_index: int) -> void:
-	if editing_deck_has_missing_stamps:
-		return
 	if deck_stamp_index < 0 or deck_stamp_index >= selected_deck_stamps.size():
 		return
 
+	# The copy goes back to the album, whose count for it pops.
+	var removed_stamp = selected_deck_stamps[deck_stamp_index]
+	if removed_stamp is Dictionary:
+		stamp_browser_controller.pop_badge_print_id = StampPrintLibrary.resolve_print_id_alias(str(removed_stamp.get("print_id", "")))
 	selected_deck_stamps[deck_stamp_index] = null
 	_reindex_selected_deck_stamps()
 	_refresh_selected_deck_stamps()
@@ -1740,18 +3198,24 @@ func _has_too_many_stamp_copies() -> bool:
 	return false
 
 func _on_edit_deck_pressed(deck_data: Dictionary) -> void:
+	# Opening another codex over an open one keeps the tag from before both.
+	if !is_creating_deck:
+		_lend_album_to_codex()
+	else:
+		album_codex_set = ""
 	is_creating_deck = true
 	is_editing_deck_name = false
 	editing_deck_id = str(deck_data.get("deck_id", ""))
-	deck_name_edit.text = str(deck_data.get("name", ""))
+	deck_name_edit.text = PlayerDeckStore.get_deck_display_name(deck_data)
 	_sync_deck_name_display()
 	selected_deck_stamps.clear()
 	_ensure_selected_deck_slots()
 	var ownership_info: Dictionary = PlayerDeckStore.get_deck_ownership_info(deck_data)
-	editing_deck_has_missing_stamps = int(ownership_info.get("missing_count", 0)) > 0
 
+	# A codex short of copies opens with what the player still has, leaving
+	# the missing slots empty to fill again.
 	var stamps: Array = []
-	if editing_deck_has_missing_stamps:
+	if int(ownership_info.get("missing_count", 0)) > 0:
 		stamps = PlayerDeckStore.get_owned_stamps_from_deck(deck_data)
 	else:
 		var deck_stamps = deck_data.get("stamps", [])
@@ -1771,5 +3235,9 @@ func _on_edit_deck_pressed(deck_data: Dictionary) -> void:
 
 	dragged_print_id = ""
 	_refresh_selected_deck_stamps()
+	_reset_codex_scroll()
+	editing_codex_opened_signature = _get_editing_codex_signature()
+	# Opened, or switched to from another open codex: its count is not news.
+	shown_codex_count = -1
 	_update_deck_editor_state()
 	_show_page(stamp_browser_controller.get_current_page())

@@ -84,7 +84,7 @@ func _fill_list() -> void:
 		if !(deck is Dictionary):
 			continue
 		_deck_ids.append(str(deck.get("deck_id", "")))
-		_list.add_item(str(deck.get("name", tr("Unnamed codex"))))
+		_list.add_item(PlayerDeckStore.get_deck_display_name(deck))
 		if _deck_ids[-1] == current_deck_id:
 			selected_index = _deck_ids.size() - 1
 	if !_deck_ids.is_empty():

@@ -29,7 +29,10 @@ instance uniform vec2 stamp_anchor = vec2(0.0);
 instance uniform float stamp_fill = 0.0;
 // UiPalette.INK, for re-inked art.
 uniform vec4 ink_color : source_color = vec4(0.090196, 0.172549, 0.262745, 1.0);
-// 1 for black art to re-ink in ink_color.
+// UiPalette.INK_INACTIVE, for the re-inked art of a button out of use.
+uniform vec4 inactive_color : source_color = vec4(0.941176, 0.670588, 0.701961, 1.0);
+// 1 for black art to re-ink in ink_color, 2 to re-ink it in inactive_color
+// (InkStampMaterial follows a button's disabled state).
 instance uniform float stamp_reink = 0.0;
 
 varying vec2 local_position;
@@ -41,7 +44,8 @@ void vertex() {
 void fragment() {
 	if (stamp_reink > 0.5) {
 		float lightness = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
-		COLOR.rgb = mix(ink_color.rgb, vec3(1.0), lightness);
+		vec3 ink = stamp_reink > 1.5 ? inactive_color.rgb : ink_color.rgb;
+		COLOR.rgb = mix(ink, vec3(1.0), lightness);
 	}
 	vec2 mask_size = vec2(textureSize(stamp_mask, 0));
 	vec2 offset = vec2(fract(stamp_seed * 0.6180339), fract(stamp_seed * 0.7548777)) * mask_size;

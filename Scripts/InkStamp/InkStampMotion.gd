@@ -21,6 +21,15 @@ const STAMP_MAX_TILT: float = 6.0
 const DISSOLVE_SECONDS: float = 0.4
 ## Between one item and the next, both ways.
 const ITEM_STAGGER_SECONDS: float = 0.07
+## A button lands with a thick stamp's thud: button_thick_stamp_1..3, one at
+## random (SFXManager never picks the same one twice in a row). Each
+## recording's hit is STAMP_SOUND_HIT_SECONDS in, so it starts that much
+## before the landing. As recorded they are as loud as the crown forming,
+## louder than a capture, so they play STAMP_SOUND_VOLUME_DB lower: under a
+## click's loudness, so a whole top bar stamping in stays in the background.
+const STAMP_SOUND: String = "button_thick_stamp"
+const STAMP_SOUND_HIT_SECONDS: float = 0.015
+const STAMP_SOUND_VOLUME_DB: float = -18.0
 
 static var _dissolve_material: ShaderMaterial
 
@@ -34,6 +43,16 @@ static func stamp_in(tween: Tween, item: Control, delay: float) -> void:
 	tween.tween_property(item, "scale", Vector2.ONE, STAMP_SECONDS).set_delay(delay).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tween.tween_property(item, "rotation", 0.0, STAMP_SECONDS).set_delay(delay).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tween.tween_property(item, "modulate:a", 1.0, STAMP_SECONDS * 0.5).set_delay(delay)
+	# Only buttons thud: the main menu's version line is stamped in too, but
+	# quietly. A tween killed before the landing plays nothing.
+	if item is BaseButton:
+		tween.tween_callback(func() -> void: _play_stamp_sound()).set_delay(maxf(0.0, delay + STAMP_SECONDS - STAMP_SOUND_HIT_SECONDS))
+
+static func _play_stamp_sound() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var sfx: Node = tree.root.get_node_or_null("SFXManager") if tree != null else null
+	if sfx != null:
+		sfx.play_pitched(STAMP_SOUND, 1.0, STAMP_SOUND_VOLUME_DB)
 
 ## Adds the item's dissolve to the tween. Settle it once the tween is done.
 static func dissolve_out(tween: Tween, item: Control, delay: float) -> void:

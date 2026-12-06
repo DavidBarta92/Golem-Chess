@@ -130,7 +130,9 @@ texture_normal = ExtResource("11_if7li")
 script = ExtResource("2_feature_btn_script")
 feature_id = "collection"
 target_scene_path = "res://Scenes/Collection.tscn"
+open_sound = "flip_collection"
 metadata/sfx_click = "collection_button_click"
+metadata/sfx_hover = "flip"
 
 [node name="PuzzlesButton" type="TextureButton" parent="."]
 material = ExtResource("96_watercolour_only")

@@ -106,9 +106,18 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	if _shadow != null:
 		_shadow.draw(to_canvas_item, area)
 	var margins: Vector4i = patch_margins(shape)
+	var target: Rect2 = area.grow(PAD)
+	# A control smaller than the print's two corners together (a pill 36
+	# high on corners of 20) would have them overlap, and each end would be
+	# the top of one corner meeting the bottom of the other, as if cut in
+	# half. The whole print is drawn that much smaller instead.
+	var fit: float = minf(1.0, minf(target.size.x / float(margins.x + margins.z), target.size.y / float(margins.y + margins.w)))
+	if fit < 1.0:
+		_draw_print_scaled(to_canvas_item, target, print_texture, margins, fit)
+		return
 	RenderingServer.canvas_item_add_nine_patch(
 		to_canvas_item,
-		area.grow(PAD),
+		target,
 		Rect2(Vector2.ZERO, print_texture.get_size()),
 		print_texture.get_rid(),
 		Vector2(margins.x, margins.y),
@@ -116,6 +125,42 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 		RenderingServer.NINE_PATCH_TILE,
 		RenderingServer.NINE_PATCH_TILE
 	)
+
+## The print `fit` times its size, in nine pieces drawn one by one: a
+## nine-patch draws its corners at full size. The edges and the middle are cut
+## from the print at the same scale where it has enough of them, so the specks
+## keep one size, and stretched where it has not. Drawn in the control's own
+## units, so the live blot (Shaders/ink_frame.gdshader) still lines up with
+## the hover's ink.
+static func _draw_print_scaled(canvas_item: RID, target: Rect2, print_texture: Texture2D, margins: Vector4i, fit: float) -> void:
+	var source_size: Vector2 = print_texture.get_size()
+	var columns: Array = _piece_spans(target.position.x, target.size.x, source_size.x, margins.x, margins.z, fit)
+	var rows: Array = _piece_spans(target.position.y, target.size.y, source_size.y, margins.y, margins.w, fit)
+	for row: Array in rows:
+		for column: Array in columns:
+			if column[1] <= 0.01 or row[1] <= 0.01:
+				continue
+			RenderingServer.canvas_item_add_texture_rect_region(
+				canvas_item,
+				Rect2(column[0], row[0], column[1], row[1]),
+				print_texture.get_rid(),
+				Rect2(column[2], row[2], column[3], row[3])
+			)
+
+## Along one axis, the near corner, the middle and the far corner, each as
+## [where it starts, how long it is drawn, where it starts in the print, how
+## much of the print it takes].
+static func _piece_spans(start: float, length: float, source_length: float, near: int, far: int, fit: float) -> Array:
+	var near_drawn: float = float(near) * fit
+	var far_drawn: float = float(far) * fit
+	var middle_drawn: float = maxf(0.0, length - near_drawn - far_drawn)
+	var middle_room: float = source_length - float(near + far)
+	var middle_taken: float = minf(middle_room, middle_drawn / fit)
+	return [
+		[start, near_drawn, 0.0, float(near)],
+		[start + near_drawn, middle_drawn, float(near) + (middle_room - middle_taken) * 0.5, middle_taken],
+		[start + length - far_drawn, far_drawn, source_length - float(far), float(far)],
+	]
 
 func _print_for(canvas_item: RID) -> Texture2D:
 	if !_prints_loaded:

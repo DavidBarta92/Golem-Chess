@@ -7,9 +7,17 @@ const MAX_DECK_SIZE: int = 15
 const MAX_COPIES_PER_STAMP: int = 2
 const DEFAULT_DECK_ID: String = "default_new"
 const DEFAULT_DECK_NAME: String = "New"
+## The name the starting codex gets when Grandpa hands it over.
+const GRANDPA_DECK_NAME_KEY: String = "REWARD_GRANDPA_DECK_NAME"
+## Earlier translations of that name, still in saves.
+const LEGACY_GRANDPA_DECK_NAMES: Array[String] = ["Nagypapa codexe"]
 
 var deck_data: Dictionary = {}
 var is_loaded: bool = false
+var _grandpa_deck_names: Array[String] = []
+## The sets a codex can be of, as Stamp.Set lists them.
+const CODEX_SET_IDS: Array[String] = ["Animals", "Flora", "Celestials", "Archetypes", "Courtyard", "Structures"]
+var _set_ids_by_name: Dictionary = {}
 
 func ensure_loaded() -> void:
 	if is_loaded:
@@ -46,6 +54,63 @@ func get_deck(deck_id: String) -> Dictionary:
 		if deck is Dictionary && str(deck.get("deck_id", "")) == deck_id:
 			return deck.duplicate(true)
 	return {}
+
+## The name to show for a codex. The starting codex is named once, in the
+## language the game was in when Grandpa handed it over; until the player
+## renames it, it shows in the language the game is in now.
+func get_deck_display_name(deck: Dictionary) -> String:
+	var deck_name: String = str(deck.get("name", "")).strip_edges()
+	if str(deck.get("deck_id", "")) == DEFAULT_DECK_ID and _get_grandpa_deck_names().has(deck_name):
+		return tr(GRANDPA_DECK_NAME_KEY)
+	var generated_name: String = _translate_generated_deck_name(deck_name)
+	if !generated_name.is_empty():
+		return generated_name
+	return deck_name if !deck_name.is_empty() else tr("Unnamed codex")
+
+## A name the codex editor gave from a set and a number ("Udvar 2", saved in
+## the language of the day) reads in the current language ("Courtyard 2"), as
+## the starting codex's does. Anything else is the player's and stays as typed.
+func _translate_generated_deck_name(deck_name: String) -> String:
+	var split_at: int = deck_name.rfind(" ")
+	if split_at <= 0:
+		return ""
+	var number_text: String = deck_name.substr(split_at + 1)
+	if !number_text.is_valid_int() or int(number_text) <= 0:
+		return ""
+	var set_id: String = str(_get_set_ids_by_name().get(deck_name.substr(0, split_at).strip_edges(), ""))
+	if set_id.is_empty():
+		return ""
+	return "%s %d" % [tr(set_id), int(number_text)]
+
+## Every set's name in every language the game has -> the set's id.
+func _get_set_ids_by_name() -> Dictionary:
+	if !_set_ids_by_name.is_empty():
+		return _set_ids_by_name
+	for set_id in CODEX_SET_IDS:
+		_set_ids_by_name[set_id] = set_id
+	for path in ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()):
+		var translation := load(str(path)) as Translation
+		if translation == null:
+			continue
+		for set_id in CODEX_SET_IDS:
+			var message: String = str(translation.get_message(set_id)).strip_edges()
+			if !message.is_empty():
+				_set_ids_by_name[message] = set_id
+	return _set_ids_by_name
+
+## Grandpa's codex in every language the game has, and as earlier saves wrote it.
+func _get_grandpa_deck_names() -> Array[String]:
+	if !_grandpa_deck_names.is_empty():
+		return _grandpa_deck_names
+	_grandpa_deck_names = LEGACY_GRANDPA_DECK_NAMES.duplicate()
+	for path in ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()):
+		var translation := load(str(path)) as Translation
+		if translation == null:
+			continue
+		var message: String = str(translation.get_message(GRANDPA_DECK_NAME_KEY))
+		if !message.is_empty() and !_grandpa_deck_names.has(message):
+			_grandpa_deck_names.append(message)
+	return _grandpa_deck_names
 
 func list_playable_decks() -> Array:
 	ensure_loaded()
@@ -141,6 +206,8 @@ func _get_stamp_set_for_code(stamp_code: String) -> String:
 	var stamp: Stamp = StampLibrary.get_stamp_by_code(stamp_code)
 	return stamp.Set if stamp != null else ""
 
+## The entries of a codex the player still has copies for. Each keeps its slot,
+## so the pages show a gap where a missing stamp was.
 func get_owned_stamps_from_deck(deck: Dictionary) -> Array:
 	ensure_loaded()
 	PlayerCollectionStore.ensure_loaded()
@@ -152,12 +219,13 @@ func get_owned_stamps_from_deck(deck: Dictionary) -> Array:
 	if !(stamps is Array):
 		return owned_stamps
 
-	for deck_stamp in stamps:
+	for index in range(stamps.size()):
+		var deck_stamp = stamps[index]
 		var normalized_stamp: Dictionary = {}
 		if deck_stamp is Dictionary:
-			normalized_stamp = _normalize_deck_stamp(deck_stamp, owned_stamps.size())
+			normalized_stamp = _normalize_deck_stamp(deck_stamp, index)
 		else:
-			normalized_stamp = _create_legacy_deck_stamp(str(deck_stamp), owned_stamps.size())
+			normalized_stamp = _create_legacy_deck_stamp(str(deck_stamp), index)
 
 		var stamp_code: String = str(normalized_stamp.get("stamp_code", "")).strip_edges()
 		if stamp_code.is_empty():
@@ -169,7 +237,6 @@ func get_owned_stamps_from_deck(deck: Dictionary) -> Array:
 		if !_owns_deck_stamp_copy(normalized_stamp, print_counts):
 			continue
 
-		normalized_stamp["slot"] = owned_stamps.size()
 		owned_stamps.append(normalized_stamp)
 	return owned_stamps
 
@@ -300,6 +367,11 @@ func record_deck_result(deck_id: String, player_won: bool) -> void:
 		deck_data["decks"] = decks
 		save_decks()
 		return
+
+## Whether `stamps` are the codex's own stamps in the same order: saved over
+## it, they would keep its record (save_existing_deck).
+func has_same_stamps(deck: Dictionary, stamps: Array) -> bool:
+	return _get_deck_stamp_signature(_normalize_deck_stamps(stamps)) == _get_deck_stamp_signature(deck.get("stamps", []))
 
 ## {"played": n, "won": n} since the codex last changed.
 func get_deck_stats(deck: Dictionary) -> Dictionary:

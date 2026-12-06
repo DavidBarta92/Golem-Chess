@@ -58,6 +58,10 @@ func show_buy_packs() -> void:
 func is_buy_packs_modal_open() -> bool:
 	return shop != null and shop.is_open()
 
+## A pack is being opened (or handed over) over the album.
+func is_opening_pack() -> bool:
+	return overlay != null and overlay.is_active()
+
 func open_pack() -> void:
 	if !overlay.can_open():
 		return

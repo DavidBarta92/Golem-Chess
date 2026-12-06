@@ -57,7 +57,7 @@ func _populate_deck_options() -> void:
 			continue
 
 		var deck_id: String = str(deck.get("deck_id", ""))
-		var deck_name: String = str(deck.get("name", "Unnamed codex"))
+		var deck_name: String = PlayerDeckStore.get_deck_display_name(deck)
 		deck_ids.append(deck_id)
 		ai_deck_ids.append(deck_id)
 		deck_option_button.add_item(deck_name)
