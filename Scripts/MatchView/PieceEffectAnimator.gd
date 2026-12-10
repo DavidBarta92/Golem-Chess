@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PieceMoveAnimator = preload("res://Scripts/MatchView/PieceMoveAnimator.gd")
+const PieceBacklight = preload("res://Scripts/MatchView/PieceBacklight.gd")
 const PIECE_CAPTURE_SPARKLE_SHADER: Shader = preload("res://Shaders/piece_capture_sparkle.gdshader")
 const BOMB_WARNING_TEXTURE: Texture2D = preload("res://Assets/stamp_pattern_bomb.svg")
 const BOMB_WARNING_Z_OFFSET: int = 7
@@ -211,7 +212,22 @@ func create_attach_point_light(holder: Sprite2D) -> PointLight2D:
 	point_light.shadow_item_cull_mask = piece_light_occluder_mask
 	parent_node.add_child(point_light)
 	point_light.global_position = get_piece_light_global_position(holder, holder.texture)
+	watch_backlight(point_light, get_holder_board_pos(holder))
 	return point_light
+
+## The light also lights the backs of the pieces round it (PieceBacklight),
+## as strongly as its energy stands to ATTACH_POINT_LIGHT_ENERGY.
+func watch_backlight(light: PointLight2D, board_pos: Vector2) -> void:
+	var parent_node: Node = get_light_parent()
+	if parent_node == null or pieces_node == null or !MoveRules.is_valid_position(board_pos):
+		return
+	var backlight: Node = parent_node.get_node_or_null(PieceBacklight.NODE_NAME)
+	if backlight == null:
+		backlight = PieceBacklight.new()
+		backlight.name = PieceBacklight.NODE_NAME
+		backlight.shade_name = PIECE_EFFECT_OCCLUSION_DIM_NAME
+		parent_node.add_child(backlight)
+	backlight.watch(light, board_pos, ATTACH_POINT_LIGHT_ENERGY, pieces_node, flipped_view)
 
 func create_affix_sprite_light(holder: Sprite2D) -> PointLight2D:
 	if holder == null or !is_instance_valid(holder):

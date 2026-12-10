@@ -15,6 +15,9 @@
   washes, granulating pigment), the board included; and where to tune both.
 - [Docs/Style/FREEZE_ICE.md](Docs/Style/FREEZE_ICE.md) — the ice on frozen
   pieces: how it animates, reflects and bends, and where to tune it.
+- [Docs/Style/PIECE_BACKLIGHT.md](Docs/Style/PIECE_BACKLIGHT.md) — the light a
+  flash throws on the pieces' backs: the lit copies and shape maps, rebuilding
+  them after a back view changes, and where to tune it.
 - [Docs/PackOpening/PACK_OPENING.md](Docs/PackOpening/PACK_OPENING.md) — opening a
   pack: the steps, rarity and its odds, where to tune it, the sounds.
 - [Docs/Cutting/CUTTING.md](Docs/Cutting/CUTTING.md) — mouse cuts against a line or
@@ -48,3 +51,6 @@
 - [Docs/MainMenu/ANNA.md](Docs/MainMenu/ANNA.md) — Anna on the main menu: her
   drawn layers, rebuilding the rig after a redraw, the bones and what each
   moves, and where to tune her idle motion.
+- [Docs/DemoBuild/DEMO_BUILD.md](Docs/DemoBuild/DEMO_BUILD.md) — the demo build:
+  the Demo export presets, what they leave out past the story lock, and how far
+  the demo goes.

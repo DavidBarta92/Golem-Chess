@@ -698,6 +698,9 @@ window (A three times, debug builds) has a button that lifts it or puts it back,
 to try the code again. `debug_jump_to_node_id` past the lock still stops at the
 lock until the code is typed.
 
+The Demo export presets go further: a demo build does not contain what is past
+the lock at all. See [Docs/DemoBuild/DEMO_BUILD.md](../Docs/DemoBuild/DEMO_BUILD.md).
+
 ## Testing without playing through
 
 `story_definition.tres` has a **Debug** group:

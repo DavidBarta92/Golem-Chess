@@ -13,6 +13,8 @@ const STORY_DEFINITION_PATH: String = "res://Story/story_definition.tres"
 const GAME_SCENE_PATH: String = "res://Scenes/main.tscn"
 const COMIC_SCENE_PATH: String = "res://Scenes/Comic/StoryComicScene.tscn"
 const HUB_SCENE_PATH: String = "res://Scenes/MainMenu.tscn"
+## The custom feature of the Demo export presets.
+const DEMO_FEATURE: String = "demo"
 
 ## What a run of comic pages does when its last panel has been revealed.
 enum ComicEnd { COMPLETE_NODE, RETURN_TO_HUB, RESTART_NODE }
@@ -64,10 +66,13 @@ func _get_next_index() -> int:
 	return -1
 
 ## Whether the story waits at this version's lock right now: the player has
-## played up to it, and the unlock code has not been typed on this save.
+## played up to it, and the unlock code has not been typed on this save. In a
+## demo (Docs/DemoBuild/DEMO_BUILD.md) the lock is where its story ends.
 func is_story_locked() -> bool:
 	var index: int = _get_next_index()
-	return index >= 0 and _is_locked_at(index)
+	if index < 0:
+		return OS.has_feature(DEMO_FEATURE)
+	return _is_locked_at(index)
 
 ## The unlock code the main menu listens for, in lower case; empty when the
 ## lock cannot be lifted.

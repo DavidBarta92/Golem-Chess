@@ -891,7 +891,25 @@ func _bind_set_tags() -> void:
 		tag.tooltip_text = tr(set_id)
 		_build_set_tag_click_mask(tag)
 		_connect_once(tag.pressed, Callable(self, "_on_set_tag_pressed").bind(set_id))
+	_hide_empty_set_tags()
 	_apply_set_tag_states()
+
+## A set with no stamp in the game - a demo leaves whole sets out - has no tag;
+## the others move up into the first places.
+func _hide_empty_set_tags() -> void:
+	var sets: Dictionary = {}
+	for stamp in StampLibrary.all_stamps.values():
+		sets[(stamp as Stamp).Set] = true
+	var places: Array[float] = []
+	for tag in set_tags.values():
+		places.append((tag as Control).position.x)
+	for set_id in set_tags.keys():
+		var tag: Control = set_tags[set_id]
+		tag.visible = sets.has(set_id)
+		if tag.visible:
+			tag.position.x = places.pop_front()
+		else:
+			set_tags.erase(set_id)
 
 # The shade covers the lower third of the part of the tag that still shows
 # above the book's top edge.
