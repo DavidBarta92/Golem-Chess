@@ -3,23 +3,23 @@
   <defs>
     <style>
       .cls-1 {
-        fill: #2b5096;
+        fill: #1c395c;
       }
 
       .cls-2 {
-        fill: #f9afb2;
+        fill: #f39ea5;
       }
 
       .cls-3 {
-        fill: #466bb7;
+        fill: #3e649e;
       }
 
       .cls-4 {
-        fill: #fbecde;
+        fill: #fcf1e3;
       }
 
       .cls-5 {
-        fill: #fad8ba;
+        fill: #fcddb8;
       }
     </style>
   </defs>

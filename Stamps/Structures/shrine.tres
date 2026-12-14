@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="2_32wpv"]
 [ext_resource type="Texture2D" uid="uid://dekese2ikor8o" path="res://Assets/Stamps/Structures/shrine_1.png" id="3_32wpv"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_bwby6"]
+[ext_resource type="Resource" uid="uid://tbeifjlvrq3u" path="res://PieceVisualSets/Structures/shrine.tres" id="4_pvis"]
 
 [resource]
 script = ExtResource("2_32wpv")
@@ -12,6 +13,7 @@ stamp_code = "shrine"
 Set = "Structures"
 estimated_value = 17.38
 stamp_art = ExtResource("3_32wpv")
+piece_visuals = ExtResource("4_pvis")
 white_piece_texture = ExtResource("3_bwby6")
 black_piece_texture = ExtResource("1_p6wxo")
 description = "No special effect."
