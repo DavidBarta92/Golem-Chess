@@ -26,6 +26,11 @@ func _on_reward_ready(granted_now: bool) -> void:
 		return
 
 	var stamp_names: Array[String] = boss.get_deck_stamp_names() if boss != null else DeckManager.create_starting_deck()
+	hand_over_codex(stamp_names)
+
+## The handover itself, with no scene: the developer tools' story jump
+## (Scripts/Dev/FreshStart.gd) calls it when it jumps past this reward.
+static func hand_over_codex(stamp_names: Array[String]) -> void:
 	_ensure_saved_deck(stamp_names)
 	# The codex comes with its copies: each slot takes one of the collection's.
 	if PlayerCollectionStore.settle_codex_copies() > 0:
@@ -53,8 +58,8 @@ func get_presented_stamps() -> Array[Stamp]:
 ## renamed, so the player ends up with a single copy of it. Any other deck with
 ## these exact stamps (one the player saved themselves) keeps its name and is
 ## only selected. With neither, the deck is saved afresh.
-func _ensure_saved_deck(stamp_names: Array[String]) -> void:
-	var deck_name: String = tr(DECK_NAME_KEY)
+static func _ensure_saved_deck(stamp_names: Array[String]) -> void:
+	var deck_name: String = str(TranslationServer.translate(DECK_NAME_KEY))
 	for deck in PlayerDeckStore.list_decks():
 		if !(deck is Dictionary):
 			continue

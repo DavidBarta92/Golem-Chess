@@ -18,6 +18,7 @@ uniform float edge_softness : hint_range(0.0, 0.08) = 0.015;
 
 #include "res://Shaders/foil_on_white.gdshaderinc"
 #include "res://Shaders/stamp_ink_blot.gdshaderinc"
+#include "res://Shaders/stamp_halftone.gdshaderinc"
 
 void vertex() {
 	foil_stamp_uv = foil_stamp_uv_of(VERTEX);
@@ -105,6 +106,9 @@ void fragment() {
 	vec3 color = (source_art.rgb * art_alpha + frame_color) / max(alpha, 0.0001);
 	// The ink blot takes ink away towards the stamp's white paper, rather than
 	// letting the coloured square beneath show through the art.
-	color = mix(vec3(1.0), color, stamp_blot_density(stamp_blot_position));
-	COLOR = vec4(foil_on_white_tint(color, foil_stamp_uv), alpha * COLOR.a);
+	vec4 printed = stamp_halftone_ink(color, stamp_blot_position);
+	vec3 screened = mix(vec3(1.0), printed.rgb, stamp_blot_density(stamp_blot_position) * printed.a);
+	// A foil on the white parts is laid over the print, so it takes the art's
+	// own hard edges rather than the screen's dots.
+	COLOR = vec4(foil_on_white_over_print(screened, color, foil_stamp_uv), alpha * COLOR.a);
 }

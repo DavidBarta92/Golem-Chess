@@ -82,6 +82,13 @@ var next_boss_stakes_label: Label
 var quest_dev_status_label: Label
 var bourse_dev_status_label: Label
 var story_lock_dev_button: Button
+var story_progress_option: OptionButton
+var story_progress_status_label: Label
+var multiplayer_dev_status_label: Label
+var new_player_dev_status_label: Label
+## Where the next section built in code goes when it is put under the
+## developer window's title (_add_dev_section).
+var dev_top_section_index: int = 1
 var dev_draw_point_playing: bool = false
 
 func _ready():
@@ -98,6 +105,10 @@ func _ready():
 	# player who quit mid-fight must not have their next result reported
 	# against a boss node they walked away from.
 	StoryManager.clear_active_match()
+
+	# Debug builds: the start point a fresh start for a new player asked for.
+	if SaveIO.fresh_start != null:
+		SaveIO.fresh_start.apply_pending()
 
 	if StoryManager.should_block_hub():
 		call_deferred("launch_blocking_story_node")
@@ -132,8 +143,12 @@ func _ready():
 	_connect_once(open_ai_logs_button.pressed, Callable(self, "_on_open_ai_logs_button_pressed"))
 	_connect_once(reset_balance_sessions_button.pressed, Callable(self, "_on_reset_balance_sessions_button_pressed"))
 	_update_ai_vs_ai_deck_controls()
-	_build_quest_dev_tools()
+	# These go under the window's title, in this order.
+	_build_new_player_dev_tools()
+	_build_multiplayer_dev_tools()
+	_build_story_progress_dev_tools()
 	_build_story_lock_dev_tools()
+	_build_quest_dev_tools()
 	_build_bourse_dev_tools()
 	_make_dev_tools_scrollable()
 	SFXManager.play("mainmenu_drawing")
@@ -344,6 +359,10 @@ func show_dev_tools_window() -> void:
 	sync_dev_tools_from_config()
 	_populate_ai_vs_ai_deck_options()
 	_update_ai_vs_ai_deck_controls()
+	# A story quest claimed on the menu moves the story on.
+	_populate_story_progress_options()
+	if new_player_dev_status_label != null:
+		_update_new_player_dev_status()
 	ai_vs_ai_unlock_presses = 0
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	# Below the top bar, which is drawn over windows, title bar and all; as tall
@@ -404,18 +423,168 @@ func _build_quest_dev_tools() -> void:
 	section.add_child(quest_dev_status_label)
 	_update_quest_dev_status()
 
+## A section of the developer window: a title, after a line. `near_top` puts
+## it under the window's own title, after the sections put there before it,
+## rather than at the end.
+func _add_dev_section(section_name: String, title_text: String, near_top: bool = false) -> VBoxContainer:
+	var separator := HSeparator.new()
+	var section := VBoxContainer.new()
+	section.name = section_name
+	var title := Label.new()
+	title.text = title_text
+	section.add_child(title)
+	if near_top:
+		dev_tools_root.add_child(section)
+		dev_tools_root.move_child(section, dev_top_section_index)
+		dev_tools_root.add_child(separator)
+		dev_tools_root.move_child(separator, dev_top_section_index + 1)
+		dev_top_section_index += 2
+	else:
+		dev_tools_root.add_child(separator)
+		dev_tools_root.add_child(section)
+	return section
+
+## For showing the game at an event: a fresh start for the next player, the
+## same as Ctrl+Shift+N on any screen (Scripts/Dev/FreshStart.gd), and coins
+## for the one playing.
+func _build_new_player_dev_tools() -> void:
+	if !is_dev_tools_available() or new_player_dev_status_label != null or SaveIO.fresh_start == null:
+		return
+	var section := _add_dev_section("NewPlayerSection", "New player (on any screen: Ctrl+Shift+N fresh start, Ctrl+Shift+M jump to the menu)", true)
+	var buttons := HFlowContainer.new()
+	section.add_child(buttons)
+	var actions: Array = [
+		["Fresh start...", _on_dev_fresh_start_pressed],
+		["+%d coins (a pack)" % PlayerProgressStore.PACK_COST, _on_dev_add_coins_pressed.bind(PlayerProgressStore.PACK_COST)],
+		["+%d coins" % (PlayerProgressStore.PACK_COST * 10), _on_dev_add_coins_pressed.bind(PlayerProgressStore.PACK_COST * 10)],
+		["Every stamp (%d free copies of each)" % PlayerDeckStore.MAX_COPIES_PER_STAMP, _on_dev_unlock_every_stamp_pressed],
+		["Open backups folder", _on_dev_open_backups_pressed],
+	]
+	for action in actions:
+		var button := Button.new()
+		button.text = action[0]
+		button.pressed.connect(action[1])
+		buttons.add_child(button)
+	new_player_dev_status_label = Label.new()
+	new_player_dev_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	section.add_child(new_player_dev_status_label)
+	_update_new_player_dev_status()
+
+func _on_dev_fresh_start_pressed() -> void:
+	SaveIO.fresh_start.ask()
+
+func _on_dev_add_coins_pressed(amount: int) -> void:
+	PlayerProgressStore.add_points(amount)
+	update_points_hud()
+	_update_new_player_dev_status()
+
+func _on_dev_open_backups_pressed() -> void:
+	var folder: String = SaveIO.fresh_start.get_backup_folder()
+	DirAccess.make_dir_recursive_absolute(folder)
+	OS.shell_open(folder)
+
+## Every print in the album, foils and full arts too, with enough free copies
+## for any codex. The Collection button shows from Boss 2 on.
+func _on_dev_unlock_every_stamp_pressed() -> void:
+	var added: int = SaveIO.fresh_start.unlock_every_stamp()
+	var note: String = "Every stamp is in the collection: %d copies added, so each print has %d free copies." % [added, PlayerDeckStore.MAX_COPIES_PER_STAMP]
+	if !StoryProgressStore.is_feature_unlocked(StoryFeatures.COLLECTION):
+		note += " The Collection itself opens after Boss 2."
+	_update_new_player_dev_status(note)
+
+func _update_new_player_dev_status(note: String = "") -> void:
+	var lines: Array[String] = []
+	if !note.is_empty():
+		lines.append(note)
+	lines.append("Coins: %d. Each fresh start moves the save into its own folder under the backups, so the oldest one there is the save from before the first fresh start." % PlayerProgressStore.get_points())
+	new_player_dev_status_label.text = "\n".join(lines)
+
+## The multiplayer screen (Scenes/MultiplayerMenu.tscn), which the phone on
+## the menu does not open yet: host and join, the server room and, while Steam
+## runs, a friends-only Steam lobby and Steam quick match.
+func _build_multiplayer_dev_tools() -> void:
+	if !is_dev_tools_available() or multiplayer_dev_status_label != null:
+		return
+	var section := _add_dev_section("MultiplayerSection", "Multiplayer", true)
+	var button := Button.new()
+	button.text = "Open multiplayer (play with Steam friends)"
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.pressed.connect(_on_multiplayer_button_pressed)
+	section.add_child(button)
+	multiplayer_dev_status_label = Label.new()
+	multiplayer_dev_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if SteamManager.is_available():
+		multiplayer_dev_status_label.text = "Steam is running: 'Steam: Invite a Friend' there opens a friends-only lobby and Steam's invite dialog."
+	else:
+		multiplayer_dev_status_label.text = "Steam is not running, so that screen has no Steam buttons, only host, join and the server room."
+	section.add_child(multiplayer_dev_status_label)
+
+## Where the story save stands: the node picked becomes the next one to play,
+## as if the player had just reached it (StoryManager.set_progress_to_node).
+## Set reloads the menu, Set and play starts the node as well.
+func _build_story_progress_dev_tools() -> void:
+	if !is_dev_tools_available() or story_progress_option != null or SaveIO.fresh_start == null:
+		return
+	var section := _add_dev_section("StoryProgressSection", "Story progress (the next node to play)", true)
+	var row := HBoxContainer.new()
+	section.add_child(row)
+	story_progress_option = OptionButton.new()
+	story_progress_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story_progress_option.fit_to_longest_item = false
+	story_progress_option.clip_text = true
+	row.add_child(story_progress_option)
+	var actions: Array = [
+		["Set", _on_story_progress_set_pressed.bind(false)],
+		["Set and play", _on_story_progress_set_pressed.bind(true)],
+	]
+	for action in actions:
+		var button := Button.new()
+		button.text = action[0]
+		button.pressed.connect(action[1])
+		row.add_child(button)
+	story_progress_status_label = Label.new()
+	story_progress_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	section.add_child(story_progress_status_label)
+	_populate_story_progress_options()
+
+## Every story node under its chapter, then the end of the story; the node the
+## save stands at is selected. The same list as Ctrl+Shift+M's.
+func _populate_story_progress_options() -> void:
+	if story_progress_option == null:
+		return
+	SaveIO.fresh_start.fill_story_points(story_progress_option, StoryManager.get_progress_node_id())
+	_update_story_progress_status()
+
+func _update_story_progress_status() -> void:
+	var current_id: String = StoryManager.get_progress_node_id()
+	var lines: Array[String] = ["The save stands at %s." % ("'%s'" % current_id if !current_id.is_empty() else "the end of the story")]
+	if StoryManager.is_story_locked():
+		lines.append("The story waits at the lock there: lift it below to play on.")
+	var jump_id: String = StoryManager.story_definition.debug_jump_to_node_id.strip_edges()
+	if !jump_id.is_empty():
+		lines.append("debug_jump_to_node_id is '%s' in story_definition.tres: every node before it counts as done, whatever is set here." % jump_id)
+	lines.append("Set rewrites story_progress.json (the nodes before it done, their buttons and packs unlocked, later rewards paid again; past Boss 1's reward Grandpa's codex is handed over) and reloads the menu. An intro node starts at once, as at launch.")
+	story_progress_status_label.text = "\n".join(lines)
+
+func _on_story_progress_set_pressed(and_play: bool) -> void:
+	var index: int = story_progress_option.selected
+	if index < 0:
+		return
+	var node_id: String = str(story_progress_option.get_item_metadata(index))
+	if !SaveIO.fresh_start.move_story_to(node_id):
+		story_progress_status_label.text = "No story node '%s'." % node_id
+		return
+	if and_play and StoryManager.has_pending_node():
+		StoryManager.start_current_node()
+	else:
+		SceneTransition.change_scene(StoryManager.HUB_SCENE_PATH)
+
 ## Lifts this version's story lock or puts it back, to try the unlock code
 ## again.
 func _build_story_lock_dev_tools() -> void:
 	if !is_dev_tools_available() or story_lock_dev_button != null:
 		return
-	dev_tools_root.add_child(HSeparator.new())
-	var section := VBoxContainer.new()
-	section.name = "StoryLockSection"
-	dev_tools_root.add_child(section)
-	var title := Label.new()
-	title.text = "Story lock (story_definition.tres: from '%s', code '%s')" % [StoryManager.story_definition.locked_from_node_id, StoryManager.get_unlock_code()]
-	section.add_child(title)
+	var section := _add_dev_section("StoryLockSection", "Story lock (story_definition.tres: from '%s', code '%s')" % [StoryManager.story_definition.locked_from_node_id, StoryManager.get_unlock_code()], true)
 	story_lock_dev_button = Button.new()
 	story_lock_dev_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	story_lock_dev_button.pressed.connect(_on_story_lock_dev_button_pressed)
@@ -425,6 +594,7 @@ func _build_story_lock_dev_tools() -> void:
 func _on_story_lock_dev_button_pressed() -> void:
 	StoryProgressStore.set_story_lock_lifted(!StoryProgressStore.is_story_lock_lifted())
 	_update_story_lock_dev_button()
+	_populate_story_progress_options()
 
 func _update_story_lock_dev_button() -> void:
 	story_lock_dev_button.text = "Lock again (lifted on this save)" if StoryProgressStore.is_story_lock_lifted() else "Lift (locked on this save)"

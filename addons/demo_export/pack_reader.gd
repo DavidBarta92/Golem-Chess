@@ -9,6 +9,8 @@ const FLAG_ENCRYPTED_LIST: int = 1
 const LIST_OFFSET_VERSION: int = 3
 const RESERVED_BYTES: int = 16 * 4
 const MD5_BYTES: int = 16
+## Where a pack taken out of a zip is put to be read.
+const ZIPPED_PACK_PATH: String = "res://.godot/demo_export/zipped_build.pck"
 
 ## Paths without the res://; empty when the file cannot be read.
 static func list_files(path: String) -> PackedStringArray:
@@ -64,10 +66,31 @@ static func _find_pack(file: FileAccess) -> int:
 	file.seek(start)
 	return start if file.get_32() == MAGIC else -1
 
+## A zipped pack lists its files as they are. A macOS export is a zipped .app
+## with the pack inside it: then the pack's files are listed, not the bundle's.
 static func _list_zip(path: String) -> PackedStringArray:
 	var reader := ZIPReader.new()
 	if reader.open(path) != OK:
 		return PackedStringArray()
 	var files: PackedStringArray = reader.get_files()
+	for entry in files:
+		if entry.get_extension().to_lower() == "pck":
+			var pack: PackedByteArray = reader.read_file(entry)
+			reader.close()
+			return _list_pack_bytes(pack)
 	reader.close()
+	return files
+
+## Lists a pack held in memory, through a file in the project's own cache
+## folder (never user://, which is the game's save folder in the editor).
+static func _list_pack_bytes(pack: PackedByteArray) -> PackedStringArray:
+	var work_dir: String = ProjectSettings.globalize_path(ZIPPED_PACK_PATH.get_base_dir())
+	DirAccess.make_dir_recursive_absolute(work_dir)
+	var file := FileAccess.open(ZIPPED_PACK_PATH, FileAccess.WRITE)
+	if file == null:
+		return PackedStringArray()
+	file.store_buffer(pack)
+	file.close()
+	var files: PackedStringArray = list_files(ZIPPED_PACK_PATH)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ZIPPED_PACK_PATH))
 	return files

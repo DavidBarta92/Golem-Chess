@@ -1,5 +1,9 @@
+@tool
 extends Control
 class_name StampPatternView
+
+# A tool script so a stamp can draw its pattern in the editor too, for
+# Scenes/StampHalftonePreview.tscn.
 
 const PATTERN_SHIMMER_SHADER = preload("res://Shaders/pattern_shimmer.gdshader")
 const GRID_SIZE: int = 5

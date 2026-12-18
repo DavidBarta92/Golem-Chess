@@ -120,6 +120,21 @@ func settle_codex_copies() -> int:
 			_lookups_ready = false
 	return granted
 
+## Gives each print as many copies as it takes for `free_count` of them to be
+## free, saves once, and returns how many copies that took. Nothing is marked
+## new: the developer tools' "every stamp" (Scripts/Dev/FreshStart.gd) puts the
+## whole album in at once.
+func top_up_free_copies(print_ids: Array[String], free_count: int) -> int:
+	ensure_loaded()
+	var added: int = 0
+	for print_id in print_ids:
+		var missing: int = free_count - get_free_count_for_print_id(print_id)
+		if missing > 0 and !_add_print_copy(print_id, missing).is_empty():
+			added += missing
+	if added > 0:
+		save_collection()
+	return added
+
 ## Takes one copy out of the collection for good (a Bourse sale). Only a free
 ## copy can go; false when there is none.
 func remove_free_print_copy(print_id: String) -> bool:

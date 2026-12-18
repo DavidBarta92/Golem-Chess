@@ -3,6 +3,8 @@
 [ext_resource type="Texture2D" uid="uid://bgvpj6vuqpe0i" path="res://Assets/black_knight.png" id="1_acjb7"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="2_p487f"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_bkqd5"]
+[ext_resource type="Texture2D" uid="uid://d0y1trqve4b3d" path="res://Assets/Stamps/Structures/temple.png" id="4_bkqd5"]
+[ext_resource type="Resource" uid="uid://cbg0p4vued4lw" path="res://PieceVisualSets/Structures/temple.tres" id="4_pvis"]
 
 [resource]
 script = ExtResource("2_p487f")
@@ -10,6 +12,8 @@ stamp_name = "Temple"
 stamp_code = "temple"
 Set = "Structures"
 estimated_value = 19.6
+stamp_art = ExtResource("4_bkqd5")
+piece_visuals = ExtResource("4_pvis")
 white_piece_texture = ExtResource("3_bkqd5")
 black_piece_texture = ExtResource("1_acjb7")
 description = "No special effect."

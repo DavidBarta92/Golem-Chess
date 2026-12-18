@@ -550,7 +550,16 @@ func return_to_multiplayer_menu(message: String) -> void:
 	if _has_match_started():
 		_muffle_street()
 	close_game_connection()
-	SceneTransition.change_scene(MULTIPLAYER_MENU_SCENE)
+	_change_scene_after_transition(MULTIPLAYER_MENU_SCENE)
+
+## SceneTransition drops a change asked for while another is under way, and
+## Steam can refuse a lobby before this screen has finished arriving: a lobby
+## that no longer exists answers at once. So wait for the arrival, then leave.
+func _change_scene_after_transition(scene_path: String) -> void:
+	while SceneTransition.is_transition_in_progress():
+		await SceneTransition.transition_finished
+	if is_inside_tree():
+		SceneTransition.change_scene(scene_path)
 
 func _has_match_started() -> bool:
 	var match_board = get_node_or_null("MatchBoard")
@@ -1005,7 +1014,7 @@ func receive_custom_lobby_error(message: String) -> void:
 		if _has_match_started():
 			_muffle_street()
 		close_game_connection()
-		SceneTransition.change_scene("res://Scenes/MultiplayerMenu.tscn")
+		_change_scene_after_transition(MULTIPLAYER_MENU_SCENE)
 
 @rpc("authority", "call_remote", "reliable")
 func receive_custom_room_waiting(message: String) -> void:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PieceVisualSet" format=3 uid="uid://cbg0p4vued4lw"]
+
+[ext_resource type="Script" uid="uid://brv1p4k8s2mty" path="res://Scripts/PieceVisualSet.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://ys0eufy0ry3o" path="res://Assets/temple_front.svg" id="2_front"]
+[ext_resource type="Texture2D" uid="uid://ytsedudqyl51" path="res://Assets/temple_back.svg" id="3_back"]
+[ext_resource type="Texture2D" uid="uid://c3hhja8n74qmq" path="res://Assets/temple.svg" id="4_preview"]
+
+[resource]
+script = ExtResource("1_script")
+white_front = ExtResource("2_front")
+white_back = ExtResource("3_back")
+white_preview = ExtResource("4_preview")
+black_front = ExtResource("2_front")
+black_back = ExtResource("3_back")
+black_preview = ExtResource("4_preview")

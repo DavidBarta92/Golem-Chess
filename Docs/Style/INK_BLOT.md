@@ -124,6 +124,231 @@ materials. A shader of its own includes `ink_blot.gdshaderinc`, passes
 texture's own. The match's room has several full-screen layers; the noise is
 small and cached, so the fill rate is what counts.
 
+## Halftone
+
+The stamps' ink is printed through a screen, the way an offset print is: the
+colour separated into cyan, magenta, yellow and black, and each ink laid down
+whole or not at all where its own turned plate says so, over bare paper.
+
+It is built on ["CMYK Halftone" by OskarGosbol][cmyk-halftone] on
+godotshaders.com, which is MIT licensed - its four turned plates and threshold
+screen are the method here. That shader is for Godot 3, screens a whole
+texture or the screen at once, and samples the screen several times across a
+pixel; this screens each stamp layer in the stamp's own units, draws the paper
+as transparency so the stamp's real paper shows through, and solves each ink's
+coverage rather than sampling for it. The licence notice travels in the
+include's header, as MIT asks.
+
+[cmyk-halftone]: https://godotshaders.com/shader/canvas-item-halftone-shader/
+
+It sits under the blot: the screen is how the ink was put on the paper, the
+blot is where it then soaked in unevenly. A halftone's dots average back to
+the colour they screen, so a stamp keeps the hue its set gave it; what changes
+is that the surface is made of ink and bare paper instead of a flat fill.
+
+### Where it is
+
+Every layer that already takes the stamps' blot, and only those - they share
+one position space, so the plates run across the stamp as one print:
+
+| what | how |
+| --- | --- |
+| the coloured square | the bare paper is taken out of its alpha, so the stamp's own paper shows through the gaps (`stamp_square_gradient.gdshader`) |
+| the art and the role frame | the bare paper is drawn towards the stamp's white instead, so the gaps do not show the square beneath (`stamp_art_mask.gdshader`) |
+| the name, the duration, the effect and trigger icons, a separate role frame | the same, towards white (`stamp_layer.gdshader`) |
+
+**Only the square may take the paper out of its alpha.** Everything else lies
+over the square's ink, where letting the gaps through would show that ink, not
+the paper - and pale lettering, which separates to almost no ink of its own,
+would disappear altogether.
+
+Left out, as with the blot: the stamp's paper face, the pattern's markers,
+the foil's tint and shine.
+
+**A foil on the white parts lifts the screen off itself.** A foil is stamped
+over the print, not printed through the screen with it, so on a print whose
+`FoilStyle.area` is `WHITE_PARTS` - the Courtyard foils - the white lines,
+lettering and icons it takes over keep the hard edges they were drawn with,
+while the printed square around them keeps its grain.
+`foil_on_white_over_print()` in `Shaders/foil_on_white.gdshaderinc` does it,
+and the two layers that are both screened and foiled call it
+(`stamp_art_mask`, `stamp_layer`). Two things had to move:
+
+- The white is looked for in the colour **as drawn**, before the screen.
+  Read off the screened colour, the mask that finds the foil picks up the
+  screen's dots as well, so the foil's own edge comes out ragged.
+- The screen lifts **with how much of the pixel the foil covers**, on a ramp
+  from black to `foil_white_full`, rather than on the narrow
+  `white_start`..`white_full` ramp the tint uses. A hairline's drawn edge is
+  half foil and half print; on the narrow ramp it counts as neither foil nor
+  white, and every hairline keeps a fringe of dots. Measured on a magnified
+  Courtyard foil, the screen moved a line's core by 4.6 of 255 on the narrow
+  ramp and 1.9 on this one - the same as it moves the printed square, which
+  is to say no more than the measurement's own floor.
+
+A foil over the whole stamp is not touched: it is a film over the print, and
+the print under it should show its screen.
+
+### The board
+
+The match board is printed through the same screen, at the same size on
+screen, so a stamp set down on it reads as the same sheet. What takes the
+print is **the board's top face**: its brown frame and every square, the
+squares that come and go included. Not the pieces, not the near side, not the
+room.
+
+Three pieces make that up, and each is there for a reason:
+
+| | |
+| --- | --- |
+| `BoardPrintBackBuffer`, z 221 | a copy of the board as the paint pass left it. The paint pass's own copy was taken *before* that pass drew, so the print needs a fresh one |
+| `BoardPrintFace`, z 222 | one polygon the shape of the board's top face (`BoardVisualController.create_print_overlay`), `Shaders/board_halftone.gdshader`. It reads that copy and prints it. Being a polygon is what keeps the room and the near side out, with no mask to maintain |
+| `PiecePrintKeep`, z 223 | a copy of each piece, a child of its holder, `Shaders/board_halftone_keep.gdshader`. It lays the unprinted picture back in the piece's own silhouette |
+
+**The press has to come after the paint.** The print was first laid on the
+board's own polygons, under the pass, which is where it belongs on paper and
+is exactly wrong here: a Kuwahara filter flattens small detail into strokes,
+and a 2.4 pixel dot is the smallest detail there is. Measured on a flat tile,
+the dots' own contrast is 11.7 of 255 unpainted and the stamps' is 11.6 - the
+same screen - but with the pass over it the surface came out at 6.0 against
+6.2 with no print at all. The filter did not weaken the print; it left the
+board *smoother* than no print would have, because a screened surface gives it
+more to flatten. Anything printed, screened or grained under that pass will go
+the same way.
+
+**The pieces are kept out by the back buffer, not by a mask.** A print laid
+over the board cannot tell a piece from the board it stands on, and a piece
+stands taller than its square, so the board's own geometry cannot cut it out
+either. What makes it simple is that the print does not go through the back
+buffer: the copy taken at z 221 still holds the painted, unprinted board, so a
+copy of the piece drawn above the print with its own texture's alpha puts the
+painted piece back exactly as it was, antialiased edges and all. Nothing has
+to be kept in step with where the pieces are, because each copy is a child of
+its own holder. A piece's shadow is not in that silhouette and keeps the
+print, which is right: a shadow lies on the board.
+
+What it cannot follow is a piece being faded. `PiecePrintKeep` copies the
+holder's `self_modulate`, so a respawn-locked piece keeps the print in the
+same measure it is faded, and a tint on `modulate` reaches the copy through
+the parent and fades it the same way - a dimmed piece holds a little of the
+print.
+
+Two things differ from a stamp:
+
+- A stamp is backed by its own paper, so the screen's bare gaps are taken out
+  of its alpha. The board is not, so the gaps are filled with a stock colour
+  (`board_stock_color`) instead; letting them through would show the room
+  under the board.
+- **The board's screen is fixed to the screen alone.** A board is never
+  magnified, so it has no pitch on paper to grow from:
+  `stamp_halftone_ink_through()` is called with no paper pitch at all, and the
+  floor is the whole of it. *Board screen cell* is that floor, and at its
+  default of 0 the board borrows the stamps' - 2.4 pixels, the same size the
+  print on a stamp in the hand is held to, which is the point: the two read as
+  one press. A finer screen of the board's own was tried first (1.3 pixels)
+  and read as no print at all.
+
+The share is **1.0**: printed over the paint rather than under it, the board
+wants exactly a stamp's amount and no more. Past about 2 the four plates stop
+being a grain and turn into a woven diamond, and the brown darkens with it. It
+is one large plain surface, read whole rather than looked at; the same lesson
+the board's watercolour already records.
+
+**Measuring any of this on the board needs a noise floor.** The board's paint
+pass moves from frame to frame, so two captures of the same settings differ by
+1.7 to 2.3 of 255 depending on the patch - as much as a faint print itself.
+Take that pair first, and subtract it in quadrature from every reading, or the
+numbers say nothing. For the print's *character* rather than its strength, the
+correlation between neighbouring pixels is the measure that separates a screen
+from a smear: a stamp's print sits at 0.37 after a high-pass, the board at the
+shipped share at 0.36, and the same board under the paint pass at 0.67.
+
+### Tuning
+
+In `Shaders/ink_blot_settings.tres`, group *Stamp halftone*, live like the
+rest:
+
+| value | |
+| --- | --- |
+| amount | the volume. 0 = the colour as it is, 1 = fully printed. It changes how far the print swings without moving the colour it averages to, so it is the one to reach for first. It takes very little: at 0.2 the print is as strong as the first, sampled version was at 0.8 |
+| pitch | the screen's pitch on the paper, in units; a stamp is 229 units tall, so a unit is about a pixel at full size. This is what the dots grow from when a stamp is magnified. On a stamp drawn smaller than full size the floor below takes over instead |
+| finest on screen | the floor: however small the stamp, the screen is not drawn finer than this many pixels. Below about 2 the print turns to haze, above about 3.5 the four plates make a visible weave. 0 turns it off |
+| angle | the screen's angle in degrees; the four plates are turned off it by 15, 75, 0 and 45 |
+| black generation | how much of a colour's grey is printed as black ink instead of all three colours; high keeps the rosette calm |
+| misregister | how far the four plates are out of register, as a share of a cell - a share, so the press reads the same however coarse the screen has had to go |
+| ink strength | 1 = the process inks at full, 0 = no colour at all. It does not calm the print, it only fades the colour towards the paper - 0.7 already pulls a flat fill 13 of 255 towards white. Lower the amount instead |
+| board | the match board's share of the amount, 0 to leave the board unprinted. 1 prints it exactly as strongly as a stamp; see *The board* |
+| board screen cell | the floor for the board's screen, which is the whole of it there. 0 means the stamps' floor, so the two keep step |
+
+### Seeing it
+
+`Scenes/StampHalftonePreview.tscn`. Open it in the editor and real stamps
+print there, at the sizes the game shows them at - close-up, full, in the
+hand, in a codex row - with the current settings written beside them. Pick
+`Shaders/ink_blot_settings.tres` in the FileSystem dock so the Inspector shows
+the group, and drag: the `InkBlot` autoload is a tool script, so every slider
+lands in the preview as it moves, and there is nothing to copy back.
+
+**Judge it at 100% editor zoom.** The 2D view's zoom scales those stamps like
+any other node, so at any other zoom the dots are not the size the player sees
+- which is the whole thing being judged.
+
+`Scripts/StampVisual.gd` and `Scripts/StampPatternView.gd` are `@tool` only so
+that preview can draw them. No other scene instances a stamp at edit time, and
+`StampVisual` keeps `_process` off in the editor.
+
+### How it works
+
+`Shaders/stamp_halftone.gdshaderinc` holds the two uniforms and one public
+function, `stamp_halftone_ink(colour, position)`: `rgb` is the ink laid at
+that point and `a` the share of it the ink covers, the rest being bare paper.
+It works the screen's size out from screen-space derivatives, so call it
+outside any branch.
+
+The screen is a threshold, not a shape: at a point it is `PI * d * d`, where
+`d` is the distance to the nearest cell's centre, so an ink laid down wherever
+its share of the colour is over the threshold covers exactly that share of the
+cell. Each ink reads the screen turned to its own angle and slipped a little
+out of register.
+
+**The coverage is solved, not sampled for.** The threshold climbs by
+`2 * PI * d` across a cell, so across a pixel it climbs by that much again
+times the cells a pixel spans; half of that is how far the pixel reaches past
+the dot's edge, and the ramp across it is the share of the pixel the ink
+covers. Where a pixel holds most of a cell the ramp is wide and the dots go
+soft, which is what a screen too fine to draw really looks like.
+
+Then the four plates are put back together as ink is, by multiplying - and
+because they are turned off each other, where one lands says nothing about
+where the next does, so the average over a pixel is the product of the
+averages. Ideal inks therefore print back to the colour they screen.
+
+**This is what keeps the surface still while a stamp moves.** A sampled
+guess changes with where the pixel grid happens to fall, so on a small stamp,
+where a pixel holds more than a cell, the guess wandered as the stamp slid and
+the whole surface crawled. Measured by sliding a stamp across one pixel in
+twelve steps and watching the print layer: at the size a stamp is drawn in the
+hand it swung between 2.4 and 26.2 of 255 from step to step; solved, it holds
+between 2.73 and 2.83.
+
+**The screen has a floor in pixels, not just a pitch in units.** A press works
+to the paper, so the dots should shrink with the stamp - but once they are
+near the size of a pixel there is no drawing them, only averaging them away,
+and the print turns to haze. So on a stamp drawn smaller than full size the
+screen is coarsened in the stamp's units to hold its size on screen, and the
+print reads the same at every size. Magnified - under the collection's
+magnifier, a SubViewport that renders the room again at the magnified scale -
+the stamp's own pitch is the coarser of the two and wins, so there the dots
+grow with the stamp as a real print's would.
+
+**Cost:** four reads of the screen per pixel, whatever the size - no loop, no
+sampling, and no new material; the same three shaders carry it.
+
+An earlier version of this sampled the screen up to thirty-six times a pixel
+instead, and both of its faults came from that: the crawl above, and a print
+that had to be pushed to four times this amount before the noise in it read as
+texture.
+
 ## Watercolour
 
 The game's colour is painted as watercolour on top of the blot. Watercolour

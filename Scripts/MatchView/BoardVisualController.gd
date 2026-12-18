@@ -1,6 +1,24 @@
 extends RefCounted
 
+## The board's printed surface. The board's top face - its brown frame and
+## every square - is printed through the stamps' halftone screen by a polygon
+## the shape of that face, laid over the board's paint pass and reading back
+## what the pass left. Docs/Style/INK_BLOT.md, "Halftone"; how much of it the
+## board takes is the "board" value in Shaders/ink_blot_settings.tres, and at
+## 0 the shader hands the colour straight back.
+##
+## It has to sit above the paint pass, not under it: the Kuwahara filter in
+## that pass flattens a 2.4 pixel dot before anything else. The pieces are
+## kept out of it by their own silhouettes - see
+## Shaders/board_halftone_keep.gdshader and PieceDisplayController.
+const BOARD_PRINT_SHADER: Shader = preload("res://Shaders/board_halftone.gdshader")
+## Above BoardEnvironmentController.BOARD_SHADER_OVERLAY_Z_INDEX (220), which
+## is the paint pass, and below the pieces' keep-out copies (223).
+const BOARD_PRINT_BACK_BUFFER_Z_INDEX: int = 221
+const BOARD_PRINT_Z_INDEX: int = 222
+
 var geometry
+var board_print_material: ShaderMaterial
 
 func configure(board_geometry) -> void:
 	geometry = board_geometry
@@ -55,6 +73,7 @@ func create_frame_visuals(
 		return
 
 	create_side_visual(board_frame_node, outer_polygon, side_thickness, side_color)
+	create_print_overlay(board_frame_node, outer_polygon)
 	for index in range(4):
 		var next_index: int = (index + 1) % 4
 		var frame_strip := Polygon2D.new()
@@ -69,6 +88,36 @@ func create_frame_visuals(
 		])
 		enable_canvas_item_antialiasing(frame_strip)
 		board_frame_node.add_child(frame_strip)
+
+# The print, as one polygon over the board's whole top face. Its own back
+# buffer copy is what it reads: the paint pass's copy was taken before that
+# pass drew, so this needs a fresh one. The copy is left in place afterwards,
+# which is what lets the pieces lay their unprinted selves back on top.
+func create_print_overlay(board_frame_node: Node2D, outer_polygon: PackedVector2Array) -> void:
+	if board_frame_node == null or !is_instance_valid(board_frame_node) or outer_polygon.size() < 4:
+		return
+
+	var back_buffer := BackBufferCopy.new()
+	back_buffer.name = "BoardPrintBackBuffer"
+	back_buffer.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	back_buffer.z_as_relative = false
+	back_buffer.z_index = BOARD_PRINT_BACK_BUFFER_Z_INDEX
+	board_frame_node.add_child(back_buffer)
+
+	if board_print_material == null:
+		board_print_material = ShaderMaterial.new()
+		board_print_material.shader = BOARD_PRINT_SHADER
+
+	var print_face := Polygon2D.new()
+	print_face.name = "BoardPrintFace"
+	print_face.color = Color.WHITE
+	print_face.material = board_print_material
+	print_face.light_mask = 0
+	print_face.z_as_relative = false
+	print_face.z_index = BOARD_PRINT_Z_INDEX
+	print_face.polygon = outer_polygon
+	enable_canvas_item_antialiasing(print_face)
+	board_frame_node.add_child(print_face)
 
 func create_side_visual(
 	board_frame_node: Node2D,

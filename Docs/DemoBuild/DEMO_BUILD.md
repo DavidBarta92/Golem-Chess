@@ -14,6 +14,18 @@ Project > Export, then one of:
 | Windows Demo | with Steam |
 | Windows Demo (itch.io) | without Steam |
 | Linux Demo | with Steam |
+| Linux Demo (itch.io) | without Steam |
+| macOS Demo (itch.io) | without Steam; a zipped `Golem.app` |
+
+The macOS preset needs Godot's macOS export template (Editor > Manage Export
+Templates). From Windows it can only make a `.zip`, signed ad hoc and not
+notarized: macOS asks before the first start (System Settings > Privacy &
+Security > Open Anyway), so say so on the itch.io page. It is a universal
+build, which Godot exports only with Project Settings > Rendering > Textures >
+VRAM Compression > Import ETC2 ASTC on (a one-time reimport; the Windows and
+Linux presets leave those textures out). Without it, set
+`binary_format/architecture` to `x86_64`, which Apple Silicon runs through
+Rosetta. The demo check reads the pack inside the zip.
 
 Nothing else to do. The Output panel ends with how many files were left out, and
 the export reports an error if one of them is in the finished build after all:

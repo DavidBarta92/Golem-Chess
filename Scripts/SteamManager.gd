@@ -32,6 +32,8 @@ const LOBBY_TYPE_PUBLIC: int = 2
 const LOBBY_COMPARISON_EQUAL: int = 0
 const LOBBY_DISTANCE_FILTER_WORLDWIDE: int = 3
 const CHAT_ROOM_ENTER_RESPONSE_SUCCESS: int = 1
+const CHAT_ROOM_ENTER_RESPONSE_DOESNT_EXIST: int = 2
+const CHAT_ROOM_ENTER_RESPONSE_FULL: int = 4
 
 ## Steam puts this before the lobby id on the command line of a game it starts
 ## from an invite.

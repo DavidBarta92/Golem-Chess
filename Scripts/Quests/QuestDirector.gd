@@ -105,6 +105,16 @@ func _drop_orphan_story_quests() -> void:
 		if quest_key.begins_with(STORY_KEY_PREFIX) and StoryManager.get_node_by_id(quest_key.trim_prefix(STORY_KEY_PREFIX)) == null:
 			QuestStore.discard_quest(str(quest.get("id", "")))
 
+## The developer window moved the story (StoryManager.set_progress_to_node):
+## a story quest of any node but `node_id` goes, since claiming it would
+## complete that node, and what is due comes up.
+func drop_other_story_quests(node_id: String) -> void:
+	for quest in QuestStore.get_active_quests():
+		var quest_key: String = str(quest.get("key", ""))
+		if quest_key.begins_with(STORY_KEY_PREFIX) and quest_key != STORY_KEY_PREFIX + node_id:
+			QuestStore.discard_quest(str(quest.get("id", "")))
+	queue_refresh()
+
 ## A story quest claimed: its node is done.
 func _on_quest_claimed(quest: Dictionary) -> void:
 	var quest_key: String = str(quest.get("key", ""))

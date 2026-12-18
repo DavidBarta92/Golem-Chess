@@ -85,6 +85,10 @@ func unlock_feature(feature_id: String) -> bool:
 	feature_unlocked.emit(feature_id.strip_edges())
 	return true
 
+func get_unlocked_feature_ids() -> Array[String]:
+	ensure_loaded()
+	return _get_id_list(KEY_UNLOCKED_FEATURES).duplicate()
+
 # --- Feature hints (the arrow that points at a freshly unlocked button) -----
 
 func should_show_feature_hint(feature_id: String) -> bool:
@@ -119,6 +123,14 @@ func unlock_pack(pack_id: String) -> bool:
 	pack_unlocked.emit(pack_id.strip_edges())
 	return true
 
+func get_unlocked_pack_ids() -> Array[String]:
+	ensure_loaded()
+	return _get_id_list(KEY_UNLOCKED_PACKS).duplicate()
+
+func get_granted_reward_ids() -> Array[String]:
+	ensure_loaded()
+	return _get_id_list(KEY_GRANTED_REWARDS).duplicate()
+
 # --- The version's story lock ----------------------------------------------
 
 func is_story_lock_lifted() -> bool:
@@ -151,6 +163,30 @@ func save_progress() -> bool:
 	if progress_data.is_empty():
 		progress_data = _create_default_progress()
 	return SaveIO.write_json(PROGRESS_FILE_NAME, progress_data, PROGRESS_SCHEMA_VERSION)
+
+## Developer tools (StoryManager.set_progress_to_node): puts the save where a
+## player who had just reached a story node would have it. The lists replace
+## what the save had. A hint seen goes with its feature when that is locked
+## again, so the glow comes back once the story unlocks it. The story lock
+## (story_lock_lifted) is left as it is.
+func rewrite_story_position(completed_ids: Array[String], features: Array[String], pack_ids: Array[String], granted_reward_ids: Array[String], kept_attempt_node_ids: Array[String]) -> void:
+	ensure_loaded()
+	var attempts: Dictionary = {}
+	var old_attempts: Dictionary = progress_data.get(KEY_NODE_ATTEMPTS, {})
+	for node_id in kept_attempt_node_ids:
+		if old_attempts.has(node_id):
+			attempts[node_id] = old_attempts[node_id]
+	var hints: Array[String] = []
+	for feature_id in _get_id_list(KEY_SEEN_HINTS):
+		if features.has(feature_id):
+			hints.append(feature_id)
+	progress_data[KEY_COMPLETED_NODES] = _normalize_id_list(completed_ids)
+	progress_data[KEY_UNLOCKED_FEATURES] = _normalize_id_list(features)
+	progress_data[KEY_SEEN_HINTS] = hints
+	progress_data[KEY_UNLOCKED_PACKS] = _normalize_id_list(pack_ids)
+	progress_data[KEY_GRANTED_REWARDS] = _normalize_id_list(granted_reward_ids)
+	progress_data[KEY_NODE_ATTEMPTS] = attempts
+	save_progress()
 
 ## Debug helper: wipes story progress and starts over from the first node.
 func reset_progress() -> void:

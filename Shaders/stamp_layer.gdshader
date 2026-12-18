@@ -2,12 +2,14 @@ shader_type canvas_item;
 
 // The stamp layers with no shader of their own: the name, the duration number,
 // the effect and trigger icons and the role frame. They always get the stamps'
-// ink blot (stamp_ink_blot.gdshaderinc) - its density only, since the
-// lettering samples a font atlas, where a wandering edge would pull in its
-// neighbours - and the white-parts foil while such a foil is on.
+// ink blot (stamp_ink_blot.gdshaderinc) and halftone screen
+// (stamp_halftone.gdshaderinc) - the blot's density only, since the lettering
+// samples a font atlas, where a wandering edge would pull in its neighbours -
+// and the white-parts foil while such a foil is on.
 
 #include "res://Shaders/foil_on_white.gdshaderinc"
 #include "res://Shaders/stamp_ink_blot.gdshaderinc"
+#include "res://Shaders/stamp_halftone.gdshaderinc"
 
 void vertex() {
 	foil_stamp_uv = foil_stamp_uv_of(VERTEX);
@@ -16,6 +18,15 @@ void vertex() {
 
 void fragment() {
 	vec4 color = texture(TEXTURE, UV) * COLOR;
+	// These layers lie over the square's ink, so the screen's bare paper is
+	// drawn towards the stamp's white rather than taken out of the alpha:
+	// letting them through would show the square beneath, not the paper, and
+	// pale lettering - which separates to almost no ink - would disappear.
+	vec3 drawn = color.rgb;
+	vec4 printed = stamp_halftone_ink(color.rgb, stamp_blot_position);
+	color.rgb = mix(vec3(1.0), printed.rgb, printed.a);
 	color.a *= stamp_blot_density(stamp_blot_position);
-	COLOR = vec4(foil_on_white_tint(color.rgb, foil_stamp_uv), color.a);
+	// A foil on the white parts is laid over the print, so white lettering and
+	// icons keep their own edges rather than taking the screen's dots.
+	COLOR = vec4(foil_on_white_over_print(color.rgb, drawn, foil_stamp_uv), color.a);
 }

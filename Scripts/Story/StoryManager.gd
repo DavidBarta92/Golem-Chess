@@ -515,6 +515,92 @@ func _apply_comic_end(on_end: ComicEnd) -> void:
 		_:
 			return_to_hub()
 
+# --- Developer tools --------------------------------------------------------
+
+## Every story node, in story order.
+func get_story_nodes() -> Array[StoryNode]:
+	return _flat_nodes.duplicate()
+
+## The id of the node the save stands at, the version's lock aside (the
+## lock's node or one past it when the story waits there); "" once every node
+## is done.
+func get_progress_node_id() -> String:
+	var index: int = _get_next_index()
+	return _flat_nodes[index].id if index >= 0 else ""
+
+## The save as if the player had just reached this node: every node before it
+## completed, none from it on. An empty id: every node completed. Returns false
+## for an id that names no story node.
+##
+## - What the nodes before it unlock (menu buttons, packs) is unlocked, and
+##   what the later ones unlock is locked again. A feature or pack no node
+##   unlocks (the developer window's draw counter) stays as it is.
+## - A payout guard is kept only when it is the id of a node before it (a
+##   reward screen's id is its node's). The rest go, the pack handed over
+##   after Boss 3 included, so those screens pay out again when played.
+##   Nothing is paid for the nodes skipped over.
+## - Attempts are kept for the nodes before it only.
+## - A story quest of another node leaves the top bar.
+##
+## The story lock is left as it is: a node at the lock or past it waits there
+## until the lock is lifted.
+func set_progress_to_node(node_id: String) -> bool:
+	var wanted_id: String = node_id.strip_edges()
+	var target_index: int = _flat_nodes.size()
+	if !wanted_id.is_empty():
+		target_index = -1
+		for index in range(_flat_nodes.size()):
+			if _flat_nodes[index].id == wanted_id:
+				target_index = index
+				break
+		if target_index < 0:
+			return false
+
+	var completed: Array[String] = []
+	var story_features: Dictionary = {}
+	var story_packs: Dictionary = {}
+	var features_before: Array[String] = []
+	var packs_before: Array[String] = []
+	for index in range(_flat_nodes.size()):
+		var node: StoryNode = _flat_nodes[index]
+		var before: bool = index < target_index
+		if before:
+			completed.append(node.id)
+		var feature_id: String = node.unlocks_feature.strip_edges()
+		if !feature_id.is_empty():
+			story_features[feature_id] = true
+			if before:
+				features_before.append(feature_id)
+		for raw_pack_id in node.unlocks_packs:
+			var pack_id: String = str(raw_pack_id).strip_edges()
+			if pack_id.is_empty():
+				continue
+			story_packs[pack_id] = true
+			if before:
+				packs_before.append(pack_id)
+
+	var features: Array[String] = []
+	features.assign(StoryFeatures.DEFAULT_UNLOCKED_FEATURE_IDS)
+	for feature_id in StoryProgressStore.get_unlocked_feature_ids():
+		if !story_features.has(feature_id):
+			features.append(feature_id)
+	features.append_array(features_before)
+
+	var packs: Array[String] = []
+	for pack_id in StoryProgressStore.get_unlocked_pack_ids():
+		if !story_packs.has(pack_id):
+			packs.append(pack_id)
+	packs.append_array(packs_before)
+
+	var rewards: Array[String] = []
+	for reward_id in StoryProgressStore.get_granted_reward_ids():
+		if completed.has(reward_id):
+			rewards.append(reward_id)
+
+	StoryProgressStore.rewrite_story_position(completed, features, packs, rewards, completed)
+	QuestStore.director.drop_other_story_quests(wanted_id)
+	return true
+
 # --- Internals --------------------------------------------------------------
 
 func _apply_node_unlocks(node: StoryNode) -> void:

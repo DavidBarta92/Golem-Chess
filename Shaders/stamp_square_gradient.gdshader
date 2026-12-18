@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode blend_mix, unshaded;
 
 #include "res://Shaders/stamp_ink_blot.gdshaderinc"
+#include "res://Shaders/stamp_halftone.gdshaderinc"
 
 uniform vec4 color_a : source_color = vec4(0.867, 0.561, 0.016, 1.0);
 uniform vec4 color_b : source_color = vec4(0.867, 0.561, 0.016, 1.0);
@@ -25,6 +26,9 @@ void fragment() {
 	float shape_alpha = smoothstep(0.0, max(edge_softness, 0.0001), mask);
 	float local_x = clamp((UV.x - gradient_start) / max(gradient_end - gradient_start, 0.0001), 0.0, 1.0);
 	vec4 gradient_color = mix(color_a, color_b, local_x);
-	float ink = shape_alpha * stamp_blot_density(stamp_blot_position);
-	COLOR = vec4(gradient_color.rgb, gradient_color.a * ink * COLOR.a);
+	// Where the screen leaves the paper bare the square gives way to it,
+	// so the stamp's own paper shows through rather than a painted white.
+	vec4 printed = stamp_halftone_ink(gradient_color.rgb, stamp_blot_position);
+	float ink = shape_alpha * stamp_blot_density(stamp_blot_position) * printed.a;
+	COLOR = vec4(printed.rgb, gradient_color.a * ink * COLOR.a);
 }

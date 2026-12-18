@@ -10,6 +10,12 @@ const SELECTION_RIM_APPEAR_SECONDS: float = 0.16
 ## On trial: the selected piece tips a little towards the cursor, onto the
 ## edge of its base (PieceSelectionLean).
 const SELECTION_LEAN_ENABLED: bool = true
+## Every piece carries a copy of itself that keeps it out of the board's
+## print: the board is printed, a piece only stands on it.
+## Docs/Style/INK_BLOT.md, "Halftone" > The board.
+const PIECE_PRINT_KEEP_SCRIPT = preload("res://Scripts/MatchView/PiecePrintKeep.gd")
+const PIECE_PRINT_KEEP_SHADER: Shader = preload("res://Shaders/board_halftone_keep.gdshader")
+const PIECE_PRINT_KEEP_NAME: String = "PiecePrintKeep"
 const PIECE_HOVER_DIM_COLOR: Color = Color(0.68, 0.68, 0.68, 1.0)
 const PIECE_HOVER_DIM_TWEEN_DURATION: float = 0.18
 
@@ -17,6 +23,9 @@ var match_board
 var piece_visuals
 var texture_resolver
 var texture_holder_scene: PackedScene
+## One material for every piece's keep-out copy: it reads the screen and has
+## nothing of its own to set per piece.
+var piece_print_keep_material: ShaderMaterial
 var board_size: int = BoardConfig.BOARD_SIZE
 var piece_light_receive_mask: int = 2
 var invalid_board_pos: Vector2 = Vector2(-1, -1)
@@ -67,6 +76,7 @@ func display_board() -> void:
 				holder.global_rotation_degrees = 180
 				match_board.get_node("../Camera2D").global_rotation_degrees = 180
 			match_board.pieces_node.add_child(holder)
+			apply_piece_print_keep(holder)
 			holder.light_mask = piece_light_receive_mask
 			holder.position = match_board.get_board_geometry().get_position_local(board_pos)
 			holder.set_meta("board_pos", board_pos)
@@ -86,6 +96,25 @@ func display_board() -> void:
 			apply_piece_hover_dim(holder, board_pos)
 	_end_shield_redraw()
 	match_board.get_crown_controller().refresh()
+
+# The copy of the piece that keeps it out of the board's print: it lays the
+# unprinted picture back in the piece's own silhouette. Docs/Style/INK_BLOT.md,
+# "Halftone" > The board.
+func apply_piece_print_keep(holder: Sprite2D) -> void:
+	if holder == null or !is_instance_valid(holder) or holder.has_node(PIECE_PRINT_KEEP_NAME):
+		return
+
+	var keep := Sprite2D.new()
+	keep.name = PIECE_PRINT_KEEP_NAME
+	keep.set_script(PIECE_PRINT_KEEP_SCRIPT)
+	keep.material = _get_piece_print_keep_material()
+	holder.add_child(keep)
+
+func _get_piece_print_keep_material() -> ShaderMaterial:
+	if piece_print_keep_material == null:
+		piece_print_keep_material = ShaderMaterial.new()
+		piece_print_keep_material.shader = PIECE_PRINT_KEEP_SHADER
+	return piece_print_keep_material
 
 func refresh_piece_holder_visual(holder: Sprite2D, board_pos: Vector2) -> void:
 	if match_board == null or piece_visuals == null or holder == null or !is_instance_valid(holder):

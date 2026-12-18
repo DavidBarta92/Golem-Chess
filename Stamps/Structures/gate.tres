@@ -2,7 +2,9 @@
 
 [ext_resource type="Texture2D" uid="uid://bgvpj6vuqpe0i" path="res://Assets/black_knight.png" id="1_1v8h7"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="2_348ce"]
+[ext_resource type="Texture2D" uid="uid://sijy2ilk5ebi" path="res://Assets/Stamps/Structures/gate.png" id="3_348ce"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_n3avu"]
+[ext_resource type="Resource" uid="uid://dj6o2dve70pvf" path="res://PieceVisualSets/Structures/gate.tres" id="4_pvis"]
 
 [resource]
 script = ExtResource("2_348ce")
@@ -10,6 +12,8 @@ stamp_name = "Gate"
 stamp_code = "gate"
 Set = "Structures"
 estimated_value = 14.87
+stamp_art = ExtResource("3_348ce")
+piece_visuals = ExtResource("4_pvis")
 white_piece_texture = ExtResource("3_n3avu")
 black_piece_texture = ExtResource("1_1v8h7")
 description = "No special effect."

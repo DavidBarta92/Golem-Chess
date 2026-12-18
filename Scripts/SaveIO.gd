@@ -22,6 +22,15 @@ const META_UPDATED_AT: String = "updated_at_unix"
 const META_DEVICE_ID: String = "device_id"
 
 var _device_id: String = ""
+## Debug builds only, else null: moves every save file aside for a new player
+## (Scripts/Dev/FreshStart.gd, Ctrl+Shift+N).
+var fresh_start: Node
+
+func _ready() -> void:
+	if OS.is_debug_build():
+		fresh_start = preload("res://Scripts/Dev/FreshStart.gd").new()
+		fresh_start.name = "FreshStart"
+		add_child(fresh_start)
 
 ## Reads a save file. Returns an empty dictionary when the file is missing or
 ## unparseable - callers are expected to fall back to their own defaults, the

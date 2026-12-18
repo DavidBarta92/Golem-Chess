@@ -1,5 +1,10 @@
+@tool
 extends Button
 class_name StampVisual
+
+# A tool script only so Scenes/StampHalftonePreview.tscn can show real
+# stamps in the editor. No scene instances this one at edit time, so
+# nothing else runs here; _process stays off in the editor.
 
 const BURN_SHADER = preload("res://Shaders/stamp_burn.gdshader")
 const GRAYSCALE_SHADER = preload("res://Shaders/stamp_grayscale.gdshader")
@@ -176,7 +181,7 @@ func _ready() -> void:
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 	gui_input.connect(_on_gui_input)
-	set_process(true)
+	set_process(!Engine.is_editor_hint())
 	_capture_default_text_style()
 	_apply_stamp()
 

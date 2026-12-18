@@ -14,6 +14,25 @@ func configure(config: Dictionary) -> void:
 	invalid_board_pos = config.get("invalid_board_pos", invalid_board_pos)
 	main_menu_scene = str(config.get("main_menu_scene", main_menu_scene))
 
+## Debug builds: Ctrl+Shift+W wins the match being played on the spot, the
+## host ending it as it does when a clock runs out. For showing what comes
+## after a fight (the result, the rewards, the story's next beat) without
+## playing it out. Single player only, and never the tutorial or a puzzle,
+## which play to their own script.
+func _is_debug_win_key(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	return OS.is_debug_build() and key != null and key.pressed and !key.echo and key.keycode == KEY_W and key.ctrl_pressed and key.shift_pressed
+
+func _debug_win_match() -> void:
+	var host = GameController.current_game_host
+	if host == null or !GameConfig.is_singleplayer or host.is_local_scripted_match():
+		return
+	if host.game_state == null or host.game_state.game_over:
+		return
+	DebugLog.info("Debug win: player %d wins on Ctrl+Shift+W." % match_board.get_own_player_id())
+	host.finish_game(match_board.get_own_player_id(), "debug_win")
+	host.broadcast_full_state()
+
 func process(delta: float) -> void:
 	update_hovered_piece()
 	match_board.get_turn_hud_controller().update_turn_timer(delta)
@@ -96,6 +115,11 @@ func clear_piece_selection() -> void:
 	match_board.clear_hover_highlighted_piece()
 
 func handle_input(event: InputEvent) -> void:
+	if _is_debug_win_key(event):
+		match_board.get_viewport().set_input_as_handled()
+		_debug_win_match()
+		return
+
 	if event.is_action_pressed("ui_cancel"):
 		match_board.show_quit_confirmation()
 		match_board.get_viewport().set_input_as_handled()

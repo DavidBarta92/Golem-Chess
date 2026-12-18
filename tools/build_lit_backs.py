@@ -48,8 +48,9 @@ sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "Assets")
 # OLD are in Assets/, NEW in Assets/pieces/SVG/
-OLD = ["assassin", "bicycle", "bishop", "bombard", "duke", "fortress", "golem", "king", "knight",
-       "lance", "mantlet", "shrine", "soldier", "tortoise", "trebuchet", "war_chariot"]
+OLD = ["assassin", "bicycle", "bishop", "bombard", "duke", "fortress", "gate", "golem",
+       "king", "knight", "lance", "mantlet", "shrine", "soldier", "temple", "tortoise",
+       "trebuchet", "war_chariot"]
 NEW = ["archer", "berserk", "golden_general", "monk", "prince", "silver_general",
        "skirmisher", "the_golem", "wardrummer", "warlord"]
 SVGS = ([os.path.join(ASSETS, n + "_back.svg") for n in OLD]

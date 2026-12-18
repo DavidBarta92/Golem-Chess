@@ -91,7 +91,8 @@ func _on_lobby_joined(joined_lobby_id: int, _permissions: int, _locked: bool, re
 		return
 	_joining_lobby_id = 0
 	if response != SteamManager.CHAT_ROOM_ENTER_RESPONSE_SUCCESS:
-		matchmaking_failed.emit(tr("Could not join the Steam lobby."))
+		DebugLog.network("Steam refused lobby %d: EChatRoomEnterResponse %d." % [joined_lobby_id, response])
+		matchmaking_failed.emit(_get_lobby_refusal_message(response))
 		return
 	lobby_id = joined_lobby_id
 	var host_version: String = _steam.getLobbyData(lobby_id, LOBBY_KEY_VERSION)
@@ -100,6 +101,17 @@ func _on_lobby_joined(joined_lobby_id: int, _permissions: int, _locked: bool, re
 		matchmaking_failed.emit(tr("Version mismatch: you have %s, the other side has %s.") % [GameConfig.get_game_version(), host_version])
 		return
 	lobby_entered.emit(build_lobby(lobby_id), int(_steam.getLobbyOwner(lobby_id)))
+
+## An old invite in the Steam chat still offers to join, but its lobby closed
+## when its host left; that one says so, so the player asks for a new invite.
+func _get_lobby_refusal_message(response: int) -> String:
+	match response:
+		SteamManager.CHAT_ROOM_ENTER_RESPONSE_DOESNT_EXIST:
+			return tr("That game is no longer open. If you came from an invite, ask for a new one.")
+		SteamManager.CHAT_ROOM_ENTER_RESPONSE_FULL:
+			return tr("That game is already full.")
+		_:
+			return tr("Could not join the Steam lobby.")
 #endregion
 
 #region Quick match

@@ -636,7 +636,7 @@ where that point of the story would have left it.
 ## Unlocking and introducing a menu button
 
 A "feature" is a button the story unlocks and then points at. Ids live in
-`Scripts/Story/StoryFeatures.gd` (`play`, `collection`, `buy_packs`, `multiplayer`, `quests`, `trade`, `draw`). Apart from `buy_packs` (the top bar's), each is a drawing in the main menu's room; [Docs/MainMenu/MAIN_MENU.md](../Docs/MainMenu/MAIN_MENU.md) lists them, what each looks like before the story gets there, and what unlocks it. `trade` opens the Bourse (`Scenes/Bourse.tscn`, see [Docs/Bourse/BOURSE.md](../Docs/Bourse/BOURSE.md)) and `quests` (`StoryFeatures.PUZZLES`) the puzzles' letters (`Scenes/Puzzles.tscn`, see [Docs/Puzzles/PUZZLES.md](../Docs/Puzzles/PUZZLES.md)); both features keep their old ids so saves stay valid. `multiplayer` uncovers the phone, which takes no clicks until matches with friends are built; `StoryMultiplayer.tscn`, the placeholder screen the old text button opened, is no longer reachable.
+`Scripts/Story/StoryFeatures.gd` (`play`, `collection`, `buy_packs`, `multiplayer`, `quests`, `trade`, `draw`). Apart from `buy_packs` (the top bar's), each is a drawing in the main menu's room; [Docs/MainMenu/MAIN_MENU.md](../Docs/MainMenu/MAIN_MENU.md) lists them, what each looks like before the story gets there, and what unlocks it. `trade` opens the Bourse (`Scenes/Bourse.tscn`, see [Docs/Bourse/BOURSE.md](../Docs/Bourse/BOURSE.md)) and `quests` (`StoryFeatures.PUZZLES`) the puzzles' letters (`Scenes/Puzzles.tscn`, see [Docs/Puzzles/PUZZLES.md](../Docs/Puzzles/PUZZLES.md)); both features keep their old ids so saves stay valid. `multiplayer` uncovers the phone, which takes no clicks until matches with friends are built; `StoryMultiplayer.tscn`, the placeholder screen the old text button opened, is no longer reachable. Until then the multiplayer screen (`Scenes/MultiplayerMenu.tscn`: host, join, the server room, and while Steam runs a friends-only Steam lobby and quick match) is opened from the top bar menu's Alpha Multiplayer and from the developer window's Multiplayer section.
 
 To gate and introduce a new button:
 
@@ -710,6 +710,73 @@ the lock at all. See [Docs/DemoBuild/DEMO_BUILD.md](../Docs/DemoBuild/DEMO_BUILD
 
 Both are ignored in release builds. `StoryProgressStore.reset_progress()`
 wipes story progress entirely.
+
+The developer window (A three times on the main menu, debug builds) moves
+the save itself. Its **Story progress** dropdown lists every node under its
+chapter, plus the end of the story, and opens on the node the save stands at.
+Nodes from the lock on are marked `[locked]`. **Set** reloads the menu, and
+an intro node starts at once, as it would at launch. **Set and play** also
+starts the node. Both go through `StoryManager.set_progress_to_node`, which
+rewrites `story_progress.json` as a player who had just reached that node
+would have it (they call it through `FreshStart.move_story_to`, below):
+
+- every node before it is completed, and none from it on
+- the menu buttons and packs those nodes unlock are unlocked, and the later
+  nodes' are locked again. A feature no node unlocks (the draw counter) stays
+  as it is
+- a payout guard is kept only when it is the id of a node before it. A reward
+  screen's `reward_id` is its node's id, so keep it that way. The rest go,
+  including the pack handed over after Boss 3, so those pay out again when
+  played. Nothing is paid for the nodes skipped over
+- attempts are kept for the nodes before it, a story quest of another node
+  leaves the top bar, and the story lock is left as it is
+
+`debug_jump_to_node_id` still wins over it: every node before that one counts
+as done whatever the save says.
+
+One reward is handed over when it is jumped past: Grandpa's codex
+(`reward_01_grandpa_deck`). Its scene names the starting codex and selects it.
+Without it, Boss 3 on would be played with a codex still called "New".
+`FreshStart.move_story_to` calls `RewardGrandpaDeck.hand_over_codex` and marks
+the reward as given. Every way of moving the save goes through it: Set, the
+fresh start's start point, and Ctrl+Shift+M.
+
+**Ctrl+Shift+M** (debug builds, any screen) does the same as Set from
+anywhere, even before the menu can be reached. It asks for the node to play
+next, moves the save there and opens the main menu. A match on screen is left
+the way its Leave leaves it. At first it offers the node after Boss 2's
+chapter (`comic_ch01_intro`: the menu, with Boss 3's intro next); after that
+it offers the last node picked (`jump_node_id` in
+`user://fresh_start_options.json`).
+
+For showing the game to one person after another, the window's **New
+player** section has a fresh start, coins and **Every stamp**. Every stamp
+gives each print the album shows (standard, foil and full art; disabled stamps
+left out) two free copies, as many as a codex may hold of one stamp
+(`PlayerCollectionStore.top_up_free_copies`). None is marked new. A fresh start
+(`Scripts/Dev/FreshStart.gd`, which `SaveIO` makes in debug builds) moves
+every save file of a run into `user://new_player_backups/<time>/` and starts
+the game again, so the next player begins at the language picker. Settings
+stay. **Ctrl+Shift+N** asks for it on any screen, since the developer window
+cannot be reached before the intro is over. Run from the editor, the game only
+closes, and Play starts it again. To put a run back, copy its files from the
+backup into `user://` while the game is closed.
+
+The question also asks where the new run starts: the very beginning, the
+tutorial (no language picker or intro comics, so the language stays as it
+was), Boss 1, or the menu after Boss 2. It also asks whether the story lock
+is lifted for the run. The
+answer is kept in `user://fresh_start_options.json` and offered again next
+time. It reaches the new run through `user://fresh_start_pending.json`:
+`SaveIO` reads that file before any store has loaded (and ignores it when a
+story save is already there, a run put back by hand), and the main menu
+applies it before it decides what to show.
+
+In a single-player match, **Ctrl+Shift+W** (debug builds) wins at once: the
+host ends the match for the player as it does when a clock runs out
+(`win_condition` `debug_win` in the match log), and the result, the rewards
+and the story go on as after a real win. The tutorial, the puzzles and
+networked matches ignore it.
 
 ## Warning before a move spends the turn
 
