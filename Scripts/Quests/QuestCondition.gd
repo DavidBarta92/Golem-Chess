@@ -110,8 +110,10 @@ const ROLES: Array[String] = ["Unit", "Returner", "Shared", "Se-tenant", "Overse
 const ROLE_UNIT: String = "Unit"
 ## Role names a saved quest may still carry from before a role was renamed.
 const ROLE_RENAMES: Dictionary = {"Seeker": "Returner"}
+## The same for effects.
+const EFFECT_RENAMES: Dictionary = {"move_base": "move_throne"}
 const EFFECTS: Array[String] = [
-	"steal_stamp", "grant_stamp", "give_stamp", "move_base", "invisible_to_enemy",
+	"steal_stamp", "grant_stamp", "give_stamp", "move_throne", "invisible_to_enemy",
 	"invalid_squares", "frozen_squares", "bomb", "uncapturable",
 	"increase_own_durations", "increase_enemy_durations", "decrease_own_durations",
 	"decrease_enemy_durations", "increase_self_duration", "gain_crown_point",
@@ -313,10 +315,13 @@ static func param_label(type: int, param: String) -> String:
 			return "QUEST_ROLE_%s" % param.to_upper().replace("-", "_")
 	return param
 
-## A saved quest's param as it reads now: an old role name becomes the new one.
+## A saved quest's param as it reads now: an old role or effect name becomes
+## the new one.
 static func migrate_param(condition_id: String, param: String) -> String:
 	if condition_id == id_of(Type.AFFIX_ROLE):
 		return str(ROLE_RENAMES.get(param, param))
+	if condition_id == id_of(Type.AFFIX_EFFECT):
+		return str(EFFECT_RENAMES.get(param, param))
 	return param
 
 ## The type's own title and text, for a quest that does not bring its own:

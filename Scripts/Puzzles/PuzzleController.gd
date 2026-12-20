@@ -246,11 +246,11 @@ func _on_game_finished(winner_color: int) -> void:
 		if !_check_goals():
 			_fail(tr("PUZZLE_FAILED_WON_WRONG"))
 		return
-	_fail(tr("PUZZLE_FAILED_OPPONENT_WON") if _opponent_reached_base() else tr("PUZZLE_FAILED_STUCK"))
+	_fail(tr("PUZZLE_FAILED_OPPONENT_WON") if _opponent_reached_throne() else tr("PUZZLE_FAILED_STUCK"))
 
-func _opponent_reached_base() -> bool:
-	var base: Vector2 = StampEffectResolver.get_base_field_for_player(_state(), BoardConfig.get_player_id_for_color(PLAYER_COLOR))
-	var piece: Piece = _state().get_piece(base)
+func _opponent_reached_throne() -> bool:
+	var throne: Vector2 = StampEffectResolver.get_throne_for_player(_state(), BoardConfig.get_player_id_for_color(PLAYER_COLOR))
+	var piece: Piece = _state().get_piece(throne)
 	return piece != null and piece.color == OPPONENT_COLOR and piece.has_crown
 
 # --- Goals ----------------------------------------------------------------------
@@ -368,11 +368,11 @@ func _opponent_moves_from(from_pos: Vector2) -> Array[Vector2]:
 	var player_id: int = BoardConfig.get_player_id_for_color(OPPONENT_COLOR)
 	return MoveRules.get_piece_moves_for_player(_state().pieces, from_pos, player_id, BoardConfig.BOARD_SIZE, _state().board_effects)
 
-## The opponent's best chance: a crowned golem onto the player's base, or else
+## The opponent's best chance: a crowned golem onto the player's throne, or else
 ## the most valuable capture - a crowned golem, then one a goal is about, then
 ## one with moves on its stamp. Empty when it has neither.
 func _find_opponent_chance() -> Dictionary:
-	var player_base: Vector2 = StampEffectResolver.get_base_field_for_player(_state(), BoardConfig.get_player_id_for_color(PLAYER_COLOR))
+	var player_throne: Vector2 = StampEffectResolver.get_throne_for_player(_state(), BoardConfig.get_player_id_for_color(PLAYER_COLOR))
 	var goal_pieces: Array = []
 	for goal in puzzle.goals:
 		if goal != null and !goal.piece_square.is_empty():
@@ -387,7 +387,7 @@ func _find_opponent_chance() -> Dictionary:
 			continue
 		for target: Vector2 in _opponent_moves_from(position_value):
 			var score: int = -1
-			if target == player_base and piece.has_crown:
+			if target == player_throne and piece.has_crown:
 				score = 10000
 			var victim: Piece = _state().get_piece(target)
 			if victim != null and victim.color == PLAYER_COLOR:

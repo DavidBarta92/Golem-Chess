@@ -263,7 +263,7 @@ func _find_hud_element(element: StringName) -> CanvasItem:
 			var panel: Node = canvas_layer.get_node_or_null("CodexPanel") if canvas_layer != null else null
 			if panel == null:
 				return null
-			var child_name: String = "CountsRow" if element == &"page_counter" else "TurnPageButton"
+			var child_name: String = "PageMarks" if element == &"page_counter" else "TurnPageButton"
 			return panel.get_node_or_null(child_name) as CanvasItem
 	push_warning("Unknown HUD element: %s" % element)
 	return null

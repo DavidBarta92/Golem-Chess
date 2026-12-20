@@ -45,9 +45,9 @@ var crowned_this_turn: Dictionary = {0: false, 1: false}
 ## Whether the player's Se-tenant set (refresh_se_tenant_crown_points) was whole
 ## when last looked at, so its breaking can take the points back to 0.
 var se_tenant_set_whole: Dictionary = {0: false, 1: false}
-var player_base_fields: Dictionary = {
-	0: BoardConfig.WHITE_BASE_FIELD,
-	1: BoardConfig.BLACK_BASE_FIELD,
+var player_thrones: Dictionary = {
+	0: BoardConfig.WHITE_THRONE,
+	1: BoardConfig.BLACK_THRONE,
 }
 var board_effects: Array = []
 var recent_stamp_transfers: Array = []

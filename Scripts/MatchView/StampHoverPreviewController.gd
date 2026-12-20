@@ -50,6 +50,19 @@ const BACKING_FEATHER: int = 10
 const BACKING_CORNER_RADIUS: int = 12
 const BACKING_PAD: float = 4.0
 
+## The cursor needs time to get from a piece, or from the codex across the whole
+## board, to the description and its underlined words. So once it has left what
+## the info is about (release), the info stays for HOLD_SECONDS, for as long as
+## the cursor keeps coming closer to it, and for as long as it is on it. After
+## that it goes a little sooner.
+const HOLD_SECONDS: float = 0.5
+const HOLD_AFTER_READING_SECONDS: float = 0.25
+## Coming closer: by this much at least in every APPROACH_SECONDS.
+const APPROACH_STEP: float = 10.0
+const APPROACH_SECONDS: float = 0.12
+## How far around the stamp and the text the cursor still counts as on them.
+const READING_MARGIN: float = 14.0
+
 var canvas_layer: CanvasLayer
 var stamp_visual_scene: PackedScene
 var stamp_ui_size: Vector2 = Vector2(168.7, 229)
@@ -104,6 +117,9 @@ var hover_fade_in_duration: float = 0.16
 var duration_fade_out_duration: float = 0.35
 
 var is_reveal_blocked_provider: Callable
+## Whether the description's words explain themselves (GlossaryLabel). Only
+## where track_cursor() runs, and the cursor can get to them.
+var explains_terms: bool = false
 
 ## Each part's coming-up and going tweens, by part.
 var _appear_tweens: Dictionary = {}
@@ -114,6 +130,10 @@ var _piece_rest_offset_top: float = 0.0
 var _duration_bubble_spawn_tween: Tween
 var _duration_overflow_fade_tween: Tween
 var _duration_bubble_needs_initial_burst: bool = false
+var _is_held: bool = false
+var _hold_left: float = 0.0
+var _approach_mark: float = 0.0
+var _approach_left: float = 0.0
 
 func configure(config: Dictionary) -> void:
 	canvas_layer = config.get("canvas_layer", canvas_layer)
@@ -133,6 +153,7 @@ func configure(config: Dictionary) -> void:
 	duration_shadow_blur = float(config.get("duration_shadow_blur", duration_shadow_blur))
 	duration_outline_size = int(config.get("duration_outline_size", duration_outline_size))
 	is_reveal_blocked_provider = config.get("is_reveal_blocked_provider", is_reveal_blocked_provider)
+	explains_terms = bool(config.get("explains_terms", explains_terms))
 
 func is_reveal_blocked() -> bool:
 	if is_reveal_blocked_provider.is_valid():
@@ -195,7 +216,8 @@ func layout() -> void:
 	_fit_backing()
 
 ## The wash behind the description, as wide as its box and as tall as the
-## text in it now.
+## text in it now. The text's own box is no taller either: where it explains
+## its words it takes the mouse, and what is below it is not covered.
 func _fit_backing() -> void:
 	if hover_description_backing == null or hover_description_label == null:
 		return
@@ -203,6 +225,7 @@ func _fit_backing() -> void:
 	hover_description_backing.visible = text_height > 0.0
 	hover_description_backing.position = Vector2(0.0, description_text_margin.y - BACKING_PAD)
 	hover_description_backing.size = Vector2(hover_description_panel.size.x, text_height + BACKING_PAD * 2.0)
+	hover_description_label.offset_bottom = description_text_margin.y + text_height
 
 func create_description_panel() -> void:
 	hover_description_panel = Control.new()
@@ -234,20 +257,20 @@ func create_description_panel() -> void:
 	wash.anti_aliasing = true
 	hover_description_backing.add_theme_stylebox_override("panel", wash)
 
-	hover_description_label = RichTextLabel.new()
+	hover_description_label = GlossaryLabel.new() if explains_terms else RichTextLabel.new()
 	hover_description_panel.add_child(hover_description_label)
 	hover_description_label.bbcode_enabled = true
 	hover_description_label.fit_content = false
 	hover_description_label.scroll_active = false
-	hover_description_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if !explains_terms:
+		hover_description_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hover_description_label.anchor_left = 0.0
 	hover_description_label.anchor_right = 1.0
 	hover_description_label.anchor_top = 0.0
-	hover_description_label.anchor_bottom = 1.0
+	hover_description_label.anchor_bottom = 0.0
 	hover_description_label.offset_left = description_text_margin.x
 	hover_description_label.offset_right = -description_text_margin.x
 	hover_description_label.offset_top = description_text_margin.y
-	hover_description_label.offset_bottom = -description_text_margin.y
 	hover_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hover_description_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hover_description_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -380,6 +403,11 @@ func show_stamp_only(preview_stamp: Stamp) -> void:
 	if preview_stamp == null or hover_stamp_preview == null or is_reveal_blocked():
 		return
 
+	# What was only waiting for the cursor leaves now, so this takes its place.
+	if _is_held:
+		hide()
+	_approach_mark = _get_cursor_distance()
+	_approach_left = 0.0
 	var arrival: int = _take_arrival(hover_stamp_group)
 	hover_stamp_preview.set_stamp(preview_stamp)
 	hover_stamp_preview.set_face_down(false)
@@ -400,7 +428,9 @@ func show_description(description: String) -> void:
 	if hover_description_label == null or hover_description_panel == null:
 		return
 	var arrival: int = _take_arrival(hover_description_panel)
-	hover_description_label.text = DescriptionMarkup.to_bbcode(description, description_icon_font_size)
+	if hover_description_label is GlossaryLabel:
+		hover_description_label.close_box()
+	hover_description_label.text = DescriptionMarkup.to_bbcode(description, description_icon_font_size, explains_terms)
 	if description.is_empty():
 		_put_away(hover_description_panel)
 		return
@@ -539,9 +569,76 @@ func _set_piece_lift(height: float) -> void:
 	hover_piece_preview.offset_top = _piece_rest_offset_top - height
 	hover_piece_preview.offset_bottom = _piece_rest_offset_top - height + hover_piece_preview_size.y
 
+## Every frame, where the cursor may go over to the info: keeps a released info
+## up for as long as it should, and knows whether the cursor is on its way there.
+func track_cursor(delta: float) -> void:
+	if !is_showing():
+		return
+	var distance: float = _get_cursor_distance()
+	if distance <= _approach_mark - APPROACH_STEP:
+		_approach_mark = distance
+		_approach_left = APPROACH_SECONDS
+	elif distance >= _approach_mark + APPROACH_STEP:
+		_approach_mark = distance
+		_approach_left = 0.0
+	else:
+		_approach_left = maxf(0.0, _approach_left - delta)
+
+	if !_is_held:
+		return
+	if has_cursor():
+		_hold_left = HOLD_AFTER_READING_SECONDS
+	elif _approach_left <= 0.0:
+		_hold_left -= delta
+		if _hold_left <= 0.0:
+			hide()
+
+func is_showing() -> bool:
+	return hover_stamp_group != null and is_instance_valid(hover_stamp_group) and hover_stamp_group.visible and !_leave_tweens.has(hover_stamp_group)
+
+## Showing only until the cursor gets to it, or does not.
+func is_held() -> bool:
+	return is_showing() and _is_held
+
+func has_cursor() -> bool:
+	return is_showing() and _get_cursor_distance() <= 0.0
+
+## The cursor is on the info or on its way there: what it passes over
+## meanwhile does not take the info's place.
+func is_reached_for() -> bool:
+	return is_showing() and (_approach_left > 0.0 or has_cursor())
+
+## How far the cursor is from the stamp and the text under it, 0 on them.
+func _get_cursor_distance() -> float:
+	if hover_stamp_group == null or !is_instance_valid(hover_stamp_group) or !hover_stamp_group.is_inside_tree():
+		return 0.0
+	var top_left: Vector2 = hover_description_panel.global_position
+	var bottom: float = top_left.y + hover_description_backing.position.y + hover_description_backing.size.y
+	var top: float = hover_stamp_group.global_position.y
+	if hover_piece_preview.visible:
+		top = minf(top, hover_piece_preview.global_position.y)
+	var area: Rect2 = Rect2(top_left.x, top, hover_description_panel.size.x, bottom - top).grow(READING_MARGIN)
+	var cursor: Vector2 = canvas_layer.get_viewport().get_mouse_position()
+	return cursor.distance_to(cursor.clamp(area.position, area.end))
+
+## The cursor has left what the info is about: the number by the piece goes at
+## once, the info itself waits a little (HOLD_SECONDS).
+func release() -> void:
+	if !is_showing() or _is_held:
+		return
+	_is_held = true
+	_hold_left = HOLD_SECONDS
+	_hide_duration()
+
 func hide() -> void:
+	_is_held = false
 	for part in [hover_stamp_group, hover_piece_preview, hover_description_panel]:
 		_leave(part)
+	if hover_description_label is GlossaryLabel:
+		hover_description_label.close_box()
+	_hide_duration()
+
+func _hide_duration() -> void:
 	if hover_duration_display != null and is_instance_valid(hover_duration_display) and hover_duration_display.visible:
 		_start_duration_overflow_fade_out()
 		hover_duration_label.visible = false

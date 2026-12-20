@@ -30,7 +30,7 @@ static func serialize_for_player(game_state: GameStateData, viewer_player_id: in
 		"current_turn": game_state.current_turn_player,
 		"game_over": game_state.game_over,
 		"winner_player": game_state.winner_player,
-		"player_base_fields": serialize_player_base_fields(game_state),
+		"player_thrones": serialize_player_thrones(game_state),
 		"board_effects": serialize_board_effects(game_state),
 		"recent_stamp_transfers": serialize_recent_stamp_transfers(game_state, viewer_player_id),
 		"recent_stamp_expirations": serialize_recent_stamp_expirations(game_state),
@@ -268,10 +268,10 @@ static func append_hidden_stamp_data(hidden_stamps: Array, piece: Piece) -> void
 		"owner_player_id": BoardConfig.get_player_id_for_color(piece.color),
 	})
 
-static func serialize_player_base_fields(game_state: GameStateData) -> Dictionary:
+static func serialize_player_thrones(game_state: GameStateData) -> Dictionary:
 	return {
-		0: vector2_to_array(StampEffectResolver.get_base_field_for_player(game_state, 0)),
-		1: vector2_to_array(StampEffectResolver.get_base_field_for_player(game_state, 1)),
+		0: vector2_to_array(StampEffectResolver.get_throne_for_player(game_state, 0)),
+		1: vector2_to_array(StampEffectResolver.get_throne_for_player(game_state, 1)),
 	}
 
 static func serialize_board_effects(game_state: GameStateData) -> Array:

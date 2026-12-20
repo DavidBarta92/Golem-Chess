@@ -1,6 +1,8 @@
 extends RefCounted
 class_name MatchCsvLogger
 
+## The columns still say "base" for the throne, and a win is "base_reached": the
+## names from before the rename, so old and new logs read as one.
 const DEFAULT_LOG_DIR: String = "user://ai_match_logs"
 
 const MATCH_HEADERS: Array = [
@@ -170,8 +172,8 @@ func log_turn_snapshot(game_state: GameStateData, event_type: String) -> void:
 		"white_active_stamps": get_active_stamps(game_state, 0),
 		"black_active_stamps": get_active_stamps(game_state, 1),
 		"board_effects": game_state.board_effects,
-		"white_base": StampEffectResolver.get_base_field_for_player(game_state, 0),
-		"black_base": StampEffectResolver.get_base_field_for_player(game_state, 1),
+		"white_base": StampEffectResolver.get_throne_for_player(game_state, 0),
+		"black_base": StampEffectResolver.get_throne_for_player(game_state, 1),
 		"affixed_stamp_this_turn": game_state.affixed_stamp_this_turn,
 		"valid_moves_current_player": count_valid_turn_moves(game_state, current_player),
 		"game_over": game_state.game_over,
@@ -236,7 +238,7 @@ func log_stamp_event(game_state: GameStateData, event_type: String, details: Dic
 func create_move_context(game_state: GameStateData, player_id: int, from_pos: Vector2, to_pos: Vector2, piece: Piece, captured_piece: Piece) -> Dictionary:
 	var stamp: Stamp = piece.affixed_stamp if piece != null else null
 	var opponent_player_id: int = 1 - player_id
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, opponent_player_id)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, opponent_player_id)
 	var valid_moves: Array[Vector2] = MoveRules.get_piece_moves_for_player(game_state.pieces, from_pos, player_id, BoardConfig.BOARD_SIZE, game_state.board_effects)
 	return {
 		"player_id": player_id,
@@ -251,9 +253,9 @@ func create_move_context(game_state: GameStateData, player_id: int, from_pos: Ve
 		"captured_turns_remaining": captured_piece.turns_remaining if captured_piece != null else 0,
 		"captured_returner": StampEffectResolver.is_returner_piece(captured_piece),
 		"was_moving_returner": StampEffectResolver.is_returner_piece(piece),
-		"distance_to_enemy_base_before": manhattan_distance(from_pos, opponent_base),
-		"distance_to_enemy_base_after": manhattan_distance(to_pos, opponent_base),
-		"did_enter_enemy_base": to_pos == opponent_base,
+		"distance_to_enemy_base_before": manhattan_distance(from_pos, opponent_throne),
+		"distance_to_enemy_base_after": manhattan_distance(to_pos, opponent_throne),
+		"did_enter_enemy_base": to_pos == opponent_throne,
 		"valid_moves_from_before": valid_moves,
 		"hand_snapshot": game_state.player_hands.get(player_id, []),
 		"deck_count": get_deck_count(game_state, player_id),
@@ -333,7 +335,7 @@ func create_effect_context(game_state: GameStateData, trigger: String, player_id
 		"piece_pos": context.get("piece_pos", source_pos),
 		"hand_before": game_state.player_hands.get(player_id, []),
 		"deck_count_before": get_deck_count(game_state, player_id),
-		"base_before": StampEffectResolver.get_base_field_for_player(game_state, player_id),
+		"base_before": StampEffectResolver.get_throne_for_player(game_state, player_id),
 		"context": context,
 	}
 
@@ -367,9 +369,9 @@ func log_effect_event(game_state: GameStateData, before: Dictionary, result: Dic
 		"enemy_pieces_affected": int(result.get("enemy_pieces_affected", 0)),
 		"stamps_moved": int(result.get("stamps_moved", 0)),
 		"stamp_names": result.get("stamp_names", []),
-		"base_player_id": int(result.get("base_player_id", -1)),
-		"base_before": result.get("base_before", before.get("base_before", Vector2(-1, -1))),
-		"base_after": result.get("base_after", StampEffectResolver.get_base_field_for_player(game_state, player_id)),
+		"base_player_id": int(result.get("throne_player_id", -1)),
+		"base_before": result.get("throne_before", before.get("base_before", Vector2(-1, -1))),
+		"base_after": result.get("throne_after", StampEffectResolver.get_throne_for_player(game_state, player_id)),
 		"board_effect_turns_remaining": int(result.get("board_effect_turns_remaining", -1)),
 		"hand_before": before.get("hand_before", []),
 		"hand_after": game_state.player_hands.get(player_id, []),

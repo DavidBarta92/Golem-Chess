@@ -114,7 +114,7 @@ func build_codex_state(host, event_type: String) -> Dictionary:
 		"game_over": bool(game_state.game_over),
 		"winner_player": int(game_state.winner_player),
 		"win_condition": str(game_state.win_condition),
-		"player_base_fields": serialize_base_fields(game_state),
+		"player_thrones": serialize_thrones(game_state),
 		"pieces": serialize_pieces(game_state),
 		"player_hands": serialize_player_stamp_lists(game_state.player_hands, true),
 		"player_decks": serialize_player_stamp_lists(game_state.player_decks, false),
@@ -256,10 +256,10 @@ func serialize_player_codexes(game_state: GameStateData) -> Dictionary:
 		}
 	return output
 
-func serialize_base_fields(game_state: GameStateData) -> Dictionary:
+func serialize_thrones(game_state: GameStateData) -> Dictionary:
 	return {
-		"0": vector2_to_array(StampEffectResolver.get_base_field_for_player(game_state, 0)),
-		"1": vector2_to_array(StampEffectResolver.get_base_field_for_player(game_state, 1)),
+		"0": vector2_to_array(StampEffectResolver.get_throne_for_player(game_state, 0)),
+		"1": vector2_to_array(StampEffectResolver.get_throne_for_player(game_state, 1)),
 	}
 
 func serialize_turn_flags(game_state: GameStateData) -> Dictionary:

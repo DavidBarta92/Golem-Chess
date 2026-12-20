@@ -5,13 +5,13 @@ class_name AICrownRace
 ## the board and its bearer's way home), how a plan moves it, when the crown is
 ## ready, and whether it should go onto a golem now.
 
-## A bearer that can step onto the base on its next turn.
+## A bearer that can step onto the throne on its next turn.
 const SCORE_CROWN_NEXT_TURN_WIN: float = 600.0
 ## How many own turns shorter the new bearer's route has to be for the crown to
 ## move (is_crown_move_worthwhile): the new bearer waits out the turn the old one
 ## could have stepped in.
 const CROWN_MOVE_MIN_ROUTE_GAIN: float = 2.0
-## How many steps from the enemy base a stamp may run out on a golem and it still
+## How many steps from the enemy throne a stamp may run out on a golem and it still
 ## be worth a crown not yet down (stamp_carries_crown): a new stamp can finish a
 ## walk from that near, and asking for more leaves many sides without a bearer.
 ## From farther out hardly any first crown got home.
@@ -70,7 +70,7 @@ static func can_crown_next_turn(game_state: GameStateData, player_id: int) -> bo
 
 ## The player's standing in the crown race: the points gathered - a (nearly)
 ## charged crown also by how close its best bearer would be - and a crown on
-## the board by how close its bearer is to taking the enemy base. With both,
+## the board by how close its bearer is to taking the enemy throne. With both,
 ## the better of the two counts: the points only move the crown, and a capture
 ## takes them along with it. A Se-tenant set on the board, whole or on its
 ## way, adds its own share.
@@ -113,7 +113,7 @@ func score_crown_race_for_plan(game_state: GameStateData, player_id: int, plan: 
 	return score
 
 ## The crown on this golem (it need not be there yet): its route to the enemy
-## base, less the risk of losing it to an enemy golem that can take it - all
+## throne, less the risk of losing it to an enemy golem that can take it - all
 ## but certain when the enemy moves next, smaller when the owner moves first
 ## and can still get it away. A golem crowned this turn waits it out, so for
 ## a crown about to go down the owner does not move first.
@@ -199,7 +199,7 @@ func can_golem_carry_crown(game_state: GameStateData, player_id: int, piece_pos:
 	return false
 
 func stamp_carries_crown(game_state: GameStateData, player_id: int, stamp: Stamp, turns_left: int, piece_pos: Vector2, board_size: int) -> bool:
-	var route: Vector2 = reach.get_base_route(game_state, player_id, stamp, piece_pos, board_size)
+	var route: Vector2 = reach.get_throne_route(game_state, player_id, stamp, piece_pos, board_size)
 	if route.y < 0.0:
 		return false
 	return reach.stamp_outlasts_route(stamp, turns_left, int(route.y)) or int(route.y) - turns_left <= CROWN_STEPS_SHORT_ALLOWED

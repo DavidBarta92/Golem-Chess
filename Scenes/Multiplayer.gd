@@ -273,7 +273,7 @@ func setup_singleplayer_ai_controllers():
 			var ai_script = load("res://Scripts/HeuristicAIPlayer.gd")
 			var ai_player = ai_script.new()
 			ai_player.configure(player_id, ai_difficulty_level)
-			# An early story boss can be set to guard its base worse than its
+			# An early story boss can be set to guard its throne worse than its
 			# level does, so a new player's first wins come without many retries.
 			var boss: BossDefinition = StoryManager.get_active_boss()
 			if boss != null:

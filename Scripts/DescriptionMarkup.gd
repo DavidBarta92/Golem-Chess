@@ -1,10 +1,13 @@
 extends RefCounted
 class_name DescriptionMarkup
 
-static func to_bbcode(raw_text: String, icon_size: int = 16) -> String:
+## `explains_terms`: marks the words Glossary knows, for a GlossaryLabel.
+static func to_bbcode(raw_text: String, icon_size: int = 16, explains_terms: bool = false) -> String:
 	var bbcode_text: String = raw_text
 	bbcode_text = bbcode_text.replace("<b>", "[b]").replace("</b>", "[/b]")
 	bbcode_text = bbcode_text.replace("<i>", "[i]").replace("</i>", "[/i]")
+	if explains_terms:
+		bbcode_text = Glossary.mark_terms(bbcode_text)
 	return _replace_icon_tags(bbcode_text, icon_size)
 
 static func _replace_icon_tags(text: String, icon_size: int) -> String:

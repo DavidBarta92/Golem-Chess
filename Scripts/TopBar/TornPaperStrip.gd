@@ -35,6 +35,10 @@ const TopBarStyle = preload("res://Scripts/TopBar/TopBarStyle.gd")
 
 ## Points along an edge, in units.
 const STEP: float = 2.0
+## sample_xs() keeps its points as 32-bit floats, which can put the first or
+## last one this far past the tear's front or the paper's left end. A point
+## that close still counts as on the paper, or its edge would come out NAN.
+const SAMPLE_ROUNDING: float = 0.01
 
 ## Where the scrap begins, in units from the left; below 0, the whole strip.
 var scrap_left: float = -1.0:
@@ -166,14 +170,15 @@ func band_width(x: float) -> float:
 ## The edge as it shows now, mid-tear included; NAN where the paper is not
 ## there (yet).
 func shown_edge_y(x: float) -> float:
-	if _held or x < paper_left():
+	if _held or x < paper_left() - SAMPLE_ROUNDING:
 		return NAN
 	var edge: float = rest_edge_y(x)
 	if is_inf(_front):
 		return edge
 	var behind: float = _front - x if _direction > 0 else x - _front
-	if behind < 0.0:
+	if behind < -SAMPLE_ROUNDING:
 		return NAN
+	behind = maxf(behind, 0.0)
 	# Just torn off: a little high, settling as the tear moves on.
 	edge -= TopBarStyle.TEAR_RISE * (1.0 - smoothstep(0.0, TopBarStyle.TEAR_SETTLE, behind))
 	# Right behind the front the strip narrows to a tongue.

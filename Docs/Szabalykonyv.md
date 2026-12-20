@@ -8,7 +8,7 @@ A Golem kétszemélyes, sakkszerű stratégiai játék. Mindkét játékos hat g
 
 A bélyegek a játékos **kódexéből** származnak: ez egy 15 bélyegből álló, 5 oldalra osztott pakli, amelyből egyszerre mindig csak a nyitott oldal használható.
 
-**A játék célja:** egy **megkoronázott** saját golemmel az ellenfél **bázismezőjére** lépni. A koronát a körönként gyűlő koronapontokból lehet feltenni (lásd 2.5).
+**A játék célja:** egy **megkoronázott** saját golemmel az ellenfél **trónjára** lépni. A koronát a körönként gyűlő koronapontokból lehet feltenni (lásd 2.5).
 
 ---
 
@@ -18,26 +18,26 @@ A bélyegek a játékos **kódexéből** származnak: ez egy 15 bélyegből áll
 
 - 7×7 mező.
 - **Alapsor:** a játékoshoz legközelebb eső sor. A fehér alapsora az 1., a feketéé a 7. sor.
-- **Bázismező:** az alapsor középső (4.) mezője. Külön jelölt, kezdéskor üres. Mindkét játékosnak egy bázisa van.
-- A bázismezőre bármelyik golem ráléphet, de:
-  - újraéledő golem sosem kerül bázismezőre,
-  - a tiltó és fagyasztó zónahatások nem érintik a bázismezőket.
-- A bázis helye a játék folyamán bélyeghatással áthelyezhető (lásd 7.3). A győzelemhez mindig a bázis **aktuális** helyére kell lépni.
+- **Trón:** az alapsor középső (4.) mezője. Csillag jelöli, kezdéskor üres. Mindkét játékosnak egy trónja van.
+- A trónra bármelyik golem ráléphet, de:
+  - újraéledő golem sosem kerül trónra,
+  - a tiltó és fagyasztó zónahatások nem érintik a trónokat.
+- A trón helye a játék folyamán bélyeghatással áthelyezhető (lásd 7.3). A győzelemhez mindig a trón **aktuális** helyére kell lépni.
 
 ```
    1 2 3 4 5 6 7
-7  ● ● ● ▣ ● ● ●   ← fekete alapsor, ▣ = fekete bázis
+7  ● ● ● ▣ ● ● ●   ← fekete alapsor, ▣ = fekete trón
 6  . . . . . . .
 5  . . . . . . .
 4  . . . . . . .
 3  . . . . . . .
 2  . . . . . . .
-1  ○ ○ ○ ▢ ○ ○ ○   ← fehér alapsor, ▢ = fehér bázis
+1  ○ ○ ○ ▢ ○ ○ ○   ← fehér alapsor, ▢ = fehér trón
 ```
 
 ### 2.2 A golemek
 
-- Játékosonként 6 golem; kezdéskor az alapsoron, a bázismező két oldalán állnak (1–3. és 5–7. oszlop).
+- Játékosonként 6 golem; kezdéskor az alapsoron, a trón két oldalán állnak (1–3. és 5–7. oszlop).
 - Minden golem egyforma. Csak a rá ragasztott bélyeg különbözteti meg őket: a bélyeg megváltoztatja a golem kinézetét, mozgását és képességeit.
 - Egy golem állapotai:
 
@@ -90,7 +90,7 @@ Minden bélyegnek van:
 
 A játékban nincs döntetlen. A meccs a következő módokon érhet véget:
 
-1. **Bázis elérése** – ha egy játékos **megkoronázott**, **saját színű** golemje az ellenfél bázismezőjére lép, azonnal nyer. (Korona nélküli golem bázisra lépése nem jelent semmit. A bázison megkoronázott golemnek le kell lépnie, majd vissza.)
+1. **A trón elérése** – ha egy játékos **megkoronázott**, **saját színű** golemje az ellenfél trónjára lép, azonnal nyer. (Korona nélküli golem trónra lépése nem jelent semmit. A trónon megkoronázott golemnek le kell lépnie, majd vissza.)
 2. **Nincs szabályos akció** – ha egy játékosnak a köre kezdetén nincs egyetlen szabályos akciója sem, azonnal veszít. Akciónak számít:
    - szabályos lépés egy golemmel,
    - bélyeg felragasztása (van üres, nem zárolt golem és van bélyeg a nyitott oldalon, vagy van Overseal bélyeg a nyitott oldalon és nem zárolt golem),
@@ -121,7 +121,7 @@ Az első körben (mindkét játékos legelső körében) a golemeknek még nincs
 
 A második körtől a kör kötött sorrendű, három fázisból áll:
 
-1. **Lapozás (opcionális)** – egyszer lapozhatsz a kódex következő nem üres oldalára. Csak akkor lehetséges, ha ebben a körben még nem ragasztottál fel bélyeget és nem koronáztál, és legalább két nem üres oldal van a kódexben. A lapozás mindig előrefelé, körkörösen történik.
+1. **Lapozás (opcionális)** – egyszer lapozhatsz a kódex következő nem üres oldalára. Csak akkor lehetséges, ha ebben a körben még nem ragasztottál fel bélyeget (a koronázás nem számít), és legalább két nem üres oldal van a kódexben. A lapozás mindig előrefelé, körkörösen történik.
 2. **Felragasztás (opcionális, akárhány)** – a nyitott oldalról tetszőleges számú bélyeget felragaszthatsz üres, nem zárolt golemjeidre (egy golemre egyet). **Overseal** bélyeget bélyeges golemre is ragaszthatsz, ez letakarja a régit (lásd 5.4). A bélyeget kapó golem ebben a körben **kimerült**: nem léphet. Ebben a fázisban teheted fel a **koronát** is, ha megtelt a mérőd (lásd 2.5).
 3. **Lépés (kötelező)** – léphetsz **egy** léphető golemeddel. A lépés végrehajtása **azonnal lezárja a kört**.
 
@@ -285,7 +285,7 @@ Lassan terjed, keveset üt, és kivárja, hogy az ellenfél kifogyjon a lehetős
 
 - **Mozgás:** belső gyűrű, főleg `m` mezőkkel.
 - **Élettartam:** hosszú, főleg 3 lépés. A Lotus rövid életű kivétel.
-- **Hatáscsalád:** csali, koronafojtás és kitartó koronavivők. Leütéskor robbanó gombák (Fly agaric, Puffball), koronapont elvétele (Lotus, Orchid), a bázis áthelyezése (Oak). A koronát a Cherry tree és a Rose viszi célba: az első nem fogy el, amíg csak lép, a második lépés után nem üthető.
+- **Hatáscsalád:** csali, koronafojtás és kitartó koronavivők. Leütéskor robbanó gombák (Fly agaric, Puffball), koronapont elvétele (Lotus, Orchid), a trón áthelyezése (Oak). A koronát a Cherry tree és a Rose viszi célba: az első nem fogy el, amíg csak lép, a második lépés után nem üthető.
 - **Szerepek:** itt van a legtöbb Overseal (5), ezek a gombák. Egy lejáró vagy rossz helyen álló bélyeget bármikor lecserélnek.
 - **Kivételek:** a Magnolia és az Orchid messzire is ér, a Cactus körben üt.
 - **Új bélyeg:** közeli `m` minta, hosszú élet, és olyan hatás, amely lassítja vagy kifárasztja az ellenfelet, vagy kitartóvá teszi a koronavivőt.
@@ -323,7 +323,7 @@ Hosszú távra tervez: az időt és a koronát irányítja. Keveset üt, de kor�
 
 ### 6.2 Újraéledés és zárolás
 
-- Ha a leütött golem tulajdonosának **nincs zárolt golemje**: a golem visszakerül a saját **alapsorának egy véletlenszerű üres, nem bázis mezőjére**, **zárolt** állapotban. A zárolt golem nem léphet és nem kaphat bélyeget.
+- Ha a leütött golem tulajdonosának **nincs zárolt golemje**: a golem visszakerül a saját **alapsorának egy véletlenszerű üres mezőjére** (a trónra sosem), **zárolt** állapotban. A zárolt golem nem léphet és nem kaphat bélyeget.
 - A zárolás **nem oldódik fel magától** a körök múlásával. Csak akkor oldódik fel, ha ugyanannak a játékosnak **egy másik golemjét is leütik**.
 - Ha a leütött golem tulajdonosának **már van zárolt golemje**: a zárolt golem azonnal **felszabadul**, az újonnan leütött golem viszont **végleg kikerül a játékból**.
 
@@ -337,7 +337,7 @@ Ezért minden második ütés ténylegesen csökkenti az ellenfél golemjeinek s
 | 3 | 5 | 1 |
 | 4 | 4 | 0 |
 
-- Ha az alapsoron nincs üres, nem bázis mező, a golem **várólistára** kerül, és amint felszabadul egy mező, ugyanezekkel a szabályokkal (zárolva) megjelenik. A várólistán lévő golem is „zárolt golemnek” számít a fenti szabály szempontjából.
+- Ha az alapsoron a trónon kívül nincs üres mező, a golem **várólistára** kerül, és amint felszabadul egy mező, ugyanezekkel a szabályokkal (zárolva) megjelenik. A várólistán lévő golem is „zárolt golemnek” számít a fenti szabály szempontjából.
 
 ### 6.3 Ütés hatás által
 
@@ -361,7 +361,7 @@ Egyes bélyegeknek hatásuk van, amely egy adott **kiváltó** eseménykor érv�
 | **Szimbólumszámra** | felragasztáskor, ha a játékosnak legalább 3 azonos szimbólumú bélyeges golemje van a táblán (a jelenlegi bélyegkészletben nincs ilyen bélyeg) |
 | **Korona-feltétel** | egyszer, abban a pillanatban, amikor a bélyeges golemre felkerül a korona – feltételkor vagy áthelyezéskor. Ha a bélyeget egy már megkoronázott golemre ragasztják, nem sül el. |
 
-Különleges eset: ha egy „ha leütik” hatás (pl. a leütött golem mezejét is jelölő bomba) az **ütő** golemet is leüti, a lépésnek nincs további következménye – sem „ha üt”, sem „lépéskor” hatás, a megkoronázott ütő golem a bázisra lépve sem nyer –, és a kör véget ér.
+Különleges eset: ha egy „ha leütik” hatás (pl. a leütött golem mezejét is jelölő bomba) az **ütő** golemet is leüti, a lépésnek nincs további következménye – sem „ha üt”, sem „lépéskor” hatás, a megkoronázott ütő golem a trónra lépve sem nyer –, és a kör véget ér.
 
 ### 7.2 Hatásmezők
 
@@ -374,9 +374,9 @@ Több hatás egy 5×5-ös **hatásmintát** használ, amely ugyanúgy értendő,
 | **Bélyeglopás** (steal_stamp) | Egy véletlenszerű bélyeg az ellenfél nyitott oldaláról (beállítástól függően a kódexe többi oldaláról) a saját nyitott oldaladra kerül. Ha a nyitott oldalad tele van (3 bélyeg), az ellopott bélyeg megsemmisül. |
 | **Előhívás** (grant_stamp) | A megnevezett bélyeg egy **új példányát** ragasztja a kódexedbe (a bélyeget a hatás beállítása adja meg; ha nincs megadva, a hatást kiváltó bélyeg maga). A legközelebbi üres helyre kerül: ha a nyitott oldalon van üres hely, oda (így rögtön kijátszható), különben a következő oldalak közül lapozási sorrendben az elsőre, ahol van. Ha a kódexben sehol nincs üres hely, a bélyeg elvész. |
 | **Átadás** (give_stamp) | Egy véletlenszerű bélyeg a saját nyitott oldaladról az ellenfél nyitott oldalára kerül. Ha az ellenfél oldala tele van, a bélyeg megsemmisül. |
-| **Bázis áthelyezése** (move_base) | A saját bázisod a hatásminta (első) jelölt mezőjére kerül. Nem kerülhet a táblán kívülre, sem az ellenfél bázisára – ilyenkor nem történik semmi. Az ellenfélnek ezután az új helyre kell eljutnia a megkoronázott golemjével. |
-| **Tiltott mezők** (invalid_squares) | A jelölt mezőkre 3 kör-lépésig **senki nem léphet** (sem lépéssel, sem ütéssel). A rajtuk álló golemek maradhatnak és elléphetnek. Bázismező nem tiltható. |
-| **Lefagyasztás** (frozen_squares) | A jelölt mezőkön álló golemek 3 kör-lépésig **nem léphetnek** (a saját golemjeid sem, ha ott állnak). A lefagyasztott mezőre lépni lehet – aki odalép, az is lefagy. Bázismező nem fagyasztható. |
+| **Trón áthelyezése** (move_throne) | A saját trónod a hatásminta (első) jelölt mezőjére kerül. Nem kerülhet a táblán kívülre, sem az ellenfél trónjára – ilyenkor nem történik semmi. Az ellenfélnek ezután az új helyre kell eljutnia a megkoronázott golemjével. |
+| **Tiltott mezők** (invalid_squares) | A jelölt mezőkre 3 kör-lépésig **senki nem léphet** (sem lépéssel, sem ütéssel). A rajtuk álló golemek maradhatnak és elléphetnek. A trón nem tiltható. |
+| **Lefagyasztás** (frozen_squares) | A jelölt mezőkön álló golemek 3 kör-lépésig **nem léphetnek** (a saját golemjeid sem, ha ott állnak). A lefagyasztott mezőre lépni lehet – aki odalép, az is lefagy. A trón nem fagyasztható. |
 | **Bomba** (bomb) | A jelölt mezőkön álló **minden golem** – saját és ellenséges egyaránt – leütöttnek számít (lásd 6.3). |
 | **Láthatatlan** (invisible_to_enemy) | 3 kör-lépésig az ellenfél nem látja a golemet: sem a helyét, sem a bélyegét, sem a lépését. A golem attól még a táblán van, és leüthető, ha az ellenfél a mezőjére lép. |
 | **Nem üthető** (uncapturable) | 3 kör-lépésig a golemet nem lehet lépéssel leütni. A bomba ellen nem véd. |
@@ -410,7 +410,7 @@ Haladó játékosoknak – egy lépés eseményei ebben a sorrendben történnek
 3. Az ütő golem a célmezőre kerül.
 4. Az ütő golem **„ha üt”** hatása.
 5. A leütött golem elveszíti a bélyegét és újraéled (zárolás / feloldás).
-6. **Győzelem-ellenőrzés:** ha a lépő golem a lépő játékos megkoronázott golemje, és az ellenfél bázisán áll, a játék véget ér.
+6. **Győzelem-ellenőrzés:** ha a lépő golem a lépő játékos megkoronázott golemje, és az ellenfél trónján áll, a játék véget ér.
 7. A lépő golem **„lépéskor”** hatása – csak ha nem ütött.
 8. Az időtartam eggyel csökken; ha 0, a bélyeg lejár és a **„lejáratkor”** hatás kiváltódik.
 9. A kör véget ér.
@@ -451,7 +451,7 @@ A kezdőpakli („Nagyapa kódexe”) sorrendben: Lance, Archer, Monk / Silver G
 
 ## 11. Gyors összefoglaló
 
-1. 7×7 tábla, 6–6 golem az alapsoron, a bázis az alapsor közepe.
+1. 7×7 tábla, 6–6 golem az alapsoron, a trón az alapsor közepe.
 2. A golem csak bélyeggel léphet; a bélyeg adja a mintát és az időtartamot.
 3. Kódex: 15 bélyeg, 5 oldal × 3; csak a nyitott oldal használható; nincs húzás.
 4. Első kör: legalább egy bélyeg felragasztása, majd Kör vége (3 felragasztás után automatikus).
@@ -460,7 +460,7 @@ A kezdőpakli („Nagyapa kódexe”) sorrendben: Lance, Archer, Monk / Silver G
 7. Lépésenként −1 időtartam; 0-nál a bélyeg lejár (a Visszatérő visszakerül a kódexbe, a többi elvész). Az Overseal bélyeges golemre is ragasztható, és hatás nélkül letakarja a régi bélyeget.
 8. A leütött golem zárolva éled újra az alapsoron; a következő leütés feloldja, de az az újabb golem végleg elvész.
 9. Korona: saját körönként +1 pont (a fekete 1 ponttal indul); 6 pontnál feltehető bármelyik golemre, ami arra a körre kimeríti. Újabb 6 ponttal áthelyezhető egy másik golemre. Leütéskor elvész, és a pontok 0-ról gyűlnek újra. 3 Se-tenant bélyeges golemmel a mérő mindig tele van; ha a sor megszakad, 0-ra esik.
-10. Győzelem: megkoronázott golem az ellenfél bázisán. Vereség: nincs akció a kör elején, vagy lejárt óra.
+10. Győzelem: megkoronázott golem az ellenfél trónján. Vereség: nincs akció a kör elején, vagy lejárt óra.
 
 ## Függelék – Bélyeglista
 
@@ -521,7 +521,7 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Larch** | Egység | 4 | <code>.....<br>.mXm.<br>.X@X.<br>.mmm.<br>.....</code> | – |
 | **Lotus** | Visszatérő | 1 | <code>.....<br>.XmX.<br>.m@m.<br>.mmm.<br>.....</code> | *ha megkoronázzák:* −1 koronapont az ellenfélnek |
 | **Magnolia** | Egység | 3 | <code>..X..<br>..X..<br>mm@mm<br>..m..<br>..X..</code> | – |
-| **Oak** | Egység | 4 | <code>.....<br>.mmm.<br>.m@m.<br>.mmm.<br>.....</code> | *lépéskor:* Bázis áthelyezése: a bázisod a jelölt mezőre kerül <code>.....<br>..#..<br>..@..<br>.....<br>.....</code> |
+| **Oak** | Egység | 4 | <code>.....<br>.mmm.<br>.m@m.<br>.mmm.<br>.....</code> | *lépéskor:* Trón áthelyezése: a trónod a jelölt mezőre kerül <code>.....<br>..#..<br>..@..<br>.....<br>.....</code> |
 | **Olive tree** | Egység | 3 | <code>.....<br>.mXm.<br>.m@m.<br>.mmm.<br>.....</code> | *lejáratkor:* Bélyeglopás: egy véletlen bélyeg az ellenfél nyitott oldaláról a tiédre kerül |
 | **Orchid** | Egység | 3 | <code>..X..<br>.mXm.<br>..@..<br>.mXm.<br>..X..</code> | *lépéskor:* −1 koronapont az ellenfélnek |
 | **Puffball** | Overseal | 2 | <code>.....<br>.mmm.<br>..@..<br>.m.m.<br>.....</code> | *ha leütik:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.....<br>.###.<br>.###.<br>.###.<br>.....</code> |

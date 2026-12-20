@@ -15,13 +15,43 @@ const MOVE_OPTION_DOT_SHADER_COLOR: Color = Color(1.0, 0.94, 0.78, 1.0)
 # after the one a square nearer.
 const MOVE_OPTION_WAVE_SECONDS_PER_SQUARE: float = 0.035
 const MOVE_OPTION_POP_SECONDS: float = 0.18
-# Where one of the player's own pieces could take: a bigger, warmer star, and
-# the piece standing there trembles as the wave reaches it.
-const CAPTURE_TARGET_STAR_SCALE: float = 1.75
+## What MOVE_OPTION_DOT_SHADER draws (its `mark`), by what can be done there,
+## and how far its star reaches in its quad (MARK_RADIUS there).
+const SOFT_MARKS: Dictionary = {
+	StampEffect.MOVEMENT_MOVE_ONLY: 0,
+	StampEffect.MOVEMENT_CAPTURE_ONLY: 1,
+	StampEffect.MOVEMENT_MOVE_AND_CAPTURE: 2,
+}
+const SOFT_MARK_RADIUS: float = 0.37
+# Where one of the player's own pieces could take: a warmer star, the stamps'
+# capture mark, as big as in a piece's pattern (show_pattern), and the piece
+# standing there trembles as the wave reaches it.
+const CAPTURE_TARGET_STAR_SCALE: float = 1.3 / 1.2 * PATTERN_MARK_ART_RADIUS / SOFT_MARK_RADIUS
 const CAPTURE_TARGET_STAR_COLOR: Color = Color(1.0, 0.8, 0.42, 1.0)
 const CAPTURE_TARGET_TREMBLE_DISTANCE: float = 0.7
 const CAPTURE_TARGET_TREMBLE_SECONDS: float = 0.26
 const CAPTURE_TARGET_TREMBLE_SWINGS: float = 3.0
+## A piece's whole pattern on the board (show_pattern): the stamp's own marks,
+## lying on the tiles. The move-only circle is as wide as a move dot, the rest
+## in proportion to it as on the stamp (StampPatternView's size scales).
+## They come up in the dots' wave, only slower: at the dots' pace the nearest
+## and the farthest were four frames apart, and it read as all at once.
+const PATTERN_WAVE_SECONDS_PER_SQUARE: float = 0.1
+const PATTERN_MARK_COLOR: Color = Color(0.1, 0.1, 0.11, 0.5)
+## How far the star and the ring reach in their drawings; a lit one is drawn
+## by the dots' shader instead, as big as its dark twin.
+const PATTERN_MARK_ART_RADIUS: float = 30.0 / 64.0
+const PATTERN_MOVEMENT_MARKS: Dictionary = {
+	StampEffect.MOVEMENT_MOVE_ONLY: {"texture": StampPatternView.DEFAULT_MOVE_ONLY_TEXTURE, "size": 1.0},
+	StampEffect.MOVEMENT_MOVE_AND_CAPTURE: {"texture": StampPatternView.DEFAULT_ACTIVE_TEXTURE, "size": 1.1 / 1.2},
+	StampEffect.MOVEMENT_CAPTURE_ONLY: {"texture": StampPatternView.DEFAULT_CAPTURE_ONLY_TEXTURE, "size": 1.3 / 1.2},
+}
+const PATTERN_EFFECT_MARKS: Dictionary = {
+	StampEffect.TYPE_INVALID_SQUARES: {"texture": StampPatternView.DEFAULT_INVALID_TEXTURE, "size": 1.0 / 1.2},
+	StampEffect.TYPE_FROZEN_SQUARES: {"texture": StampPatternView.DEFAULT_FROZEN_TEXTURE, "size": 1.0 / 1.2},
+	StampEffect.TYPE_MOVE_THRONE: {"texture": StampPatternView.DEFAULT_THRONE_TEXTURE, "size": 1.0 / 1.2},
+	StampEffect.TYPE_BOMB: {"texture": StampPatternView.DEFAULT_BOMB_TEXTURE, "size": 1.0 / 1.2},
+}
 const LAST_MOVE_ARROW_COLOR: Color = Color(1.0, 0.88, 0.18, 1.0)
 const LAST_MOVE_ARROW_WIDTH: float = 3.0
 const LAST_MOVE_ARROW_ENDPOINT_INSET: float = 6.0
@@ -96,12 +126,64 @@ func show_dots(moves: Array, source_pos: Vector2 = INVALID_BOARD_POS) -> void:
 		var dot_scale: Vector2 = get_move_option_dot_scale(board_pos) * (CAPTURE_TARGET_STAR_SCALE if takes else 1.0)
 		pop_move_option_dot(holder, dot_scale, source_pos, board_pos, takes)
 
+## Everything the stamp on `source_pos` does, open to it now or not: its marks
+## on their squares, over the pieces. The `moves` it has now glow like the
+## move dots, each as its own mark, and warmer where there is a piece to take.
+## `direction_color` is the side it moves for.
+func show_pattern(stamp: Stamp, source_pos: Vector2, direction_color: int, moves: Array) -> void:
+	delete_dots()
+	if stamp == null or dots_node == null or !is_instance_valid(dots_node) or geometry == null:
+		return
+	var own_move: bool = should_pulse_move_option_dots(source_pos)
+	for option: Dictionary in stamp.get_movement_options():
+		var target_pos: Vector2 = source_pos + option["offset"] * direction_color
+		var movement_type: int = int(option["movement_type"])
+		var takes: bool = own_move and is_visible_capture_target(source_pos, target_pos)
+		var lit: ShaderMaterial = null
+		if moves.has(target_pos):
+			lit = create_move_option_dot_material(1.0 if own_move else 0.0, int(SOFT_MARKS.get(movement_type, 0)))
+			if takes:
+				lit.set_shader_parameter("color", CAPTURE_TARGET_STAR_COLOR)
+		add_pattern_mark(source_pos, target_pos, PATTERN_MOVEMENT_MARKS.get(movement_type, {}), lit, takes and lit != null)
+	if StampPatternView.shows_effect_pattern(stamp):
+		for square_pos: Vector2 in StampEffectResolver.get_effect_squares(stamp, source_pos, board_size, direction_color):
+			add_pattern_mark(source_pos, square_pos, PATTERN_EFFECT_MARKS.get(stamp.effect_type, {}))
+
+## One mark, lying on its tile: a square of the board seen through the board's
+## perspective, dark unless `lit`.
+func add_pattern_mark(source_pos: Vector2, board_pos: Vector2, mark: Dictionary, lit: ShaderMaterial = null, takes: bool = false) -> void:
+	if mark.is_empty() or !MoveRules.is_valid_position(board_pos, board_size):
+		return
+	var texture: Texture2D = mark["texture"]
+	var half_width: float = cell_width * MOVE_OPTION_DOT_CELL_WIDTH_RATIO * float(mark["size"]) * 0.5
+	if lit != null and int(lit.get_shader_parameter("mark")) != 0:
+		half_width *= PATTERN_MARK_ART_RADIUS / SOFT_MARK_RADIUS
+	var tile_centre: Vector2 = BoardConfig.get_cell_center_local(board_pos)
+	var centre: Vector2 = geometry.get_position_local(board_pos)
+	var polygon := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		# Not held to the board: the glow on an edge square reaches past it.
+		polygon.append(geometry.project_point_local(tile_centre + corner * half_width, false) - centre)
+		uv.append((corner + Vector2.ONE) * 0.5 * texture.get_size())
+
+	var quad := Polygon2D.new()
+	quad.polygon = polygon
+	quad.uv = uv
+	quad.texture = texture
+	quad.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	quad.color = PATTERN_MARK_COLOR
+	quad.material = lit
+	quad.position = centre
+	dots_node.add_child(quad)
+	pop_move_option_dot(quad, Vector2.ONE, source_pos, board_pos, takes, PATTERN_WAVE_SECONDS_PER_SQUARE)
+
 ## The dot pops up once the wave from `source_pos` has come this far, and a
 ## piece that could be taken here trembles as it does.
-func pop_move_option_dot(holder: Sprite2D, dot_scale: Vector2, source_pos: Vector2, board_pos: Vector2, takes: bool) -> void:
+func pop_move_option_dot(holder: Node2D, dot_scale: Vector2, source_pos: Vector2, board_pos: Vector2, takes: bool, seconds_per_square: float = MOVE_OPTION_WAVE_SECONDS_PER_SQUARE) -> void:
 	var delay: float = 0.0
 	if MoveRules.is_valid_position(source_pos):
-		delay = (board_pos - source_pos).length() * MOVE_OPTION_WAVE_SECONDS_PER_SQUARE
+		delay = (board_pos - source_pos).length() * seconds_per_square
 	holder.scale = dot_scale * 0.01
 	var tween: Tween = holder.create_tween()
 	if delay > 0.0:
@@ -215,12 +297,11 @@ func get_move_option_dot_material(should_pulse: bool) -> ShaderMaterial:
 
 func get_capture_target_star_material() -> ShaderMaterial:
 	if capture_target_star_material == null:
-		capture_target_star_material = create_move_option_dot_material(1.0)
-		capture_target_star_material.set_shader_parameter("star", 1.0)
+		capture_target_star_material = create_move_option_dot_material(1.0, SOFT_MARKS[StampEffect.MOVEMENT_CAPTURE_ONLY])
 		capture_target_star_material.set_shader_parameter("color", CAPTURE_TARGET_STAR_COLOR)
 	return capture_target_star_material
 
-func create_move_option_dot_material(pulse_strength: float) -> ShaderMaterial:
+func create_move_option_dot_material(pulse_strength: float, mark: int = 0) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = MOVE_OPTION_DOT_SHADER
 	material.set_shader_parameter("speed", MOVE_OPTION_DOT_SHADER_SPEED)
@@ -230,6 +311,7 @@ func create_move_option_dot_material(pulse_strength: float) -> ShaderMaterial:
 	material.set_shader_parameter("pulse_max_scale", MOVE_OPTION_DOT_SHADER_PULSE_MAX_SCALE)
 	material.set_shader_parameter("color", MOVE_OPTION_DOT_SHADER_COLOR)
 	material.set_shader_parameter("pulse_strength", pulse_strength)
+	material.set_shader_parameter("mark", mark)
 	return material
 
 func get_move_option_dot_scale(board_pos: Vector2) -> Vector2:

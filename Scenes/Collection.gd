@@ -2480,7 +2480,7 @@ func _play_stamp_refusal(stamp_visual: StampVisual, reason: String) -> void:
 	if !stamp_visual.has_meta("refusal_rest_x"):
 		stamp_visual.set_meta("refusal_rest_x", stamp_visual.position.x)
 	var rest_x: float = float(stamp_visual.get_meta("refusal_rest_x"))
-	var previous_shake = stamp_visual.get_meta("refusal_shake", null)
+	var previous_shake = stamp_visual.get_meta("refusal_shake") if stamp_visual.has_meta("refusal_shake") else null
 	if previous_shake is Tween and (previous_shake as Tween).is_valid():
 		(previous_shake as Tween).kill()
 	var shake := stamp_visual.create_tween()
@@ -2534,7 +2534,7 @@ func _pop_control(control: Control) -> void:
 	if control == null or !is_instance_valid(control) or !control.is_visible_in_tree():
 		return
 	control.pivot_offset = control.size * 0.5
-	var previous_pop = control.get_meta("count_pop", null)
+	var previous_pop = control.get_meta("count_pop") if control.has_meta("count_pop") else null
 	if previous_pop is Tween and (previous_pop as Tween).is_valid():
 		(previous_pop as Tween).kill()
 	var pop := control.create_tween()

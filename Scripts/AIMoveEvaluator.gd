@@ -145,14 +145,14 @@ var opponent_top_n: int = 4
 var randomness: float = 8.0
 var opponent_response_weight: float = DEFAULT_OPPONENT_RESPONSE_WEIGHT
 var tactical_defense_awareness: float = 1.0
-## How readily the AI goes for the base (AIScoringContext.aggression).
+## How readily the AI goes for the throne (AIScoringContext.aggression).
 ## The scoring reads it from the context, so it is kept there.
 var aggression: float:
 	get:
 		return context.aggression
 	set(value):
 		context.aggression = value
-## Not part of the difficulty level: a story boss can be set to guard its base
+## Not part of the difficulty level: a story boss can be set to guard its throne
 ## worse than its level does (BossDefinition.ai_defense). See begin_decision.
 var defense_scale: float = 1.0
 ## Whether the AI looks at the opponent's threats this turn (see begin_decision).
@@ -232,13 +232,13 @@ func apply_difficulty_config(level: int) -> void:
 ## Rolled once per turn, before the AI looks at its options: on a turn it does
 ## not see the opponent's threats, it neither takes the defensive shortcuts nor
 ## scores the enemy's side of the crown race, nor reads the opponent's
-## replies - it plays as if its base were not under attack. Always
+## replies - it plays as if its throne were not under attack. Always
 ## sees them at the default defense_scale of 1.0.
 func begin_decision() -> void:
 	sees_threats_this_turn = defense_scale >= 1.0 or randf() < defense_scale
 
 func should_notice_defensive_tactics() -> bool:
-	# Guards the defensive forced-tactical shortcuts (AITacticalSearch) - immediate base defense
+	# Guards the defensive forced-tactical shortcuts (AITacticalSearch) - immediate throne defense
 	# and staging-capture - which have no equivalent recognition in the normal
 	# fast-prefilter scoring pass (AIPlanScoring.score_turn_plan_fast never sees the huge hard-rule bonuses
 	# from AIPlanScoring.score_hard_tactical_rules_for_plan, only the full scorer does). Skipping this check is
@@ -944,8 +944,8 @@ func reset_decision_caches() -> void:
 	context.simulated_state_cache.clear()
 	crown_race.crown_race_value_cache.clear()
 	se_tenant_scoring.se_tenant_sources_cache.clear()
-	# context.stamp_cache (keyed by stamp name only), reach.base_route_cache
-	# (keyed by stamp/side/base occupant, see AIReach.get_base_route_map) and
+	# context.stamp_cache (keyed by stamp name only), reach.throne_route_cache
+	# (keyed by stamp/side/throne occupant, see AIReach.get_throne_route_map) and
 	# reach.capture_reach_cache (stamp/side/square, see
 	# AIReach.get_capture_reach_map) stay valid across decisions as long as
 	# the evaluator instance itself persists, so clearing them here would only

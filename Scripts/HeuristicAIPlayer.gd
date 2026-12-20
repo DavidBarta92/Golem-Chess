@@ -29,7 +29,7 @@ var evaluator
 var planner
 var strategy_director
 var strategy_memory: Dictionary = {}
-## Below 1.0 the AI guards its base worse than its level does; only a story
+## Below 1.0 the AI guards its throne worse than its level does; only a story
 ## boss sets it (BossDefinition.ai_defense, see AIMoveEvaluator.begin_decision).
 var defense_scale: float = 1.0
 ## Stamp names affixed during the last completed turn, in play order. Read by
@@ -42,7 +42,7 @@ var last_turn_affixed_stamp_names: Array[String] = []
 # main thread while that thread is alive, so reusing them across turns is
 # safe even though GDScript dictionaries aren't thread-safe under concurrent
 # access. Persisting them (instead of building fresh ones every turn) is what
-# lets AIMoveEvaluator's internal caches (stamp_cache, base_route_cache)
+# lets AIMoveEvaluator's internal caches (stamp_cache, throne_route_cache)
 # actually carry over between turns.
 var _persistent_thread_evaluator
 var _persistent_thread_planner

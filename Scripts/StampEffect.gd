@@ -5,7 +5,7 @@ const TYPE_NONE: String = "none"
 const TYPE_STEAL_STAMP: String = "steal_stamp"
 const TYPE_GRANT_STAMP: String = "grant_stamp"
 const TYPE_GIVE_STAMP: String = "give_stamp"
-const TYPE_MOVE_BASE: String = "move_base"
+const TYPE_MOVE_THRONE: String = "move_throne"
 const TYPE_INVISIBLE_TO_ENEMY: String = "invisible_to_enemy"
 const TYPE_INVALID_SQUARES: String = "invalid_squares"
 const TYPE_FROZEN_SQUARES: String = "frozen_squares"
@@ -37,7 +37,7 @@ const EFFECT_ICON_TEXTURES: Dictionary = {
 	TYPE_STEAL_STAMP: preload("res://Assets/effect_icon_steal_stamp.svg"),
 	TYPE_GRANT_STAMP: preload("res://Assets/effect_icon_grant_stamp.svg"),
 	TYPE_GIVE_STAMP: preload("res://Assets/effect_icon_give_stamp.svg"),
-	TYPE_MOVE_BASE: preload("res://Assets/effect_icon_move_base.svg"),
+	TYPE_MOVE_THRONE: preload("res://Assets/effect_icon_move_throne.svg"),
 	TYPE_INVISIBLE_TO_ENEMY: preload("res://Assets/effect_icon_invisible_to_enemy.svg"),
 	TYPE_INVALID_SQUARES: preload("res://Assets/effect_icon_invalid_squares.svg"),
 	TYPE_FROZEN_SQUARES: preload("res://Assets/effect_icon_frozen_squares.svg"),
@@ -56,7 +56,7 @@ const EFFECT_ICON_STANDALONE_TEXTURES: Dictionary = {
 	TYPE_STEAL_STAMP: preload("res://Assets/effect_icon_steal_stamp_standalone.svg"),
 	TYPE_GRANT_STAMP: preload("res://Assets/effect_icon_grant_stamp_standalone.svg"),
 	TYPE_GIVE_STAMP: preload("res://Assets/effect_icon_give_stamp_standalone.svg"),
-	TYPE_MOVE_BASE: preload("res://Assets/effect_icon_move_base_standalone.svg"),
+	TYPE_MOVE_THRONE: preload("res://Assets/effect_icon_move_throne_standalone.svg"),
 	TYPE_INVISIBLE_TO_ENEMY: preload("res://Assets/effect_icon_invisible_to_enemy_standalone.svg"),
 	TYPE_INVALID_SQUARES: preload("res://Assets/effect_icon_invalid_squares_standalone.svg"),
 	TYPE_FROZEN_SQUARES: preload("res://Assets/effect_icon_frozen_squares_standalone.svg"),

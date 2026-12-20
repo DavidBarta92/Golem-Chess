@@ -135,7 +135,7 @@ func _process(_delta: float) -> void:
 		if holder == null or holder.is_queued_for_deletion():
 			continue
 		holders.append(holder)
-		if holder.texture != null and holder.visible and holder.self_modulate.a >= SHADOW_MIN_ALPHA and holder.get_meta("board_pos", null) is Vector2:
+		if holder.texture != null and holder.visible and holder.self_modulate.a >= SHADOW_MIN_ALPHA and _board_square(holder) is Vector2:
 			_standing.append(holder)
 	for holder in holders:
 		_light_holder(holder)
@@ -143,10 +143,15 @@ func _process(_delta: float) -> void:
 func _exit_tree() -> void:
 	_clear()
 
+## The square a holder stands on, or null for one that has none. get_meta()
+## with a null default still reports a missing key as an error.
+static func _board_square(holder: Node) -> Variant:
+	return holder.get_meta("board_pos") if holder.has_meta("board_pos") else null
+
 func _light_holder(holder: Sprite2D) -> void:
 	var overlay: Sprite2D = holder.get_node_or_null(OVERLAY_NAME) as Sprite2D
 	var copy: Array = lit_copy(holder.texture)
-	var square_value = holder.get_meta("board_pos", null)
+	var square_value = _board_square(holder)
 	var strength: float = 0.0
 	var toward_light: Vector2 = Vector2.ZERO
 	var shadow: float = 0.0

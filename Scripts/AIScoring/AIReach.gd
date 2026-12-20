@@ -1,7 +1,7 @@
 extends RefCounted
 class_name AIReach
 
-## Where a stamped golem can get to: its route onto the enemy base and the own
+## Where a stamped golem can get to: its route onto the enemy throne and the own
 ## turns that takes, the squares the enemy can take, and the captures a stamp can
 ## expect in its next steps. Also what a crown on such a route is worth, which the
 ## crown race (AICrownRace) and the Se-tenant set (AISeTenantScoring) build on.
@@ -16,24 +16,24 @@ const CAPTURE_CONTACT_CHANCE: float = 0.4
 const CAPTURE_CONTACT_TURN_DECAY: float = 0.8
 const CAPTURE_CONTACT_MAX_STEPS: int = 4
 ## The crown race (AICrownRace.get_crown_race_value): what a point on the meter, a crown on
-## the board, and each own turn fewer its bearer needs to reach the enemy base
+## the board, and each own turn fewer its bearer needs to reach the enemy throne
 ## are worth. Route bonuses count down from CROWN_ROUTE_HORIZON turns out.
 const SCORE_CROWN_POINT: float = 40.0
 const SCORE_CROWN_ON_BOARD: float = 320.0
 const SCORE_CROWN_ROUTE_STEP: float = 140.0
 const CROWN_ROUTE_HORIZON: int = 6
 ## A charged crown held back is worth a crown on a golem this many turns from
-## the base (see get_crown_hold_value): crowning a golem farther out loses
+## the throne (see get_crown_hold_value): crowning a golem farther out loses
 ## value, a nearer one gains.
 const CROWN_HOLD_ROUTE_TURNS: int = 3
-const MAX_BASE_ROUTE_DISTANCE: int = 8
-## What a step on the way to the base counts for (see get_base_route_map): a
+const MAX_THRONE_ROUTE_DISTANCE: int = 8
+## What a step on the way to the throne counts for (see get_throne_route_map): a
 ## move-and-capture step works whatever stands there, a move-only one needs the
 ## square empty, and a capture-only one needs an enemy golem standing just there.
 const ROUTE_COST_MOVE_AND_CAPTURE: float = 1.0
 const ROUTE_COST_MOVE_ONLY: float = 1.25
 const ROUTE_COST_CAPTURE_ONLY: float = 4.0
-const NO_BASE_ROUTE: Vector2 = Vector2(-1, -1)
+const NO_THRONE_ROUTE: Vector2 = Vector2(-1, -1)
 ## What a stamp running out on the way adds to a route, in own turns: the golem
 ## stands bare until a stamp comes, and that stamp has to fit the square it
 ## stopped on.
@@ -41,18 +41,18 @@ const ROUTE_TURNS_STAMP_RUNS_OUT: float = 2.0
 const INVALID_POS: Vector2 = AIScoringContext.INVALID_POS
 
 var context: AIScoringContext
-var base_route_cache: Dictionary = {}
+var throne_route_cache: Dictionary = {}
 var capture_reach_cache: Dictionary = {}
 
 func _init(new_context: AIScoringContext) -> void:
 	context = new_context
 
-## The route onto the enemy base as Vector2(cost, steps), NO_BASE_ROUTE when there
-## is none. See get_base_route_map.
-func get_base_route(game_state: GameStateData, player_id: int, stamp: Stamp, from_pos: Vector2, board_size: int) -> Vector2:
+## The route onto the enemy throne as Vector2(cost, steps), NO_THRONE_ROUTE when there
+## is none. See get_throne_route_map.
+func get_throne_route(game_state: GameStateData, player_id: int, stamp: Stamp, from_pos: Vector2, board_size: int) -> Vector2:
 	if game_state == null or stamp == null:
-		return NO_BASE_ROUTE
-	return get_base_route_map(game_state, player_id, stamp, board_size).get(from_pos, NO_BASE_ROUTE)
+		return NO_THRONE_ROUTE
+	return get_throne_route_map(game_state, player_id, stamp, board_size).get(from_pos, NO_THRONE_ROUTE)
 
 func get_route_step_cost(movement_type: int) -> float:
 	match movement_type:
@@ -62,26 +62,26 @@ func get_route_step_cost(movement_type: int) -> float:
 			return ROUTE_COST_CAPTURE_ONLY
 	return ROUTE_COST_MOVE_AND_CAPTURE
 
-## The cheapest route from each square onto the enemy base for a golem carrying
+## The cheapest route from each square onto the enemy throne for a golem carrying
 ## this stamp, keyed by square, as Vector2(cost, steps). The steps on the way
 ## follow the stamp's cells and ignore the pieces in the way, which come and go,
 ## so a cell counts for how far it can be relied on (ROUTE_COST_*). The last step
-## onto the base follows the movement rules for whatever stands there now (see
-## can_stamp_enter_base_from), so it costs 1 whatever its cell. So the map
-## depends only on the stamp, the side, the base and its occupant, and stays
+## onto the throne follows the movement rules for whatever stands there now (see
+## can_stamp_enter_throne_from), so it costs 1 whatever its cell. So the map
+## depends only on the stamp, the side, the throne and its occupant, and stays
 ## cached from turn to turn.
-func get_base_route_map(game_state: GameStateData, player_id: int, stamp: Stamp, board_size: int) -> Dictionary:
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
+func get_throne_route_map(game_state: GameStateData, player_id: int, stamp: Stamp, board_size: int) -> Dictionary:
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	var base_piece: Piece = game_state.get_piece(opponent_base)
-	var cache_key: String = "%s|c%d|base%s|%s" % [
+	var throne_piece: Piece = game_state.get_piece(opponent_throne)
+	var cache_key: String = "%s|c%d|throne%s|%s" % [
 		stamp.stamp_name,
 		player_color,
-		context.vector_hash(opponent_base),
-		get_base_occupant_key(base_piece, player_color),
+		context.vector_hash(opponent_throne),
+		get_throne_occupant_key(throne_piece, player_color),
 	]
-	if base_route_cache.has(cache_key):
-		return base_route_cache[cache_key]
+	if throne_route_cache.has(cache_key):
+		return throne_route_cache[cache_key]
 
 	var route_map: Dictionary = {}
 	var predecessors: Dictionary = {}
@@ -89,12 +89,12 @@ func get_base_route_map(game_state: GameStateData, player_id: int, stamp: Stamp,
 	for x in range(board_size):
 		for y in range(board_size):
 			var square: Vector2 = Vector2(x, y)
-			if can_stamp_enter_base_from(base_piece, player_color, stamp, square, opponent_base):
+			if can_stamp_enter_throne_from(throne_piece, player_color, stamp, square, opponent_throne):
 				open_routes[square] = Vector2(1.0, 1.0)
 			for movement_option: Dictionary in stamp.get_movement_options():
 				var offset: Vector2 = movement_option.get("offset", Vector2.ZERO)
 				var next_square: Vector2 = square + offset * player_color
-				if next_square == square or next_square == opponent_base or !MoveRules.is_valid_position(next_square, board_size):
+				if next_square == square or next_square == opponent_throne or !MoveRules.is_valid_position(next_square, board_size):
 					continue
 				if !predecessors.has(next_square):
 					predecessors[next_square] = []
@@ -108,7 +108,7 @@ func get_base_route_map(game_state: GameStateData, player_id: int, stamp: Stamp,
 		var route: Vector2 = open_routes[target]
 		open_routes.erase(target)
 		route_map[target] = route
-		if int(route.y) >= MAX_BASE_ROUTE_DISTANCE:
+		if int(route.y) >= MAX_THRONE_ROUTE_DISTANCE:
 			continue
 		for link: Dictionary in predecessors.get(target, []):
 			var square: Vector2 = link["square"]
@@ -118,7 +118,7 @@ func get_base_route_map(game_state: GameStateData, player_id: int, stamp: Stamp,
 			if !open_routes.has(square) or cost < Vector2(open_routes[square]).x:
 				open_routes[square] = Vector2(cost, route.y + 1.0)
 
-	base_route_cache[cache_key] = route_map
+	throne_route_cache[cache_key] = route_map
 	return route_map
 
 func get_cheapest_route_square(routes: Dictionary) -> Vector2:
@@ -131,30 +131,30 @@ func get_cheapest_route_square(routes: Dictionary) -> Vector2:
 			best_square = square
 	return best_square
 
-func get_base_occupant_key(base_piece: Piece, player_color: int) -> String:
-	if base_piece == null:
+func get_throne_occupant_key(throne_piece: Piece, player_color: int) -> String:
+	if throne_piece == null:
 		return "empty"
-	if base_piece.color == player_color:
+	if throne_piece.color == player_color:
 		return "own"
-	return "enemy" if MoveRules.can_capture_target_piece(base_piece, player_color) else "guarded"
+	return "enemy" if MoveRules.can_capture_target_piece(throne_piece, player_color) else "guarded"
 
-## The last step onto the base follows the movement rules exactly: a move-only
-## step cannot enter an occupied base, a capture-only one only by taking a
+## The last step onto the throne follows the movement rules exactly: a move-only
+## step cannot enter an occupied throne, a capture-only one only by taking a
 ## piece that stands there, and nothing enters over a golem of its own side.
-## That is what makes a golem parked on its own base a wall against some
-## stamps, and an empty base a wall against others.
-func can_stamp_enter_base_from(base_piece: Piece, player_color: int, stamp: Stamp, candidate_pos: Vector2, base_pos: Vector2) -> bool:
+## That is what makes a golem parked on its own throne a wall against some
+## stamps, and an empty throne a wall against others.
+func can_stamp_enter_throne_from(throne_piece: Piece, player_color: int, stamp: Stamp, candidate_pos: Vector2, throne_pos: Vector2) -> bool:
 	for movement_option: Dictionary in stamp.get_movement_options():
 		var offset: Vector2 = movement_option.get("offset", Vector2.ZERO)
-		if candidate_pos + offset * player_color != base_pos:
+		if candidate_pos + offset * player_color != throne_pos:
 			continue
 		var movement_type: int = int(movement_option.get("movement_type", StampEffect.MOVEMENT_MOVE_AND_CAPTURE))
-		if MoveRules.is_target_allowed_by_movement_type(base_piece, player_color, movement_type):
+		if MoveRules.is_target_allowed_by_movement_type(throne_piece, player_color, movement_type):
 			return true
 	return false
 
 ## A charged crown not yet down is worth as much as a crown on a golem
-## CROWN_HOLD_ROUTE_TURNS from the base - less for a more aggressive AI, which
+## CROWN_HOLD_ROUTE_TURNS from the throne - less for a more aggressive AI, which
 ## so crowns golems farther out.
 func get_crown_hold_value() -> float:
 	return SCORE_CROWN_ON_BOARD + get_crown_route_bonus(CROWN_HOLD_ROUTE_TURNS) - context.aggression * SCORE_CROWN_ROUTE_STEP
@@ -164,8 +164,8 @@ func get_crown_route_bonus(route_turns: float) -> float:
 		return 0.0
 	return maxf(0.0, float(CROWN_ROUTE_HORIZON) - route_turns) * SCORE_CROWN_ROUTE_STEP
 
-## Own turns the golem needs to step onto the enemy base, as far as the route can
-## be relied on (see get_base_route_map): with the stamp it carries while that
+## Own turns the golem needs to step onto the enemy throne, as far as the route can
+## be relied on (see get_throne_route_map): with the stamp it carries while that
 ## lasts (ROUTE_TURNS_STAMP_RUNS_OUT more if it runs out on the way), or for a
 ## bare golem a turn to be stamped first, with the best stamp on the open codex
 ## page. -1 when no route is in sight.
@@ -174,7 +174,7 @@ func get_golem_route_turns(game_state: GameStateData, player_id: int, piece_pos:
 	if piece == null or piece.is_respawn_locked():
 		return -1.0
 	if piece.affixed_stamp != null:
-		var carried_route: Vector2 = get_base_route(game_state, player_id, piece.affixed_stamp, piece_pos, board_size)
+		var carried_route: Vector2 = get_throne_route(game_state, player_id, piece.affixed_stamp, piece_pos, board_size)
 		if carried_route.y < 0.0:
 			return -1.0
 		if !stamp_outlasts_route(piece.affixed_stamp, piece.turns_remaining, int(carried_route.y)):
@@ -183,7 +183,7 @@ func get_golem_route_turns(game_state: GameStateData, player_id: int, piece_pos:
 
 	var best_turns: float = -1.0
 	for stamp: Stamp in get_open_page_stamps(game_state, player_id):
-		var route: Vector2 = get_base_route(game_state, player_id, stamp, piece_pos, board_size)
+		var route: Vector2 = get_throne_route(game_state, player_id, stamp, piece_pos, board_size)
 		if route.y < 0.0:
 			continue
 		var turns: float = route.x + 1.0

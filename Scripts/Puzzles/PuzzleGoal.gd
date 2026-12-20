@@ -6,7 +6,7 @@ class_name PuzzleGoal
 ## every one of its goals holds at once, within its turn limit.
 ##
 ## Kinds, and the fields each one reads:
-##   WIN_GAME         a crowned golem of the player's on the opponent's base
+##   WIN_GAME         a crowned golem of the player's on the opponent's throne
 ##   CAPTURE_PIECE    the opponent golem that starts on `target_square` is
 ##                    captured (by a move of the player's)
 ##   CAPTURE_COUNT    `count` captures by the player's moves

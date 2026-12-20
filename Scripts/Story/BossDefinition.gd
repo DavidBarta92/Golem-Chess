@@ -47,9 +47,9 @@ class_name BossDefinition
 
 @export_range(1, 12, 1) var ai_difficulty_level: int = 1
 
-## How well this boss guards its base, on top of what its difficulty level
+## How well this boss guards its throne, on top of what its difficulty level
 ## allows. 1.0 is the level as it is; lower, and on that share of its turns
-## only does the boss look at what the player threatens against its base - at
+## only does the boss look at what the player threatens against its throne - at
 ## 0.4, six turns in ten it does not see the crown coming. For the first
 ## opponents, whom a new player should beat without many retries.
 @export_range(0.0, 1.0, 0.05) var ai_defense: float = 1.0

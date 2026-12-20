@@ -17,7 +17,7 @@ const DEFAULT_ACTIVE_TEXTURE = preload("res://Assets/stamp_pattern_active.svg")
 const DEFAULT_CAPTURE_ONLY_TEXTURE = preload("res://Assets/stamp_pattern_capture_only.svg")
 const DEFAULT_INVALID_TEXTURE = preload("res://Assets/stamp_pattern_invalid.svg")
 const DEFAULT_FROZEN_TEXTURE = preload("res://Assets/stamp_pattern_frozen.svg")
-const DEFAULT_BASE_TEXTURE = preload("res://Assets/stamp_pattern_base.svg")
+const DEFAULT_THRONE_TEXTURE = preload("res://Assets/stamp_pattern_throne.svg")
 const DEFAULT_BOMB_TEXTURE = preload("res://Assets/stamp_pattern_bomb.svg")
 
 @export_group("Marker Textures")
@@ -28,7 +28,7 @@ const DEFAULT_BOMB_TEXTURE = preload("res://Assets/stamp_pattern_bomb.svg")
 @export var capture_only_texture: Texture2D = DEFAULT_CAPTURE_ONLY_TEXTURE
 @export var invalid_texture: Texture2D = DEFAULT_INVALID_TEXTURE
 @export var frozen_texture: Texture2D = DEFAULT_FROZEN_TEXTURE
-@export var base_texture: Texture2D = DEFAULT_BASE_TEXTURE
+@export var throne_texture: Texture2D = DEFAULT_THRONE_TEXTURE
 @export var bomb_texture: Texture2D = DEFAULT_BOMB_TEXTURE
 
 @export_group("Marker Colors")
@@ -76,7 +76,7 @@ func set_stamp(stamp: Stamp) -> void:
 		return
 
 	movement_pattern = stamp.movement_pattern
-	effect_pattern = stamp.effect_params if _should_show_effect_pattern(stamp) else []
+	effect_pattern = stamp.effect_params if shows_effect_pattern(stamp) else []
 	effect_type = stamp.effect_type
 	has_effect_pattern = !effect_pattern.is_empty()
 	queue_redraw()
@@ -122,11 +122,14 @@ func _draw() -> void:
 			if has_effect_marker:
 				_draw_effect_marker(center, cell_size)
 
-func _should_show_effect_pattern(stamp: Stamp) -> bool:
+## Whether the stamp's effect has squares of its own to mark. The other effects
+## fill `effect_params` too, without meaning squares by it. The board marks a
+## piece's pattern by this as well (BoardMarkerController.show_pattern).
+static func shows_effect_pattern(stamp: Stamp) -> bool:
 	return stamp.effect_type in [
 		StampEffect.TYPE_INVALID_SQUARES,
 		StampEffect.TYPE_FROZEN_SQUARES,
-		StampEffect.TYPE_MOVE_BASE,
+		StampEffect.TYPE_MOVE_THRONE,
 		StampEffect.TYPE_BOMB,
 	]
 
@@ -155,8 +158,8 @@ func _draw_effect_marker(center: Vector2, cell_size: float) -> void:
 			_draw_marker_texture(invalid_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(invalid_color))
 		StampEffect.TYPE_FROZEN_SQUARES:
 			_draw_marker_texture(frozen_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(frozen_color))
-		StampEffect.TYPE_MOVE_BASE:
-			_draw_marker_texture(base_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(base_color))
+		StampEffect.TYPE_MOVE_THRONE:
+			_draw_marker_texture(throne_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(base_color))
 		StampEffect.TYPE_BOMB:
 			_draw_marker_texture(bomb_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(bomb_color))
 		_:

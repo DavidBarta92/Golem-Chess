@@ -1130,7 +1130,6 @@ CheckButton/styles/hover = SubResource("StyleBox_subtle_hover")
 CheckButton/styles/hover_pressed = SubResource("StyleBox_subtle_hover")
 CheckButton/styles/normal = SubResource("StyleBox_transparent")
 CheckButton/styles/pressed = SubResource("StyleBox_subtle_hover")
-CodexCountLabel/base_type = &"FieldLabel"
 CodexIconButton/base_type = &"Button"
 CodexIconButton/styles/hover = SubResource("Stamp_codex_icon_hover")
 CodexIconButton/styles/hover_pressed = SubResource("Stamp_codex_icon_pressed")

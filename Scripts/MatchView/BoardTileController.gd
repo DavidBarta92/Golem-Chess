@@ -1,13 +1,13 @@
 extends RefCounted
 
 const BOARD_TILE_TEXTURE: Texture2D = preload("res://Assets/board_tile.svg")
-const BOARD_TILE_BASE_WHITE_TEXTURE: Texture2D = preload("res://Assets/board_tile_base_white.svg")
-const BOARD_TILE_BASE_BLACK_TEXTURE: Texture2D = preload("res://Assets/board_tile_base_black.svg")
+const BOARD_TILE_THRONE_WHITE_TEXTURE: Texture2D = preload("res://Assets/board_tile_throne_white.svg")
+const BOARD_TILE_THRONE_BLACK_TEXTURE: Texture2D = preload("res://Assets/board_tile_throne_black.svg")
 const BOARD_TILE_FREEZE_TEXTURE: Texture2D = preload("res://Assets/board_tile_freeze.svg")
 const BOARD_TILE_DISABLED_TEXTURE: Texture2D = preload("res://Assets/board_tile_disabled.svg")
 const BOARD_SPECIAL_TILE_NONE: String = ""
-const BOARD_SPECIAL_TILE_BASE_WHITE: String = "base_white"
-const BOARD_SPECIAL_TILE_BASE_BLACK: String = "base_black"
+const BOARD_SPECIAL_TILE_THRONE_WHITE: String = "throne_white"
+const BOARD_SPECIAL_TILE_THRONE_BLACK: String = "throne_black"
 const BOARD_SPECIAL_TILE_FREEZE: String = "freeze"
 const BOARD_SPECIAL_TILE_DISABLED: String = "disabled"
 const BOARD_SPECIAL_TILE_Z_INDEX: int = 1
@@ -186,13 +186,13 @@ func update_board_special_tiles() -> void:
 func get_board_special_tile_targets() -> Dictionary:
 	var targets: Dictionary = {}
 	for player_id in [0, 1]:
-		var base_pos: Vector2 = match_board.current_player_base_fields.get(player_id, BoardConfig.get_base_field_for_player_id(player_id))
-		if !MoveRules.is_valid_position(base_pos):
+		var throne_pos: Vector2 = match_board.current_player_thrones.get(player_id, BoardConfig.get_throne_for_player_id(player_id))
+		if !MoveRules.is_valid_position(throne_pos):
 			continue
 		set_board_special_tile_target(
 			targets,
-			base_pos,
-			BOARD_SPECIAL_TILE_BASE_WHITE if player_id == 0 else BOARD_SPECIAL_TILE_BASE_BLACK
+			throne_pos,
+			BOARD_SPECIAL_TILE_THRONE_WHITE if player_id == 0 else BOARD_SPECIAL_TILE_THRONE_BLACK
 		)
 
 	for effect_value in match_board.current_board_effects:
@@ -221,7 +221,7 @@ func set_board_special_tile_target(targets: Dictionary, board_pos: Vector2, tile
 
 func get_board_special_tile_priority(tile_type: String) -> int:
 	match tile_type:
-		BOARD_SPECIAL_TILE_BASE_WHITE, BOARD_SPECIAL_TILE_BASE_BLACK:
+		BOARD_SPECIAL_TILE_THRONE_WHITE, BOARD_SPECIAL_TILE_THRONE_BLACK:
 			return 1
 		BOARD_SPECIAL_TILE_FREEZE:
 			return 2
@@ -232,10 +232,10 @@ func get_board_special_tile_priority(tile_type: String) -> int:
 
 func get_board_special_tile_texture(tile_type: String) -> Texture2D:
 	match tile_type:
-		BOARD_SPECIAL_TILE_BASE_WHITE:
-			return BOARD_TILE_BASE_WHITE_TEXTURE
-		BOARD_SPECIAL_TILE_BASE_BLACK:
-			return BOARD_TILE_BASE_BLACK_TEXTURE
+		BOARD_SPECIAL_TILE_THRONE_WHITE:
+			return BOARD_TILE_THRONE_WHITE_TEXTURE
+		BOARD_SPECIAL_TILE_THRONE_BLACK:
+			return BOARD_TILE_THRONE_BLACK_TEXTURE
 		BOARD_SPECIAL_TILE_FREEZE:
 			return BOARD_TILE_FREEZE_TEXTURE
 		BOARD_SPECIAL_TILE_DISABLED:

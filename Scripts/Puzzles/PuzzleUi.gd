@@ -74,7 +74,7 @@ static func panel_style() -> StyleBoxFlat:
 	return box
 
 ## A board seen from above: the puzzle's golems as dots, the player's open,
-## the opponent's filled, a crowned one ringed; the two bases shaded. The
+## the opponent's filled, a crowned one ringed; the two thrones shaded. The
 ## player's side is at the bottom. Its ink (draw_board_sketch_ink) is drawn
 ## apart from its paper, so the ink alone can take the UI's ink stamp.
 static func draw_board_sketch_paper(canvas: CanvasItem, rect: Rect2, paper: Color) -> void:
@@ -83,9 +83,9 @@ static func draw_board_sketch_paper(canvas: CanvasItem, rect: Rect2, paper: Colo
 static func draw_board_sketch_ink(canvas: CanvasItem, rect: Rect2, puzzle: PuzzleDefinition, paper: Color, ink: Color) -> void:
 	var cells: int = BoardConfig.BOARD_SIZE
 	var cell: float = rect.size.x / float(cells)
-	for base_square in ["d1", "d7"]:
-		var base: Vector2 = PuzzleSquares.to_board(base_square)
-		canvas.draw_rect(Rect2(rect.position + Vector2(base.y, cells - 1 - base.x) * cell, Vector2.ONE * cell), Color(ink, 0.12))
+	for throne_square in ["d1", "d7"]:
+		var throne: Vector2 = PuzzleSquares.to_board(throne_square)
+		canvas.draw_rect(Rect2(rect.position + Vector2(throne.y, cells - 1 - throne.x) * cell, Vector2.ONE * cell), Color(ink, 0.12))
 	for i in range(1, cells):
 		var offset: float = cell * i
 		canvas.draw_line(rect.position + Vector2(offset, 0), rect.position + Vector2(offset, rect.size.y), Color(ink, 0.45), 1.0)

@@ -65,7 +65,7 @@ class_name StampValueWeights
 @export var effect_give_stamp: float = -5.0
 @export var effect_invisible_to_enemy: float = 3.0
 @export var effect_uncapturable: float = 4.0
-@export var effect_move_base: float = 4.0
+@export var effect_move_throne: float = 4.0
 # Per marked cell of the effect pattern.
 @export var invalid_squares_per_cell: float = 0.5
 @export var frozen_squares_per_cell: float = 1.0

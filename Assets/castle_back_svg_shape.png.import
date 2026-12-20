@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpbas6tw2k1or"
-path="res://.godot/imported/stamp_pattern_base.svg-bc3d30c6fa78150d8d4d5db431056221.ctex"
+uid="uid://cfuhyxx8mjr78"
+path="res://.godot/imported/castle_back_svg_shape.png-29287f349dd45e243e55d91f67871086.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/stamp_pattern_base.svg"
-dest_files=["res://.godot/imported/stamp_pattern_base.svg-bc3d30c6fa78150d8d4d5db431056221.ctex"]
+source_file="res://Assets/castle_back_svg_shape.png"
+dest_files=["res://.godot/imported/castle_back_svg_shape.png-29287f349dd45e243e55d91f67871086.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=2.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

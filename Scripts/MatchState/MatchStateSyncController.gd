@@ -1,8 +1,8 @@
 extends RefCounted
 
 var invalid_board_pos: Vector2 = Vector2(-1, -1)
-var white_base_field: Vector2 = BoardConfig.WHITE_BASE_FIELD
-var black_base_field: Vector2 = BoardConfig.BLACK_BASE_FIELD
+var white_throne: Vector2 = BoardConfig.WHITE_THRONE
+var black_throne: Vector2 = BoardConfig.BLACK_THRONE
 var fragment_group_none: String = ""
 var fragment_group_bottom: String = "bottom"
 var fragment_group_top: String = "top"
@@ -12,8 +12,8 @@ var stamp_piece_texture_provider: Callable
 
 func configure(config: Dictionary) -> void:
 	invalid_board_pos = config.get("invalid_board_pos", invalid_board_pos)
-	white_base_field = config.get("white_base_field", white_base_field)
-	black_base_field = config.get("black_base_field", black_base_field)
+	white_throne = config.get("white_throne", white_throne)
+	black_throne = config.get("black_throne", black_throne)
 	fragment_group_none = str(config.get("fragment_group_none", fragment_group_none))
 	fragment_group_bottom = str(config.get("fragment_group_bottom", fragment_group_bottom))
 	fragment_group_top = str(config.get("fragment_group_top", fragment_group_top))
@@ -68,24 +68,24 @@ func parse_player_portraits(player_portraits: Dictionary, current_player_portrai
 
 	return parsed_portraits
 
-func parse_player_base_fields(player_base_fields: Dictionary) -> Dictionary:
-	var parsed_fields: Dictionary = {
-		0: white_base_field,
-		1: black_base_field,
+func parse_player_thrones(player_thrones: Dictionary) -> Dictionary:
+	var parsed_thrones: Dictionary = {
+		0: white_throne,
+		1: black_throne,
 	}
-	if player_base_fields.is_empty():
-		return parsed_fields
+	if player_thrones.is_empty():
+		return parsed_thrones
 
 	for player_id in [0, 1]:
-		if player_base_fields.has(player_id):
-			parsed_fields[player_id] = BoardConfig.value_to_vector2(player_base_fields[player_id], parsed_fields[player_id])
+		if player_thrones.has(player_id):
+			parsed_thrones[player_id] = BoardConfig.value_to_vector2(player_thrones[player_id], parsed_thrones[player_id])
 			continue
 
 		var string_key: String = str(player_id)
-		if player_base_fields.has(string_key):
-			parsed_fields[player_id] = BoardConfig.value_to_vector2(player_base_fields[string_key], parsed_fields[player_id])
+		if player_thrones.has(string_key):
+			parsed_thrones[player_id] = BoardConfig.value_to_vector2(player_thrones[string_key], parsed_thrones[player_id])
 
-	return parsed_fields
+	return parsed_thrones
 
 func parse_board_effects(board_effects: Array) -> Array:
 	var parsed_effects: Array = []

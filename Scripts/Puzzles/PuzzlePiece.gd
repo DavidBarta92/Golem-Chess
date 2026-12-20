@@ -15,7 +15,7 @@ enum Side { PLAYER, OPPONENT }
 		_update_name()
 
 ## Where it stands, from the player's side: "a1" is the player's left corner,
-## "d1" the player's base, "d7" the opponent's base.
+## "d1" the player's throne, "d7" the opponent's throne.
 @export var square: String = "a1":
 	set(value):
 		square = value.strip_edges().to_lower()

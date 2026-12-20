@@ -200,8 +200,8 @@ func is_winning_move_action(host: NetworkGameHost, action: Dictionary) -> bool:
 	if host == null or host.game_state == null or str(action.get("type", "")) != ACTION_MOVE_PIECE:
 		return false
 	var player_id: int = int(action.get("player_id", -1))
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(host.game_state, 1 - player_id)
-	return AIStateSimulator.is_base_win_move(host.game_state.pieces, action, player_id, opponent_base)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(host.game_state, 1 - player_id)
+	return AIStateSimulator.is_throne_win_move(host.game_state.pieces, action, player_id, opponent_throne)
 
 func action_closes_turn(host: NetworkGameHost, action: Dictionary) -> bool:
 	match str(action.get("type", "")):

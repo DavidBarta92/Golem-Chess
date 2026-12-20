@@ -177,10 +177,17 @@ func refresh() -> void:
 		for owner_color in rims:
 			rims[owner_color].show_rim()
 	place_meters()
-	var own_color: int = match_board.get_own_color()
-	own_meter.set_points(int(crown_points.get(own_color, 0)), crown_points_required)
-	opponent_meter.set_points(int(crown_points.get(-own_color, 0)), crown_points_required)
-	own_meter.set_draggable(can_place_crown_locally(own_color, false))
+	own_meter.set_draggable(can_place_crown_locally(match_board.get_own_color(), false))
+
+## What a meter says about itself (BoardExplainer).
+func get_explanation(meter: Control) -> Dictionary:
+	var is_own: bool = meter == own_meter
+	var points: int = int(crown_points.get(match_board.get_own_color() * (1 if is_own else -1), 0))
+	var key: String = "EXPLAIN_OWN_CROWN" if is_own else "EXPLAIN_OPPONENT_CROWN"
+	return {
+		"title": tr(key + "_TITLE").format({"points": points, "required": crown_points_required}),
+		"text": tr(key + "_FULL" if points >= crown_points_required else key),
+	}
 
 ## Mirrors GameStateData.can_place_crown on the view's side; the host has the
 ## last word. Whether an animation is still playing changes too often to keep

@@ -31,6 +31,7 @@ const BOARD_EFFECT_ICON_GRID_CONTROLLER_SCRIPT = preload("res://Scripts/MatchVie
 const MATCH_STAMP_HUD_SCRIPT = preload("res://Scripts/MatchView/MatchStampHud.gd")
 const MATCH_CODEX_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/MatchCodexController.gd")
 const CROWN_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/CrownController.gd")
+const BOARD_EXPLAINER_SCRIPT = preload("res://Scripts/MatchView/BoardExplainer.gd")
 const STAMP_HOVER_PREVIEW_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/StampHoverPreviewController.gd")
 const PIECE_DURATION_CHANGE_ANIMATOR_SCRIPT = preload("res://Scripts/MatchView/PieceDurationChangeAnimator.gd")
 const STAMP_INTERACTION_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/StampInteractionController.gd")
@@ -72,6 +73,7 @@ var board_effect_icon_grid_controller
 var stamp_hud_controller
 var match_codex_controller
 var crown_controller
+var board_explainer
 var stamp_hover_preview_controller
 var piece_duration_change_animator
 var stamp_interaction_controller
@@ -155,6 +157,7 @@ func initialize_startup_controllers() -> void:
 	initialize_deck_counter_controller()
 	initialize_match_codex_controller()
 	initialize_crown_controller()
+	initialize_board_explainer()
 	initialize_turn_hud_controller()
 	initialize_match_input_controller()
 	initialize_stamp_hand_state_controller()
@@ -312,8 +315,8 @@ func sync_match_state_sync_controller() -> void:
 		return
 	match_state_sync_controller.configure({
 		"invalid_board_pos": match_board.INVALID_BOARD_POS,
-		"white_base_field": match_board.WHITE_BASE_FIELD,
-		"black_base_field": match_board.BLACK_BASE_FIELD,
+		"white_throne": match_board.WHITE_THRONE,
+		"black_throne": match_board.BLACK_THRONE,
 		"fragment_group_none": match_board.PIECE_SHATTER_FRAGMENT_GROUP_NONE,
 		"fragment_group_bottom": match_board.PIECE_SHATTER_FRAGMENT_GROUP_BOTTOM,
 		"fragment_group_top": match_board.PIECE_SHATTER_FRAGMENT_GROUP_TOP,
@@ -844,6 +847,18 @@ func get_crown_controller():
 	initialize_crown_controller()
 	return crown_controller
 
+func initialize_board_explainer() -> void:
+	if board_explainer == null:
+		board_explainer = BOARD_EXPLAINER_SCRIPT.new()
+	if _needs_sync("board_explainer"):
+		board_explainer.configure({
+			"match_board": match_board,
+		})
+
+func get_board_explainer():
+	initialize_board_explainer()
+	return board_explainer
+
 func get_match_codex_controller():
 	initialize_match_codex_controller()
 	return match_codex_controller
@@ -875,6 +890,7 @@ func sync_stamp_hover_preview_controller() -> void:
 		"duration_shadow_blur": match_board.HOVER_DURATION_SHADOW_BLUR,
 		"duration_outline_size": match_board.HOVER_DURATION_OUTLINE_SIZE,
 		"is_reveal_blocked_provider": Callable(_created("stamp_animation_controller", STAMP_ANIMATION_CONTROLLER_SCRIPT), "is_stamp_affix_reveal_active"),
+		"explains_terms": true,
 	})
 
 func get_stamp_hover_preview_controller():
@@ -917,7 +933,8 @@ func sync_stamp_interaction_controller() -> void:
 		"visuals": get_board_visuals(),
 		"board_markers_node": match_board.board_markers_node,
 		"hide_hover_callback": Callable(match_board, "hide_hover_piece_details"),
-		"show_hover_stamp_description_callback": Callable(match_board, "show_hover_stamp_description"),
+		"hover_codex_stamp_callback": Callable(_created("match_input_controller", MATCH_INPUT_CONTROLLER_SCRIPT), "hover_codex_stamp"),
+		"leave_hover_callback": Callable(_created("match_input_controller", MATCH_INPUT_CONTROLLER_SCRIPT), "leave_hover_source"),
 		"can_control_current_turn_provider": Callable(match_board, "can_control_current_turn"),
 		"controllable_color_provider": Callable(match_board, "get_controllable_color"),
 		"is_mouse_out_provider": Callable(_created("match_input_controller", MATCH_INPUT_CONTROLLER_SCRIPT), "is_mouse_out"),

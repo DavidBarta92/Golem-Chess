@@ -882,7 +882,7 @@ func _on_pick_card_pressed(index: int) -> void:
 	GlobalTopBar.refresh_points()
 
 func _turn_pick_card(cell: Control, delay: float, fade: bool) -> void:
-	var visual := cell.get_meta("stamp_visual", null) as StampVisual
+	var visual := (cell.get_meta("stamp_visual") if cell.has_meta("stamp_visual") else null) as StampVisual
 	if visual == null:
 		return
 	var rest: Vector2 = visual.rest_scale

@@ -18,9 +18,9 @@ const SCORE_CODEX_STAMP: float = 45.0
 const SCORE_INVALID_MOVE_REDUCTION: float = 8.0
 const PENALTY_OWN_MOVE_REDUCTION: float = 5.0
 const SCORE_FROZEN_ENEMY_PIECE: float = 34.0
-const SCORE_MOVE_BASE_MIN_DISTANCE: float = 24.0
-const SCORE_MOVE_BASE_AVG_DISTANCE: float = 8.0
-const PENALTY_MOVE_BASE_NOOP: float = 20.0
+const SCORE_MOVE_THRONE_MIN_DISTANCE: float = 24.0
+const SCORE_MOVE_THRONE_AVG_DISTANCE: float = 8.0
+const PENALTY_MOVE_THRONE_NOOP: float = 20.0
 ## A captured Returner goes back to its owner's codex: only this share is lost.
 const RETURNER_CAPTURE_VALUE_SHARE: float = 0.5
 ## A step added to (or taken from) the end of a stamp only counts if its golem
@@ -59,7 +59,7 @@ func score_invalid_squares_effect_fast(game_state: GameStateData, player_id: int
 
 	var effect_color: int = moving_piece.color
 	var target_squares: Array[Vector2] = StampEffectResolver.get_effect_squares(stamp, source_pos, board_size, effect_color)
-	target_squares = StampEffectResolver.filter_out_base_fields(game_state, target_squares)
+	target_squares = StampEffectResolver.filter_out_thrones(game_state, target_squares)
 	if target_squares.is_empty():
 		return 0.0
 
@@ -284,8 +284,8 @@ func score_effect_value(
 			score += score_grant_stamp_effect(game_state, player_id, stamp)
 		StampEffect.TYPE_GIVE_STAMP:
 			score += score_give_stamp_effect(game_state, player_id, stamp)
-		StampEffect.TYPE_MOVE_BASE:
-			score += score_move_base_effect(game_state, player_id, moving_piece, stamp, effect_source_pos, board_size)
+		StampEffect.TYPE_MOVE_THRONE:
+			score += score_move_throne_effect(game_state, player_id, moving_piece, stamp, effect_source_pos, board_size)
 		StampEffect.TYPE_INVALID_SQUARES:
 			score += score_invalid_squares_effect(game_state, player_id, stamp, move, effect_source_pos, board_size)
 		StampEffect.TYPE_FROZEN_SQUARES:
@@ -383,7 +383,7 @@ func score_invalid_squares_effect(game_state: GameStateData, player_id: int, sta
 
 	var effect_color: int = moving_piece.color
 	var target_squares: Array[Vector2] = StampEffectResolver.get_effect_squares(stamp, source_pos, board_size, effect_color)
-	target_squares = StampEffectResolver.filter_out_base_fields(game_state, target_squares)
+	target_squares = StampEffectResolver.filter_out_thrones(game_state, target_squares)
 	if target_squares.is_empty():
 		return 0.0
 
@@ -408,31 +408,31 @@ func score_invalid_squares_effect(game_state: GameStateData, player_id: int, sta
 
 	return float(opponent_reduced_moves) * SCORE_INVALID_MOVE_REDUCTION - float(own_reduced_moves) * PENALTY_OWN_MOVE_REDUCTION
 
-func score_move_base_effect(game_state: GameStateData, player_id: int, moving_piece: Piece, stamp: Stamp, source_pos: Vector2, board_size: int) -> float:
+func score_move_throne_effect(game_state: GameStateData, player_id: int, moving_piece: Piece, stamp: Stamp, source_pos: Vector2, board_size: int) -> float:
 	if moving_piece == null:
 		return 0.0
 
 	var raw_target_squares: Array[Vector2] = StampEffectResolver.get_effect_squares_unfiltered(stamp, source_pos, moving_piece.color)
 	if raw_target_squares.is_empty():
-		return -PENALTY_MOVE_BASE_NOOP
+		return -PENALTY_MOVE_THRONE_NOOP
 
-	var new_base_pos: Vector2 = raw_target_squares[0]
-	if !MoveRules.is_valid_position(new_base_pos, board_size):
-		return -PENALTY_MOVE_BASE_NOOP
-	if StampEffectResolver.is_base_field_for_other_player(game_state, new_base_pos, player_id):
-		return -PENALTY_MOVE_BASE_NOOP
+	var new_throne_pos: Vector2 = raw_target_squares[0]
+	if !MoveRules.is_valid_position(new_throne_pos, board_size):
+		return -PENALTY_MOVE_THRONE_NOOP
+	if StampEffectResolver.is_throne_for_other_player(game_state, new_throne_pos, player_id):
+		return -PENALTY_MOVE_THRONE_NOOP
 
-	var current_base_pos: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, player_id)
+	var current_throne_pos: Vector2 = StampEffectResolver.get_throne_for_player(game_state, player_id)
 	var opponent_positions: Array[Vector2] = AIBoardMath.get_piece_positions_for_player(game_state.pieces, 1 - player_id)
 	if opponent_positions.is_empty():
 		return 0.0
 
-	var min_distance_before: float = AIBoardMath.get_min_distance_to_positions(current_base_pos, opponent_positions)
-	var min_distance_after: float = AIBoardMath.get_min_distance_to_positions(new_base_pos, opponent_positions)
-	var avg_distance_before: float = AIBoardMath.get_average_distance_to_positions(current_base_pos, opponent_positions)
-	var avg_distance_after: float = AIBoardMath.get_average_distance_to_positions(new_base_pos, opponent_positions)
-	return (min_distance_after - min_distance_before) * SCORE_MOVE_BASE_MIN_DISTANCE \
-		+ (avg_distance_after - avg_distance_before) * SCORE_MOVE_BASE_AVG_DISTANCE
+	var min_distance_before: float = AIBoardMath.get_min_distance_to_positions(current_throne_pos, opponent_positions)
+	var min_distance_after: float = AIBoardMath.get_min_distance_to_positions(new_throne_pos, opponent_positions)
+	var avg_distance_before: float = AIBoardMath.get_average_distance_to_positions(current_throne_pos, opponent_positions)
+	var avg_distance_after: float = AIBoardMath.get_average_distance_to_positions(new_throne_pos, opponent_positions)
+	return (min_distance_after - min_distance_before) * SCORE_MOVE_THRONE_MIN_DISTANCE \
+		+ (avg_distance_after - avg_distance_before) * SCORE_MOVE_THRONE_AVG_DISTANCE
 
 func get_effect_source_pos(stamp: Stamp, from_pos: Vector2, to_pos: Vector2) -> Vector2:
 	if stamp.effect_trigger == StampEffect.TRIGGER_ON_MOVE \

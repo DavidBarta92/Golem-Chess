@@ -88,8 +88,8 @@ const DECK_COUNTER_SIZE = DECK_COUNTER_FRAME_SIZE
 const PLAYER_PORTRAIT_SIZE = Vector2(116, 136)
 const PLAYER_PORTRAIT_TOP_POSITION = Vector2(70, 4)
 const INVALID_BOARD_POS = Vector2(-1, -1)
-const WHITE_BASE_FIELD: Vector2 = BoardConfig.WHITE_BASE_FIELD
-const BLACK_BASE_FIELD: Vector2 = BoardConfig.BLACK_BASE_FIELD
+const WHITE_THRONE: Vector2 = BoardConfig.WHITE_THRONE
+const BLACK_THRONE: Vector2 = BoardConfig.BLACK_THRONE
 const MAIN_MENU_SCENE = "res://Scenes/MainMenu.tscn"
 # The Esc menu's own buttons, beside the dialog's OK (which leaves the match).
 const QUIT_DIALOG_RETRY_ACTION: StringName = &"retry"
@@ -264,9 +264,9 @@ var board_special_tiles_initialized: bool = false
 var piece_effects_node: Node2D
 var current_last_move: Dictionary = {}
 var current_board_effects: Array = []
-var current_player_base_fields: Dictionary = {
-	0: WHITE_BASE_FIELD,
-	1: BLACK_BASE_FIELD,
+var current_player_thrones: Dictionary = {
+	0: WHITE_THRONE,
+	1: BLACK_THRONE,
 }
 var current_player_names: Dictionary = {
 	0: "Player",
@@ -415,6 +415,9 @@ func get_match_codex_controller():
 
 func get_crown_controller():
 	return get_controller_registry().get_crown_controller()
+
+func get_board_explainer():
+	return get_controller_registry().get_board_explainer()
 
 func play_codex_page_turn_animation() -> void:
 	if codex_visual != null and is_instance_valid(codex_visual):
@@ -662,13 +665,6 @@ func get_color_for_player_id(player_id: int) -> int:
 
 func get_own_player_id() -> int:
 	return BoardConfig.get_player_id_for_color(get_own_color())
-
-func show_hover_stamp_description(stamp: Stamp) -> void:
-	if stamp == null:
-		return
-
-	hide_hover_piece_details()
-	get_stamp_hover_preview_controller().show_stamp_only(stamp)
 
 func get_state_stamp_expiration_events(previous_snapshot: Dictionary, recent_stamp_expirations: Array, recent_bomb_effects: Array) -> Array[Dictionary]:
 	return get_match_state_sync_controller().get_state_stamp_expiration_events(previous_snapshot, recent_stamp_expirations, recent_bomb_effects, piece_objects)

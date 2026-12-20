@@ -39,7 +39,7 @@ func apply_state_data(state_data: Dictionary) -> void:
 		state_data.get("player_decks_size", {}),
 		state_data.get("player_codex_state", {}),
 		state_data.get("hidden_stamps", []),
-		state_data.get("player_base_fields", {}),
+		state_data.get("player_thrones", {}),
 		state_data.get("board_effects", []),
 		state_data.get("recent_stamp_transfers", []),
 		state_data.get("recent_stamp_expirations", []),
@@ -81,7 +81,7 @@ func update_from_server_state(
 	_player_deck_sizes: Dictionary = {},
 	player_codex_state: Dictionary = {},
 	hidden_stamps: Array = [],
-	player_base_fields: Dictionary = {},
+	player_thrones: Dictionary = {},
 	board_effects: Array = [],
 	recent_stamp_transfers: Array = [],
 	recent_stamp_expirations: Array = [],
@@ -121,7 +121,7 @@ func update_from_server_state(
 	var current_black_hand_names: Array = match_board.get_match_state_sync_controller().get_hand_names_from_state(player_hands, 1)
 	if !player_codex_state.is_empty():
 		match_board.get_match_codex_controller().apply_state_from_server(player_codex_state)
-	match_board.current_player_base_fields = match_board.get_match_state_sync_controller().parse_player_base_fields(player_base_fields)
+	match_board.current_player_thrones = match_board.get_match_state_sync_controller().parse_player_thrones(player_thrones)
 	match_board.current_board_effects = match_board.get_match_state_sync_controller().parse_board_effects(board_effects)
 	var previous_last_move: Dictionary = match_board.current_last_move
 	match_board.current_last_move = match_board.get_match_state_sync_controller().parse_last_move(last_move)
@@ -154,7 +154,7 @@ func update_from_server_state(
 		match_board.black_stamp_visuals = match_board.get_stamp_hand_state_controller().populate_stamp_hand(match_board.black_pieces, match_board.black_stamp_hand, -1)
 
 	match_board.get_match_input_controller().delete_dots()
-	match_board.hide_hover_piece_details()
+	match_board.get_match_input_controller().put_hover_info_away()
 	match_board.get_stamp_hand_state_controller().update_stamp_presentation()
 	var stamp_expiration_events: Array[Dictionary] = match_board.get_state_stamp_expiration_events(previous_piece_visual_state, recent_stamp_expirations, recent_bomb_effects)
 	var state_affix_animations: Array[Dictionary] = match_board.get_match_state_sync_controller().collect_state_affix_animations(

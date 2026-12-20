@@ -11,7 +11,7 @@ var hidden_from_viewer: bool = false
 ## The crown belongs to the golem, not to its stamp: it stays when the stamp
 ## runs out. A capture takes it off (back to its owner, whose meter starts
 ## again from 0), and so does crowning another golem with a full meter. Only a
-## crowned golem wins by stepping onto the enemy base.
+## crowned golem wins by stepping onto the enemy throne.
 var has_crown: bool = false
 # Real turn-calendar window for effects whose protection is meant to be
 # temporary and independent of the affixed stamp's own (move-based)

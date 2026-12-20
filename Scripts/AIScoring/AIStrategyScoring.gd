@@ -3,13 +3,13 @@ class_name AIStrategyScoring
 
 ## What the strategy mode the AIStrategyDirector picked adds to a plan: the
 ## opening's development, walking the crown home, staging golems near the enemy
-## base, guarding the own base.
+## throne, guarding the own throne.
 
 const SCORE_OPENING_CENTER_ENTRY: float = 130.0
 const SCORE_OPENING_CENTER_COUNT: float = 46.0
 const SCORE_OPENING_COMPLETED: float = 180.0
 const SCORE_DEFENSE_THREAT_REDUCTION: float = 120.0
-const SCORE_DEFENSE_BASE_GUARD: float = 52.0
+const SCORE_DEFENSE_THRONE_GUARD: float = 52.0
 const SCORE_DEFENSE_CAPTURE_BEARER: float = 1800.0
 ## A step of the crowned golem that shortens its way home onto a square the
 ## enemy cannot take (score_bearer_safe_step), while the crown is what the turn
@@ -116,7 +116,7 @@ func score_takes_enemy_crown(game_state: GameStateData, player_id: int, plan: Di
 		return 0.0
 	return SCORE_BEARER_SAFE_STEP
 
-## SCORE_BEARER_SAFE_STEP for a plan that walks the crowned golem nearer the base,
+## SCORE_BEARER_SAFE_STEP for a plan that walks the crowned golem nearer the throne,
 ## counting what comes next if the step ends its stamp, onto a square the enemy
 ## cannot take. Not for a step that drains the own stamps: Black Hole's walk has
 ## its own price (AIMoveScoring.score_own_drain_step).
@@ -138,7 +138,7 @@ func score_bearer_safe_step(game_state: GameStateData, simulated_state: GameStat
 		return 0.0
 	return 0.0 if reach.is_square_attacked_by(simulated_state, 1 - player_id, to_pos, board_size) else SCORE_BEARER_SAFE_STEP
 
-## The crown is (nearly) charged: walk golems into reach of the enemy base, so
+## The crown is (nearly) charged: walk golems into reach of the enemy throne, so
 ## the crown has a bearer close to it. Scored by the bearer's route, or while
 ## the crown is not down, by that of the best golem to put it on; whether to
 ## put it down is the crown race's call.
@@ -156,8 +156,8 @@ func score_defense_strategy_plan(game_state: GameStateData, player_id: int, plan
 		return 0.0
 
 	var simulated_state: GameStateData = context.get_simulated_turn_plan_state(game_state, player_id, plan, board_size)
-	var before_threat: float = score_base_threat_against_player(game_state, player_id, board_size)
-	var after_threat: float = score_base_threat_against_player(simulated_state, player_id, board_size)
+	var before_threat: float = score_throne_threat_against_player(game_state, player_id, board_size)
+	var after_threat: float = score_throne_threat_against_player(simulated_state, player_id, board_size)
 	var score: float = (before_threat - after_threat) * SCORE_DEFENSE_THREAT_REDUCTION * urgency
 
 	var move: Dictionary = plan.get("move", {})
@@ -170,18 +170,18 @@ func score_defense_strategy_plan(game_state: GameStateData, player_id: int, plan
 				score += effect_scoring.get_piece_target_score(captured_piece) * 0.8 * urgency
 
 		var to_pos: Vector2 = AIStateSimulator.get_move_to(move)
-		var own_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, player_id)
-		if AIBoardMath.get_manhattan_distance(to_pos, own_base) <= 2.0:
-			score += SCORE_DEFENSE_BASE_GUARD * urgency
+		var own_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, player_id)
+		if AIBoardMath.get_manhattan_distance(to_pos, own_throne) <= 2.0:
+			score += SCORE_DEFENSE_THRONE_GUARD * urgency
 	return score
 
-func score_base_threat_against_player(game_state: GameStateData, player_id: int, board_size: int) -> float:
+func score_throne_threat_against_player(game_state: GameStateData, player_id: int, board_size: int) -> float:
 	if game_state == null:
 		return 0.0
 
 	var enemy_player_id: int = 1 - player_id
 	var enemy_color: int = StampEffectResolver.get_color_for_player_id(enemy_player_id)
-	var own_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, player_id)
+	var own_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, player_id)
 	var enemy_crown_turns: int = AICrownRace.get_crown_turns_to_ready(game_state, enemy_player_id)
 	var enemy_crown_soon: bool = enemy_crown_turns <= 1
 	var threat: float = 0.0
@@ -191,7 +191,7 @@ func score_base_threat_against_player(game_state: GameStateData, player_id: int,
 		if piece == null or piece.color != enemy_color:
 			continue
 
-		var distance: float = AIBoardMath.get_manhattan_distance(pos, own_base)
+		var distance: float = AIBoardMath.get_manhattan_distance(pos, own_throne)
 		if distance <= 3.0:
 			threat += float(board_size) - distance
 		if piece.has_crown:

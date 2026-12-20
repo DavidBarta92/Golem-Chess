@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://bgvpj6vuqpe0i" path="res://Assets/black_knight.png" id="1_ajfhw"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="2_uqg4l"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_0xsql"]
+[ext_resource type="Resource" uid="uid://bb2e5tkk4dghh" path="res://PieceVisualSets/Structures/castle.tres" id="4_pvis"]
 
 [resource]
 script = ExtResource("2_uqg4l")
@@ -11,6 +12,7 @@ stamp_code = "castle"
 Set = "Structures"
 duration = 2
 estimated_value = 18.89
+piece_visuals = ExtResource("4_pvis")
 white_piece_texture = ExtResource("3_0xsql")
 black_piece_texture = ExtResource("1_ajfhw")
 description = "No special effect."

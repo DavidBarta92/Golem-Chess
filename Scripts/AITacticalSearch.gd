@@ -14,33 +14,33 @@ func find_forced_tactical_plan(
 	if game_state == null or game_state.game_over:
 		return {}
 
-	var winning_move: Dictionary = find_immediate_base_win_move(game_state, player_id, board_size)
+	var winning_move: Dictionary = find_immediate_throne_win_move(game_state, player_id, board_size)
 	if !winning_move.is_empty():
-		return create_move_plan(player_id, winning_move, "immediate_base_win")
+		return create_move_plan(player_id, winning_move, "immediate_throne_win")
 
 	# Low difficulty misses the defensive shortcuts some of the time; its own
 	# two-turn threat it always sees. Gating that too made weak levels look as
 	# if they did not want to win, rather than as if they defended poorly.
 	var notices_defense: bool = evaluator == null or (evaluator.sees_threats_this_turn and evaluator.should_notice_defensive_tactics())
 	if notices_defense:
-		var defense_move: Dictionary = find_immediate_base_defense_move(game_state, player_id, evaluator, board_size)
+		var defense_move: Dictionary = find_immediate_throne_defense_move(game_state, player_id, evaluator, board_size)
 		if !defense_move.is_empty():
-			return create_move_plan(player_id, defense_move, "immediate_base_defense")
+			return create_move_plan(player_id, defense_move, "immediate_throne_defense")
 
-	var two_turn_threat_plan: Dictionary = find_two_turn_base_threat_plan(game_state, player_id, evaluator, board_size)
+	var two_turn_threat_plan: Dictionary = find_two_turn_throne_threat_plan(game_state, player_id, evaluator, board_size)
 	if !two_turn_threat_plan.is_empty():
 		return two_turn_threat_plan
 
 	if notices_defense:
-		var staging_capture_move: Dictionary = find_base_staging_capture_move(game_state, player_id, evaluator, board_size)
+		var staging_capture_move: Dictionary = find_throne_staging_capture_move(game_state, player_id, evaluator, board_size)
 		if !staging_capture_move.is_empty():
-			return create_move_plan(player_id, staging_capture_move, "base_staging_capture")
+			return create_move_plan(player_id, staging_capture_move, "throne_staging_capture")
 
 	return {}
 
-func find_immediate_base_win_move(game_state: GameStateData, player_id: int, board_size: int) -> Dictionary:
+func find_immediate_throne_win_move(game_state: GameStateData, player_id: int, board_size: int) -> Dictionary:
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
 	var valid_moves: Array[Dictionary] = MoveRules.get_existing_stamp_moves(
 		game_state.pieces,
 		player_color,
@@ -48,17 +48,17 @@ func find_immediate_base_win_move(game_state: GameStateData, player_id: int, boa
 		game_state.board_effects
 	)
 	for move: Dictionary in valid_moves:
-		if AIStateSimulator.is_base_win_move(game_state.pieces, move, player_id, opponent_base):
+		if AIStateSimulator.is_throne_win_move(game_state.pieces, move, player_id, opponent_throne):
 			return move
 	return {}
 
-func find_immediate_base_defense_move(
+func find_immediate_throne_defense_move(
 	game_state: GameStateData,
 	player_id: int,
 	evaluator: AIMoveEvaluator,
 	board_size: int
 ) -> Dictionary:
-	if find_immediate_base_win_move(game_state, 1 - player_id, board_size).is_empty():
+	if find_immediate_throne_win_move(game_state, 1 - player_id, board_size).is_empty():
 		return {}
 
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
@@ -77,7 +77,7 @@ func find_immediate_base_defense_move(
 			if simulated_state.winner_player == player_id:
 				return move
 			continue
-		if !find_immediate_base_win_move(simulated_state, 1 - player_id, board_size).is_empty():
+		if !find_immediate_throne_win_move(simulated_state, 1 - player_id, board_size).is_empty():
 			continue
 
 		var score: float = evaluator.move_scoring.score_move(game_state, player_id, move, board_size) if evaluator != null else 0.0
@@ -86,11 +86,11 @@ func find_immediate_base_defense_move(
 			best_score = score
 	return best_move
 
-## A turn after which the player's crowned golem can step onto the enemy base,
+## A turn after which the player's crowned golem can step onto the enemy throne,
 ## the opponent has no win of their own and cannot take the crowned golem:
 ## either a move with the crown already on the board, or the crown put (or
-## moved) on a golem already in reach of the base, plus the turn's move.
-func find_two_turn_base_threat_plan(
+## moved) on a golem already in reach of the throne, plus the turn's move.
+func find_two_turn_throne_threat_plan(
 	game_state: GameStateData,
 	player_id: int,
 	evaluator: AIMoveEvaluator,
@@ -118,13 +118,13 @@ func find_two_turn_base_threat_plan(
 			prefix_state.board_effects
 		)
 		for move: Dictionary in valid_moves:
-			var plan: Dictionary = create_move_plan(player_id, move, "two_turn_base_threat", prefix)
+			var plan: Dictionary = create_move_plan(player_id, move, "two_turn_throne_threat", prefix)
 			var simulated_state: GameStateData = AIStateSimulator.apply_turn_plan(game_state, player_id, plan, board_size)
 			if simulated_state.game_over:
 				continue
-			if !find_immediate_base_win_move(simulated_state, 1 - player_id, board_size).is_empty():
+			if !find_immediate_throne_win_move(simulated_state, 1 - player_id, board_size).is_empty():
 				continue
-			if find_immediate_base_win_move(simulated_state, player_id, board_size).is_empty():
+			if find_immediate_throne_win_move(simulated_state, player_id, board_size).is_empty():
 				continue
 			if can_capture_crowned_golem(simulated_state, 1 - player_id, player_id, board_size):
 				continue
@@ -135,12 +135,12 @@ func find_two_turn_base_threat_plan(
 				best_score = score
 	return best_plan
 
-## Golems the player may crown that could step onto the enemy base on their
+## Golems the player may crown that could step onto the enemy throne on their
 ## next turn with the stamp they carry.
 func get_crown_strike_positions(game_state: GameStateData, player_id: int, board_size: int) -> Array[Vector2]:
 	var positions: Array[Vector2] = []
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
 	for position_value in game_state.pieces:
 		var piece_pos: Vector2 = StampEffectResolver.as_vector2(position_value, Vector2(-1, -1))
 		var piece: Piece = game_state.pieces[position_value] as Piece
@@ -154,7 +154,7 @@ func get_crown_strike_positions(game_state: GameStateData, player_id: int, board
 			board_size,
 			game_state.board_effects
 		)
-		if stamp_moves.has(opponent_base):
+		if stamp_moves.has(opponent_throne):
 			positions.append(piece_pos)
 	return positions
 
@@ -173,13 +173,13 @@ func can_capture_crowned_golem(game_state: GameStateData, attacker_player_id: in
 			return true
 	return false
 
-func find_base_staging_capture_move(
+func find_throne_staging_capture_move(
 	game_state: GameStateData,
 	player_id: int,
 	evaluator: AIMoveEvaluator,
 	board_size: int
 ) -> Dictionary:
-	var staging_positions: Array[Vector2] = get_base_staging_positions(game_state, 1 - player_id, board_size)
+	var staging_positions: Array[Vector2] = get_throne_staging_positions(game_state, 1 - player_id, board_size)
 	if staging_positions.is_empty():
 		return {}
 
@@ -202,21 +202,21 @@ func find_base_staging_capture_move(
 			best_score = score
 	return best_move
 
-## Golems the player can crown on their coming turn and walk onto the base on
+## Golems the player can crown on their coming turn and walk onto the throne on
 ## the turn after: those carrying a stamp that already reaches it, and bare
 ## ones a stamp from the open codex page would put within one step.
-func get_base_staging_positions(game_state: GameStateData, player_id: int, board_size: int) -> Array[Vector2]:
+func get_throne_staging_positions(game_state: GameStateData, player_id: int, board_size: int) -> Array[Vector2]:
 	var positions: Array[Vector2] = []
 	if !AICrownRace.can_crown_next_turn(game_state, player_id):
 		return positions
 
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
 	var hand_stamps: Array[Stamp] = AIStateSimulator.get_hand_stamps_from_state(game_state, player_id)
 	for position_value in game_state.pieces:
 		var piece_pos: Vector2 = StampEffectResolver.as_vector2(position_value, Vector2(-1, -1))
 		var piece: Piece = game_state.pieces[position_value] as Piece
-		if piece == null or piece.color != player_color or piece_pos == opponent_base:
+		if piece == null or piece.color != player_color or piece_pos == opponent_throne:
 			continue
 
 		var stamps: Array[Stamp] = []
@@ -233,7 +233,7 @@ func get_base_staging_positions(game_state: GameStateData, player_id: int, board
 				board_size,
 				game_state.board_effects
 			)
-			if stamp_moves.has(opponent_base):
+			if stamp_moves.has(opponent_throne):
 				positions.append(piece_pos)
 				break
 	return positions

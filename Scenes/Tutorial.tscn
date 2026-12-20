@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Scripts/MatchView/MatchIntroController.gd" id="9_match_intro"]
 [ext_resource type="PackedScene" path="res://Scenes/MatchBoard.tscn" id="1_board"]
@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/TutorialOutro.tscn" id="26_tutorial_outro"]
 [ext_resource type="Shader" uid="uid://cq2wpk53gbihw" path="res://Shaders/paper_texture.gdshader" id="25_paper_texture_shader"]
 [ext_resource type="ShaderMaterial" path="res://Shaders/vignette_material.tres" id="90_vignette_material"]
+[ext_resource type="Script" path="res://Scripts/MatchView/CodexPageMarks.gd" id="24_page_marks"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_codexpanel"]
 bg_color = Color(0.045, 0.042, 0.038, 0.88)
@@ -142,65 +143,10 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="CountsRow" type="HBoxContainer" parent="CanvasLayer/CodexPanel"]
-layout_mode = 0
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="CountSlot0" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot0"]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "1:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot1" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot1"]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "2:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot2" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot2"]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "3:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot3" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot3"]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "4:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot4" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot4"]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "5:0"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="PageMarks" type="Control" parent="CanvasLayer/CodexPanel"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("24_page_marks")
 
 [node name="TurnPageButton" type="Button" parent="CanvasLayer/CodexPanel"]
 layout_mode = 1

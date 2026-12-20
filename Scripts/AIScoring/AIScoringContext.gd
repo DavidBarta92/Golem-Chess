@@ -10,12 +10,12 @@ class_name AIScoringContext
 const SCORE_WIN: float = 100000.0
 const INVALID_POS: Vector2 = Vector2(-1, -1)
 
-## How readily the AI goes for the base: an earlier switch to the crown attack
-## (AIStrategyDirector) and crowning golems farther from the enemy base (see
+## How readily the AI goes for the throne: an earlier switch to the crown attack
+## (AIStrategyDirector) and crowning golems farther from the enemy throne (see
 ## AIReach.get_crown_hold_value). A style knob, not a strength one - low levels get the
 ## most, so they are weak by leaving holes rather than by never attacking.
 var aggression: float = 0.5
-## Whether the AI looks at the opponent's threats against its base this turn.
+## Whether the AI looks at the opponent's threats against its throne this turn.
 var sees_threats_this_turn: bool = true
 var simulated_state_cache: Dictionary = {}
 var stamp_cache: Dictionary = {}

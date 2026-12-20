@@ -1,10 +1,10 @@
 extends Control
 
 ## The part of a player's crown meter that answers the pointer. The meter itself
-## lies on the board (CrownRim); this stands over it in the interface, for the
-## tooltip and, once the crown has formed, for dragging it off the board onto one
-## of the player's golems, the way a stamp is dragged off the codex
-## (CrownController takes it from there).
+## lies on the board (CrownRim); this stands over it in the interface, to be
+## explained (BoardExplainer) and, once the crown has formed, for dragging it off
+## the board onto one of the player's golems, the way a stamp is dragged off the
+## codex (CrownController takes it from there).
 
 const CrownGold = preload("res://Scripts/MatchView/CrownGold.gd")
 
@@ -41,9 +41,6 @@ func fit_to_rim() -> void:
 	var row: Rect2 = rim.get_row_screen_rect()
 	position = row.position
 	size = row.size
-
-func set_points(points: int, points_required: int) -> void:
-	tooltip_text = tr("CROWN_METER_TOOLTIP").format({"points": points, "required": points_required})
 
 func set_draggable(value: bool) -> void:
 	draggable = value

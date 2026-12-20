@@ -8,9 +8,9 @@ const OPPONENT_COLOR: int = -1
 const GRANDPA_SPEAKER: String = "grandpa"
 const GRANDPA_BOSS: BossDefinition = preload("res://Story/Bosses/boss_01.tres")
 const INVALID_BOARD_POS: Vector2 = Vector2(-1, -1)
-## The last part of the tutorial: Grandpa's base, and the one square next to it
+## The last part of the tutorial: Grandpa's throne, and the one square next to it
 ## that the player can reach and he cannot (see court_setup()).
-const COURT_BASE: Vector2 = Vector2(6, 3)
+const COURT_THRONE: Vector2 = Vector2(6, 3)
 const COURT_SQUARE_FOR_THE_CROWN: Vector2 = Vector2(5, 2)
 ## Far enough from full that he never gets to crown a golem of his own here.
 const COURT_OPPONENT_CROWN_POINTS: int = 2
@@ -384,7 +384,7 @@ func build_steps() -> void:
 			"constraints": no_actions(),
 		},
 		# The Knight has a single jump left, and it has to end next to Grandpa's
-		# base on the square he cannot reach. Anywhere else starts this over.
+		# throne on the square he cannot reach. Anywhere else starts this over.
 		{
 			"speaker": GRANDPA_SPEAKER,
 			"text": "TUTORIAL_STEP_COURT",
@@ -408,7 +408,7 @@ func build_steps() -> void:
 			],
 			"constraints": no_actions(),
 		},
-		# The crown goes on the golem by Grandpa's base...
+		# The crown goes on the golem by Grandpa's throne...
 		{
 			"speaker": GRANDPA_SPEAKER,
 			"text": "TUTORIAL_STEP_CROWN_PLACE",
@@ -462,7 +462,7 @@ func build_steps() -> void:
 			"constraints": {
 				"allowed_actions": ["select_piece", "move_piece"],
 				"allowed_move_sources": [COURT_SQUARE_FOR_THE_CROWN],
-				"allowed_move_targets": [COURT_BASE],
+				"allowed_move_targets": [COURT_THRONE],
 				"allow_auto_end_turn": false,
 			},
 		},
@@ -571,10 +571,10 @@ func danger_setup() -> Dictionary:
 	}
 
 ## The Knight on (3, 3) has one jump left; its stamp runs out wherever it
-## lands. Next to Grandpa's base on (6, 3) that is (5, 2) or (5, 4) - but his
+## lands. Next to Grandpa's throne on (6, 3) that is (5, 2) or (5, 4) - but his
 ## Knight on (6, 6) covers (5, 4), and (4, 5) with it, so (5, 2) is the square.
 ## The open page is the last one of Grandpa's codex: the Silver General and the
-## Monk on it both step from (5, 2) onto the base. Grandpa's Lance on (6, 0)
+## Monk on it both step from (5, 2) onto the throne. Grandpa's Lance on (6, 0)
 ## covers (4, 1) and goes back and forth meanwhile; his bare golems on (6, 2)
 ## and (6, 4) only look the part. The player's meter is one point short, so it
 ## fills at the start of the turn after the jump.

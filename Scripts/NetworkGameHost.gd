@@ -472,10 +472,10 @@ func handle_move_piece(action: Dictionary):
 		respawn_captured_piece(captured_piece, captured_piece_owner_player_id)
 	StampEffectResolver.resolve_pending_respawns_for_all_players(game_state)
 
-	var opponent_base_field: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	if piece.has_crown && piece.color == player_color && to_pos == opponent_base_field:
-		DebugLog.info("Opponent base reached by the crowned golem. Player %d wins." % player_id)
+	if piece.has_crown && piece.color == player_color && to_pos == opponent_throne:
+		DebugLog.info("Opponent throne reached by the crowned golem. Player %d wins." % player_id)
 		finish_game(player_id, "base_reached")
 		log_move_result(move_log_context, game_state.win_condition)
 		broadcast_full_state()

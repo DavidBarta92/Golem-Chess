@@ -42,7 +42,7 @@ static func clone_game_state(source_state: GameStateData) -> GameStateData:
 	cloned_state.crown_points_required = source_state.crown_points_required
 	cloned_state.crowned_this_turn = source_state.crowned_this_turn.duplicate()
 	cloned_state.se_tenant_set_whole = source_state.se_tenant_set_whole.duplicate()
-	cloned_state.player_base_fields = duplicate_vector2_dictionary(source_state.player_base_fields)
+	cloned_state.player_thrones = duplicate_vector2_dictionary(source_state.player_thrones)
 	cloned_state.board_effects = duplicate_board_effects(source_state.board_effects)
 	cloned_state.recent_stamp_transfers = []
 	cloned_state.recent_stamp_expirations = []
@@ -256,8 +256,8 @@ static func apply_move_action(game_state: GameStateData, player_id: int, action:
 	if game_state.get_piece(to_pos) != moving_piece:
 		return
 
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
-	if is_crown_carrier_of(moving_piece, player_id) && to_pos == opponent_base:
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
+	if is_crown_carrier_of(moving_piece, player_id) && to_pos == opponent_throne:
 		game_state.game_over = true
 		game_state.winner_player = player_id
 		game_state.win_condition = "base_reached"
@@ -492,7 +492,7 @@ static func respawn_captured_piece_in_pieces(pieces: Dictionary, captured_piece:
 	var empty_positions: Array[Vector2] = []
 	for col in BoardConfig.BOARD_SIZE:
 		var pos: Vector2 = Vector2(home_row, col)
-		if !pieces.has(pos) and pos != BoardConfig.WHITE_BASE_FIELD and pos != BoardConfig.BLACK_BASE_FIELD:
+		if !pieces.has(pos) and pos != BoardConfig.WHITE_THRONE and pos != BoardConfig.BLACK_THRONE:
 			empty_positions.append(pos)
 
 	if empty_positions.is_empty():
@@ -542,15 +542,15 @@ static func find_crowned_position(pieces: Dictionary, player_id: int) -> Vector2
 	return Vector2(-1, -1)
 
 ## Whether the move is made by the player's own crowned golem - the only one
-## that wins by stepping onto the enemy base. A golem of theirs the opponent
+## that wins by stepping onto the enemy throne. A golem of theirs the opponent
 ## moves through a shared stamp does not count for the opponent.
 static func is_own_crown_candidate(pieces: Dictionary, move: Dictionary, player_id: int) -> bool:
 	return is_crown_carrier_of(pieces.get(get_move_from(move), null) as Piece, player_id)
 
 ## Whether the move wins the game: the player's crowned golem steps onto the
-## opponent's base and is not blown up there by the golem it takes.
-static func is_base_win_move(pieces: Dictionary, move: Dictionary, player_id: int, opponent_base: Vector2) -> bool:
-	return get_move_to(move) == opponent_base and is_own_crown_candidate(pieces, move, player_id) and !capture_blows_up_capturer(pieces, move)
+## opponent's throne and is not blown up there by the golem it takes.
+static func is_throne_win_move(pieces: Dictionary, move: Dictionary, player_id: int, opponent_throne: Vector2) -> bool:
+	return get_move_to(move) == opponent_throne and is_own_crown_candidate(pieces, move, player_id) and !capture_blows_up_capturer(pieces, move)
 
 static func is_crown_carrier_of(piece: Piece, player_id: int) -> bool:
 	return piece != null and piece.has_crown and piece.color == StampEffectResolver.get_color_for_player_id(player_id)

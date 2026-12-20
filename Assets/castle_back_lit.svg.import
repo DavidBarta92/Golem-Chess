@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://csdnxhedi015q"
-path="res://.godot/imported/effect_icon_move_base.svg-774da0a6252977a92f7e0906da4e96b6.ctex"
+uid="uid://cqkqfp2rvtwdd"
+path="res://.godot/imported/castle_back_lit.svg-6308b85d31ec96501b0b715b45b16309.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/effect_icon_move_base.svg"
-dest_files=["res://.godot/imported/effect_icon_move_base.svg-774da0a6252977a92f7e0906da4e96b6.ctex"]
+source_file="res://Assets/castle_back_lit.svg"
+dest_files=["res://.godot/imported/castle_back_lit.svg-6308b85d31ec96501b0b715b45b16309.ctex"]
 
 [params]
 

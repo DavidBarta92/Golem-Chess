@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cf3kim62a4q2o"
-path="res://.godot/imported/board_tile_base_black.svg-0006401fcb82ad7053720ab1006375c2.ctex"
+uid="uid://j55dkm7pq37p"
+path="res://.godot/imported/castle_back.svg-2fc2718e859dd00dfaccb62085a1850b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/board_tile_base_black.svg"
-dest_files=["res://.godot/imported/board_tile_base_black.svg-0006401fcb82ad7053720ab1006375c2.ctex"]
+source_file="res://Assets/castle_back.svg"
+dest_files=["res://.godot/imported/castle_back.svg-2fc2718e859dd00dfaccb62085a1850b.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,6 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=8.0
+svg/scale=1.0
 editor/scale_with_editor_scale=false
 editor/convert_colors_with_editor_theme=false

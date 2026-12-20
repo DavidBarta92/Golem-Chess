@@ -83,7 +83,7 @@ is played on the dark, because added light does not show on paper.
 
 Squares are written as a chess player would, from the player's side: columns
 `a`–`g` left to right, rows `1`–`7` from the player's base line to the
-opponent's. `d1` is the player's base, `d7` the opponent's. The player is
+opponent's. `d1` is the player's throne, `d7` the opponent's. The player is
 always white and always moves first.
 
 - `pieces` — one `PuzzlePiece` per golem: `side`, `square`, the `stamp` it
@@ -109,7 +109,7 @@ the opponent wins, or the player is left with nothing to do.
 
 | kind | holds when | reads |
 | --- | --- | --- |
-| `WIN_GAME` | a crowned golem of the player's steps onto the opponent's base | |
+| `WIN_GAME` | a crowned golem of the player's steps onto the opponent's throne | |
 | `CAPTURE_PIECE` | the opponent golem that starts on `target_square` has been captured | `target_square` |
 | `CAPTURE_COUNT` | the player's moves have captured `count` golems | `count` |
 | `REACH_SQUARE` | a golem of the player's stands on `target_square` | `target_square`, `piece_square`, `stamp` |
@@ -171,7 +171,7 @@ Spoilers, for whoever changes them. Each was checked by brute force over every
 way the player's turns can go, and played through in the game.
 
 - **Grandpa — a trap** (`grandpa_01`, a Bishop). His crowned golem (Lance,
-  2 moves) heads from d4 for your base, but takes any golem it can reach. No
+  2 moves) heads from d4 for your throne, but takes any golem it can reach. No
   stamp in your codex can reach d2, where it is going. Put the Bishop on f1
   (or b1), and make the forced move with your Lance from e1 to e2 (or d3): he
   takes the bait, and the Bishop takes him there.

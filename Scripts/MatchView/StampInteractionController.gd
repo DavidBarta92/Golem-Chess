@@ -21,7 +21,8 @@ var visuals
 var board_markers_node: Node2D
 
 var hide_hover_callback: Callable
-var show_hover_stamp_description_callback: Callable
+var hover_codex_stamp_callback: Callable
+var leave_hover_callback: Callable
 var can_control_current_turn_provider: Callable
 var controllable_color_provider: Callable
 var is_mouse_out_provider: Callable
@@ -49,7 +50,8 @@ func configure(config: Dictionary) -> void:
 	board_markers_node = config.get("board_markers_node", board_markers_node)
 
 	hide_hover_callback = config.get("hide_hover_callback", hide_hover_callback)
-	show_hover_stamp_description_callback = config.get("show_hover_stamp_description_callback", show_hover_stamp_description_callback)
+	hover_codex_stamp_callback = config.get("hover_codex_stamp_callback", hover_codex_stamp_callback)
+	leave_hover_callback = config.get("leave_hover_callback", leave_hover_callback)
 	can_control_current_turn_provider = config.get("can_control_current_turn_provider", can_control_current_turn_provider)
 	controllable_color_provider = config.get("controllable_color_provider", controllable_color_provider)
 	is_mouse_out_provider = config.get("is_mouse_out_provider", is_mouse_out_provider)
@@ -143,11 +145,11 @@ func on_hand_stamp_mouse_entered(stamp_visual: StampVisual) -> void:
 		return
 	if stamp_visual.stamp == null or stamp_visual.face_down or stamp_visual.is_dragging:
 		return
-	if show_hover_stamp_description_callback.is_valid():
-		show_hover_stamp_description_callback.call(stamp_visual.stamp)
+	if hover_codex_stamp_callback.is_valid():
+		hover_codex_stamp_callback.call(stamp_visual.stamp)
 
 func on_hand_stamp_mouse_exited(_stamp_visual: StampVisual) -> void:
-	call_no_args(hide_hover_callback)
+	call_no_args(leave_hover_callback)
 
 func get_stamp_drop_piece_position(stamp_visual: StampVisual) -> Vector2:
 	if stamp_visual == null or !is_instance_valid(stamp_visual):

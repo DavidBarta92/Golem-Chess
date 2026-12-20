@@ -377,6 +377,9 @@ func _on_cell_mouse_entered(board_pos: Vector2, cell: Control) -> void:
 	_animate_cell_opacity(cell, icon_hover_opacity)
 	if match_board == null or !MoveRules.is_valid_position(board_pos):
 		return
+	match_board.get_match_input_controller().enter_hover_source(_show_piece_info.bind(board_pos))
+
+func _show_piece_info(board_pos: Vector2) -> void:
 	match_board.get_match_input_controller().show_hover_piece_details(board_pos)
 	match_board.set_hover_highlighted_piece(board_pos)
 
@@ -384,12 +387,12 @@ func _on_cell_mouse_exited(cell: Control) -> void:
 	_animate_cell_opacity(cell, icon_default_opacity)
 	if match_board == null:
 		return
-	match_board.hide_hover_piece_details()
+	match_board.get_match_input_controller().leave_hover_source()
 
 func _animate_cell_opacity(cell: Control, target_alpha: float) -> void:
 	if cell == null or !is_instance_valid(cell):
 		return
-	var existing_tween: Tween = cell.get_meta("opacity_tween", null) as Tween
+	var existing_tween: Tween = (cell.get_meta("opacity_tween") if cell.has_meta("opacity_tween") else null) as Tween
 	if existing_tween != null and existing_tween.is_valid():
 		existing_tween.kill()
 	var tween: Tween = cell.create_tween()

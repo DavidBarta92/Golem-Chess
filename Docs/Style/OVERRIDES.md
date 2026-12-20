@@ -329,8 +329,7 @@ own (a colour, an outline):
   `CodexListTitleLabel` („Kódexeim”), `CodexNameLabel`, `CodexPageTitleLabel`,
   `ShopTitleLabel`, `ShopHeadingLabel`, `ShopContentsTitleLabel`.
 - Number: `CodexRowCountLabel`, `ShopTotalLabel`.
-- Label (`FieldLabel`): `CodexCountLabel`, `PackCardNameLabel`,
-  `PackCardPriceLabel`.
+- Label (`FieldLabel`): `PackCardNameLabel`, `PackCardPriceLabel`.
 - Caption: `VersionLabel`, `ShopTooltipLabel`, `ShopNoteLabel`.
 - Body: `ResultMessageLabel`, `CodexRowNameLabel`, `NetworkStatusLabel`,
   `DeckPreviewLabel`.
@@ -385,8 +384,7 @@ Sans. The table wins for now; settle this in the plan if it matters.
 - Screens: `ScreenTitleLabel`, `PromptTitleLabel`, `LanguageTitleLabel`,
   `CountdownLabel`, `PanelTitleLabel`, `ResultPanel` / `ResultTitleLabel` /
   `ResultMessageLabel` (match end), `NextBossStakesLabel` (main menu),
-  `NetworkStatusLabel`, `CodexCountLabel` (the match codex's page counts),
-  `VersionLabel` (top bar), `BareButton` (a button with no frame in any state:
+  `NetworkStatusLabel`, `VersionLabel` (top bar), `BareButton` (a button with no frame in any state:
   stamps).
 - `StoryButton` - a Button in the story's burgundy (`STORY`) instead of ink:
   outline, label and hover flood (`flood_color`), and a burgundy pressed
@@ -459,8 +457,6 @@ scenes and scripts are of this kind.
 
 - `QuestPanel.gd` - the kicker's colour follows the quest's reward.
 - `TopBarCounter.gd` - the floating "+50" takes its counter's colour.
-- `MatchCodexController.gd` - the codex page counter's current-page disc in
-  the match.
 - `StampVisual.gd` - a stamp's name and duration lettering per print.
 - `StampHoverPreviewController.gd` - the match description's size comes from
   an exported parameter (its face is Flavor, from the theme).

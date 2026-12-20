@@ -7,16 +7,16 @@ class_name AIPlanScoring
 ## the plans before the full one is worth working out.
 
 const HAND_DECK_ECONOMY_WEIGHT: float = 0.18
-const SCORE_TWO_TURN_BASE_THREAT: float = 260.0
+const SCORE_TWO_TURN_THRONE_THREAT: float = 260.0
 const SCORE_FORCE_DEFENSE: float = 120.0
 const SCORE_THREAT_MAP_OWN_ATTACK: float = 14.0
 const PENALTY_THREAT_MAP_EXPOSURE: float = 18.0
 const SCORE_HAND_SYNERGY: float = 18.0
-const SCORE_MOVE_BASE_PIECE_ESCAPE: float = 950.0
-const PENALTY_MOVE_BASE_PIECE_THREATENED: float = 1800.0
+const SCORE_MOVE_THRONE_PIECE_ESCAPE: float = 950.0
+const PENALTY_MOVE_THRONE_PIECE_THREATENED: float = 1800.0
 const SCORE_MATERIAL_ADVANTAGE_FINISH: float = 360.0
-const SCORE_EMERGENCY_PREVENT_BASE_WIN: float = 50000.0
-const PENALTY_ALLOW_IMMEDIATE_BASE_WIN: float = 65000.0
+const SCORE_EMERGENCY_PREVENT_THRONE_WIN: float = 50000.0
+const PENALTY_ALLOW_IMMEDIATE_THRONE_WIN: float = 65000.0
 const RESOURCE_ADVANTAGE_FOR_FINISH: float = 4.0
 const ENEMY_USABLE_GOLEMS_FOR_FINISH: int = 3
 ## How far ahead in the codex the AI looks for a stamp that a stamp put on now
@@ -24,7 +24,7 @@ const ENEMY_USABLE_GOLEMS_FOR_FINISH: int = 3
 ## would then do that counts now: it may not come in time.
 const UPCOMING_PARTNER_LOOKAHEAD: int = 3
 const UPCOMING_PARTNER_SHARE: float = 0.5
-const SCORE_CLEAR_OWN_GOLEM_FROM_ENEMY_BASE: float = 360.0
+const SCORE_CLEAR_OWN_GOLEM_FROM_ENEMY_THRONE: float = 360.0
 const DURATION_STEP_REACH_CHANCE: float = AIEffectScoring.DURATION_STEP_REACH_CHANCE
 const INVALID_POS: Vector2 = AIScoringContext.INVALID_POS
 const SCORE_AFFIX_STAMP: float = AIMoveScoring.SCORE_AFFIX_STAMP
@@ -111,15 +111,15 @@ func score_stamp_synergy_for_affix(game_state: GameStateData, player_id: int, ac
 		return 0.0
 
 	var piece_pos: Vector2 = StampEffectResolver.as_vector2(action.get("piece_pos", Vector2(-1, -1)), Vector2(-1, -1))
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
-	var distance_to_base: float = AIBoardMath.get_manhattan_distance(piece_pos, opponent_base)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
+	var distance_to_throne: float = AIBoardMath.get_manhattan_distance(piece_pos, opponent_throne)
 	var movement_count: int = stamp.get_directions().size()
 	var score: float = 0.0
 	if stamp.effect_type == StampEffect.TYPE_FROZEN_SQUARES or stamp.effect_type == StampEffect.TYPE_INVALID_SQUARES:
-		score += maxf(0.0, float(BoardConfig.BOARD_SIZE) - distance_to_base) * 1.5
+		score += maxf(0.0, float(BoardConfig.BOARD_SIZE) - distance_to_throne) * 1.5
 	if stamp.effect_type == StampEffect.TYPE_INCREASE_SELF_DURATION and movement_count >= 4:
 		score += SCORE_HAND_SYNERGY
-	if stamp.effect_type == StampEffect.TYPE_MOVE_BASE:
+	if stamp.effect_type == StampEffect.TYPE_MOVE_THRONE:
 		score += SCORE_HAND_SYNERGY * 0.75
 	return score
 
@@ -228,17 +228,17 @@ func score_threat_map_for_plan(game_state: GameStateData, player_id: int, plan: 
 
 	var opponent_player_id: int = 1 - player_id
 	var score: float = 0.0
-	score += score_two_turn_base_pressure(simulated_state, player_id, board_size)
+	score += score_two_turn_throne_pressure(simulated_state, player_id, board_size)
 	if context.sees_threats_this_turn:
-		score -= score_two_turn_base_pressure(simulated_state, opponent_player_id, board_size) * 1.25
+		score -= score_two_turn_throne_pressure(simulated_state, opponent_player_id, board_size) * 1.25
 	score += score_attack_map_pressure(simulated_state, player_id, board_size) * SCORE_THREAT_MAP_OWN_ATTACK
 	score -= score_attack_map_pressure(simulated_state, opponent_player_id, board_size) * PENALTY_THREAT_MAP_EXPOSURE
 	return score
 
-func score_two_turn_base_pressure(game_state: GameStateData, player_id: int, board_size: int) -> float:
+func score_two_turn_throne_pressure(game_state: GameStateData, player_id: int, board_size: int) -> float:
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
 	var opponent_player_id: int = 1 - player_id
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, opponent_player_id)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, opponent_player_id)
 	var valid_moves: Array[Dictionary] = MoveRules.get_existing_stamp_moves(
 		game_state.pieces,
 		player_color,
@@ -247,7 +247,7 @@ func score_two_turn_base_pressure(game_state: GameStateData, player_id: int, boa
 	)
 
 	# Only a crowned golem wins, and a move cannot crown one, so without a crown
-	# already on the board no move can set up a base entry for next turn, and
+	# already on the board no move can set up a throne entry for next turn, and
 	# the per-move simulation (the expensive part of full plan scoring) has
 	# nothing to find.
 	var has_bearer: bool = game_state.has_crown_on_board(player_id)
@@ -255,14 +255,14 @@ func score_two_turn_base_pressure(game_state: GameStateData, player_id: int, boa
 	for move: Dictionary in valid_moves:
 		var to_pos: Vector2 = AIStateSimulator.get_move_to(move)
 		var is_bearer_move: bool = AIStateSimulator.is_own_crown_candidate(game_state.pieces, move, player_id)
-		if AIStateSimulator.is_base_win_move(game_state.pieces, move, player_id, opponent_base):
+		if AIStateSimulator.is_throne_win_move(game_state.pieces, move, player_id, opponent_throne):
 			best_pressure = maxf(best_pressure, SCORE_WIN * 0.25)
 			continue
 
-		var distance_after: float = AIBoardMath.get_manhattan_distance(to_pos, opponent_base)
+		var distance_after: float = AIBoardMath.get_manhattan_distance(to_pos, opponent_throne)
 		var pressure: float = maxf(0.0, float(board_size) - distance_after) * 8.0
 		if is_bearer_move:
-			pressure += SCORE_TWO_TURN_BASE_THREAT
+			pressure += SCORE_TWO_TURN_THRONE_THREAT
 		if has_bearer:
 			var simulated_plan: Dictionary = {
 				"actions": [{
@@ -276,16 +276,16 @@ func score_two_turn_base_pressure(game_state: GameStateData, player_id: int, boa
 				"plan_type": "threat_probe",
 			}
 			var next_state: GameStateData = AIStateSimulator.apply_turn_plan(game_state, player_id, simulated_plan, board_size)
-			if !next_state.game_over and has_immediate_base_win(next_state, player_id, board_size):
+			if !next_state.game_over and has_immediate_throne_win(next_state, player_id, board_size):
 				pressure += SCORE_FORCE_DEFENSE
 		best_pressure = maxf(best_pressure, pressure)
 	return best_pressure
 
-func has_immediate_base_win(game_state: GameStateData, player_id: int, board_size: int) -> bool:
+func has_immediate_throne_win(game_state: GameStateData, player_id: int, board_size: int) -> bool:
 	if !game_state.has_crown_on_board(player_id):
 		return false
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
 	var valid_moves: Array[Dictionary] = MoveRules.get_existing_stamp_moves(
 		game_state.pieces,
 		player_color,
@@ -293,7 +293,7 @@ func has_immediate_base_win(game_state: GameStateData, player_id: int, board_siz
 		game_state.board_effects
 	)
 	for move: Dictionary in valid_moves:
-		if AIStateSimulator.is_base_win_move(game_state.pieces, move, player_id, opponent_base):
+		if AIStateSimulator.is_throne_win_move(game_state.pieces, move, player_id, opponent_throne):
 			return true
 	return false
 
@@ -397,7 +397,7 @@ func score_hard_tactical_rules_for_plan(game_state: GameStateData, player_id: in
 
 	var simulated_state: GameStateData = context.get_simulated_turn_plan_state(game_state, player_id, plan, board_size)
 	# A finished game has no next turn to defend: without this, a winning plan
-	# would still be charged for the base threat the opponent never gets to use,
+	# would still be charged for the throne threat the opponent never gets to use,
 	# and a win by leaving the opponent without a legal action would go unseen.
 	if simulated_state.game_over:
 		return context.get_terminal_score_for_player(simulated_state, player_id)
@@ -405,17 +405,17 @@ func score_hard_tactical_rules_for_plan(game_state: GameStateData, player_id: in
 	var score: float = 0.0
 	if context.sees_threats_this_turn:
 		var opponent_player_id: int = 1 - player_id
-		var opponent_had_immediate_base_win: bool = has_immediate_base_win(game_state, opponent_player_id, board_size)
-		var opponent_has_immediate_base_win_after: bool = has_immediate_base_win(simulated_state, opponent_player_id, board_size)
-		if opponent_had_immediate_base_win:
-			score += SCORE_EMERGENCY_PREVENT_BASE_WIN if !opponent_has_immediate_base_win_after else -PENALTY_ALLOW_IMMEDIATE_BASE_WIN
-		elif opponent_has_immediate_base_win_after:
-			score -= PENALTY_ALLOW_IMMEDIATE_BASE_WIN
+		var opponent_had_immediate_throne_win: bool = has_immediate_throne_win(game_state, opponent_player_id, board_size)
+		var opponent_has_immediate_throne_win_after: bool = has_immediate_throne_win(simulated_state, opponent_player_id, board_size)
+		if opponent_had_immediate_throne_win:
+			score += SCORE_EMERGENCY_PREVENT_THRONE_WIN if !opponent_has_immediate_throne_win_after else -PENALTY_ALLOW_IMMEDIATE_THRONE_WIN
+		elif opponent_has_immediate_throne_win_after:
+			score -= PENALTY_ALLOW_IMMEDIATE_THRONE_WIN
 
 	if context.sees_threats_this_turn:
-		score += score_move_base_piece_escape_rule(game_state, simulated_state, player_id, plan, board_size)
+		score += score_move_throne_piece_escape_rule(game_state, simulated_state, player_id, plan, board_size)
 	score += score_material_advantage_finish_rule(game_state, simulated_state, player_id, board_size)
-	score += score_move_off_enemy_base_rule(game_state, player_id, plan)
+	score += score_move_off_enemy_throne_rule(game_state, player_id, plan)
 	return score
 
 func score_material_advantage_finish_rule(
@@ -437,32 +437,32 @@ func score_material_advantage_finish_rule(
 	score += float(maxi(0, material_advantage)) * SCORE_MATERIAL_ADVANTAGE_FINISH
 	return score
 
-func score_move_base_piece_escape_rule(
+func score_move_throne_piece_escape_rule(
 	before_state: GameStateData,
 	after_state: GameStateData,
 	player_id: int,
 	plan: Dictionary,
 	board_size: int
 ) -> float:
-	var before_risk: float = score_move_base_piece_crown_risk(before_state, player_id, board_size)
+	var before_risk: float = score_move_throne_piece_crown_risk(before_state, player_id, board_size)
 	if before_risk <= 0.0:
 		return 0.0
 
-	var after_risk: float = score_move_base_piece_crown_risk(after_state, player_id, board_size)
-	var score: float = (before_risk - after_risk) * SCORE_MOVE_BASE_PIECE_ESCAPE
+	var after_risk: float = score_move_throne_piece_crown_risk(after_state, player_id, board_size)
+	var score: float = (before_risk - after_risk) * SCORE_MOVE_THRONE_PIECE_ESCAPE
 	if after_risk >= before_risk:
-		score -= PENALTY_MOVE_BASE_PIECE_THREATENED
+		score -= PENALTY_MOVE_THRONE_PIECE_THREATENED
 
 	var move: Dictionary = plan.get("move", {})
 	if !move.is_empty():
 		var from_pos: Vector2 = AIStateSimulator.get_move_from(move)
 		var moving_piece: Piece = before_state.get_piece(from_pos)
-		if is_move_base_piece(moving_piece):
-			score += SCORE_MOVE_BASE_PIECE_ESCAPE * 0.75
+		if is_move_throne_piece(moving_piece):
+			score += SCORE_MOVE_THRONE_PIECE_ESCAPE * 0.75
 	return score
 
-## How close the enemy's crowned golem is to the player's base-moving golems.
-func score_move_base_piece_crown_risk(game_state: GameStateData, player_id: int, board_size: int) -> float:
+## How close the enemy's crowned golem is to the player's throne-moving golems.
+func score_move_throne_piece_crown_risk(game_state: GameStateData, player_id: int, board_size: int) -> float:
 	if game_state == null:
 		return 0.0
 
@@ -483,7 +483,7 @@ func score_move_base_piece_crown_risk(game_state: GameStateData, player_id: int,
 	for position_value in game_state.pieces:
 		var pos: Vector2 = StampEffectResolver.as_vector2(position_value, Vector2(-1, -1))
 		var piece: Piece = game_state.pieces[position_value] as Piece
-		if piece == null or piece.color != player_color or !is_move_base_piece(piece):
+		if piece == null or piece.color != player_color or !is_move_throne_piece(piece):
 			continue
 
 		if bearer_moves.has(pos):
@@ -497,24 +497,24 @@ func score_move_base_piece_crown_risk(game_state: GameStateData, player_id: int,
 			risk += 1.0
 	return risk
 
-func is_move_base_piece(piece: Piece) -> bool:
-	return piece != null and piece.affixed_stamp != null and piece.affixed_stamp.effect_type == StampEffect.TYPE_MOVE_BASE
+func is_move_throne_piece(piece: Piece) -> bool:
+	return piece != null and piece.affixed_stamp != null and piece.affixed_stamp.effect_type == StampEffect.TYPE_MOVE_THRONE
 
-func score_move_off_enemy_base_rule(game_state: GameStateData, player_id: int, plan: Dictionary) -> float:
+func score_move_off_enemy_throne_rule(game_state: GameStateData, player_id: int, plan: Dictionary) -> float:
 	var move: Dictionary = plan.get("move", {})
 	if move.is_empty():
 		return 0.0
 
 	var from_pos: Vector2 = AIStateSimulator.get_move_from(move)
 	var to_pos: Vector2 = AIStateSimulator.get_move_to(move)
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
-	if from_pos != opponent_base or to_pos == opponent_base:
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
+	if from_pos != opponent_throne or to_pos == opponent_throne:
 		return 0.0
 
-	# A bearer crowned on the base has to step off and back on anyway.
+	# A bearer crowned on the throne has to step off and back on anyway.
 	var moving_piece: Piece = game_state.get_piece(from_pos)
 	if moving_piece != null and moving_piece.has_crown:
 		return 0.0
 	if crown_race.player_has_crown_plan(game_state, player_id):
-		return SCORE_CLEAR_OWN_GOLEM_FROM_ENEMY_BASE
+		return SCORE_CLEAR_OWN_GOLEM_FROM_ENEMY_THRONE
 	return 0.0

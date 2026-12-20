@@ -4,8 +4,14 @@ const INVALID_PENDING_MOVE: Vector2 = Vector2(-1, -1)
 
 var match_board
 var move_ends_turn_dialog: MoveEndsTurnDialog
+## The square whose piece shows its whole pattern on the board (a right-click
+## on it, show_piece_pattern); invalid with none.
+var _pattern_pos: Vector2 = Vector2(-1, -1)
 var _pending_move_from: Vector2 = INVALID_PENDING_MOVE
 var _pending_move_to: Vector2 = INVALID_PENDING_MOVE
+## Brings up the info of what the cursor is over, off the board, once the
+## cursor turns out not to be only passing over it (enter_hover_source).
+var _waiting_hover: Callable
 var invalid_board_pos: Vector2 = Vector2(-1, -1)
 var main_menu_scene: String = "res://Scenes/MainMenu.tscn"
 
@@ -34,7 +40,10 @@ func _debug_win_match() -> void:
 	host.broadcast_full_state()
 
 func process(delta: float) -> void:
+	match_board.get_stamp_hover_preview_controller().track_cursor(delta)
+	_show_waiting_hover()
 	update_hovered_piece()
+	match_board.get_board_explainer().process(delta)
 	match_board.get_turn_hud_controller().update_turn_timer(delta)
 	match_board.get_turn_hud_controller().arrange_turn_timer_ui()
 
@@ -125,6 +134,23 @@ func handle_input(event: InputEvent) -> void:
 		match_board.get_viewport().set_input_as_handled()
 		return
 
+	# The square whose pattern this click puts away.
+	var shown_pos: Vector2 = invalid_board_pos
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		# On the info beside the board, which is there to be read.
+		if match_board.get_stamp_hover_preview_controller().has_cursor():
+			return
+		# Any click puts the pattern away; a right-click on another piece
+		# brings up that one's, and a left one goes on to do its own work.
+		shown_pos = _pattern_pos
+		clear_piece_pattern()
+		if click.button_index == MOUSE_BUTTON_RIGHT:
+			var pattern_pos: Vector2 = match_board.get_mouse_board_position()
+			if pattern_pos != shown_pos:
+				show_piece_pattern(pattern_pos)
+			return
+
 	if match_board.can_control_current_turn():
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
@@ -146,6 +172,11 @@ func handle_input(event: InputEvent) -> void:
 				if !MoveRules.is_valid_position(clicked_pos):
 					return
 
+				# On a lit square of the pattern: that piece makes the move, as
+				# if it had been selected first. `moves` are still the pattern's.
+				if shown_pos != invalid_board_pos and match_board.moves.has(clicked_pos):
+					select_piece_for_action(shown_pos)
+
 				if !match_board.state and match_board.can_player_control_piece_at(clicked_pos, match_board.get_own_player_id()):
 					select_piece_for_action(clicked_pos)
 				elif match_board.state:
@@ -157,6 +188,45 @@ func handle_input(event: InputEvent) -> void:
 						select_piece_for_action(clicked_pos)
 					else:
 						clear_piece_selection()
+
+## The whole pattern of the piece on `board_pos`, either side's and in either
+## side's turn: the marks of its stamp on the squares around it, the moves it
+## has now lit, and every other piece dimmed. It stays, hovering or not, until
+## the next click, or until the board or the info beside it changes.
+func show_piece_pattern(board_pos: Vector2) -> void:
+	if match_board.game_over or !MoveRules.is_valid_position(board_pos):
+		return
+	var piece: Piece = match_board.piece_objects.get(board_pos, null) as Piece
+	if piece == null or piece.hidden_from_viewer or piece.affixed_stamp == null:
+		return
+	if match_board.state:
+		clear_piece_selection()
+	var info = match_board.get_stamp_hover_preview_controller()
+	if match_board.hovered_piece != board_pos or !info.is_showing() or info.is_held():
+		match_board.hovered_piece = board_pos
+		show_hover_piece_details(board_pos)
+
+	var gameplay = match_board.get_local_gameplay_controller()
+	match_board.moves = gameplay.get_moves(board_pos)
+	match_board.get_board_marker_controller().show_pattern(
+		piece.affixed_stamp,
+		board_pos,
+		BoardConfig.get_color_for_player_id(gameplay.get_move_preview_player_id(board_pos, piece)),
+		match_board.moves
+	)
+	match_board.set_hover_highlighted_piece(board_pos)
+	_pattern_pos = board_pos
+
+func is_showing_pattern() -> bool:
+	return _pattern_pos != invalid_board_pos
+
+func clear_piece_pattern() -> void:
+	if _pattern_pos == invalid_board_pos:
+		return
+	delete_dots()
+	match_board.hovered_piece = invalid_board_pos
+	match_board.get_stamp_hover_preview_controller().hide()
+	match_board.clear_hover_highlighted_piece()
 
 func send_move_action(from_pos: Vector2, to_pos: Vector2) -> void:
 	if !match_board.get_tutorial_match_adapter().is_action_allowed(match_board.TUTORIAL_ACTION_MOVE_PIECE, {
@@ -178,15 +248,11 @@ func is_mouse_out() -> bool:
 	return match_board.get_mouse_board_position() == invalid_board_pos
 
 func update_hovered_piece() -> void:
-	if match_board.state:
+	if match_board.state or _pattern_pos != invalid_board_pos:
 		return
 
 	if match_board.game_over or is_mouse_out():
-		if match_board.hovered_piece != Vector2(-1, -1):
-			match_board.hovered_piece = Vector2(-1, -1)
-			delete_dots()
-			hide_hover_piece_details()
-			match_board.clear_hover_highlighted_piece()
+		_leave_hovered_piece()
 		return
 
 	var board_pos: Vector2 = match_board.get_mouse_board_position()
@@ -194,17 +260,72 @@ func update_hovered_piece() -> void:
 		update_hover_duration_label_position()
 		return
 
-	match_board.hovered_piece = board_pos
-	delete_dots()
-	hide_hover_piece_details()
-	match_board.clear_hover_highlighted_piece()
+	_leave_hovered_piece()
+	var is_over_piece: bool = MoveRules.is_valid_position(board_pos) and !match_board.is_empty(board_pos)
+	# A piece the cursor passes over on its way to the info does not take it;
+	# asked again every frame, until the cursor stops there or goes on.
+	if is_over_piece and match_board.get_stamp_hover_preview_controller().is_reached_for():
+		return
 
-	if MoveRules.is_valid_position(board_pos) and !match_board.is_empty(board_pos):
+	match_board.hovered_piece = board_pos
+	if is_over_piece:
 		match_board.moves = match_board.get_local_gameplay_controller().get_moves(board_pos)
 		show_dots(board_pos)
 		show_hover_piece_details(board_pos)
 		if can_move_hovered_piece(board_pos):
 			match_board.set_hover_highlighted_piece(board_pos)
+
+func _leave_hovered_piece() -> void:
+	if match_board.hovered_piece == invalid_board_pos:
+		return
+	match_board.hovered_piece = invalid_board_pos
+	delete_dots()
+	release_hover_info()
+
+## The cursor has left what the info beside the board is about. The info stays
+## up a little, so that the cursor can go over to it
+## (StampHoverPreviewController.release); the rest goes at once.
+func release_hover_info() -> void:
+	clear_piece_pattern()
+	match_board.get_stamp_hover_preview_controller().release()
+	match_board.clear_hover_highlighted_piece()
+
+## The cursor is over something off the board with info of its own. `show`
+## brings that up, at once or, with the cursor on its way to the info already
+## showing, when it stops here after all.
+func enter_hover_source(show: Callable) -> void:
+	_waiting_hover = show
+	_show_waiting_hover()
+
+func leave_hover_source() -> void:
+	# Only passed over: what is showing is not this one's.
+	if _waiting_hover.is_valid():
+		_waiting_hover = Callable()
+		return
+	release_hover_info()
+
+func _show_waiting_hover() -> void:
+	if !_waiting_hover.is_valid() or match_board.get_stamp_hover_preview_controller().is_reached_for():
+		return
+	var show: Callable = _waiting_hover
+	_waiting_hover = Callable()
+	show.call()
+
+func hover_codex_stamp(stamp: Stamp) -> void:
+	if stamp != null:
+		enter_hover_source(_show_codex_stamp_info.bind(stamp))
+
+func _show_codex_stamp_info(stamp: Stamp) -> void:
+	match_board.hide_hover_piece_details()
+	match_board.get_stamp_hover_preview_controller().show_stamp_only(stamp)
+
+## The board has changed under the info. Being read, it stays until the cursor
+## leaves it.
+func put_hover_info_away() -> void:
+	if match_board.get_stamp_hover_preview_controller().has_cursor():
+		release_hover_info()
+	else:
+		match_board.hide_hover_piece_details()
 
 func can_move_hovered_piece(board_pos: Vector2) -> bool:
 	if !match_board.can_control_current_turn():
@@ -216,6 +337,9 @@ func can_move_hovered_piece(board_pos: Vector2) -> bool:
 	return match_board.moves.size() > 0
 
 func show_hover_piece_details(board_pos: Vector2) -> void:
+	# The info of another piece (its effect icon hovered): not that pattern's.
+	if board_pos != _pattern_pos:
+		clear_piece_pattern()
 	if !match_board.piece_objects.has(board_pos):
 		return
 
@@ -239,6 +363,8 @@ func show_hover_piece_details(board_pos: Vector2) -> void:
 	match_board.get_stamp_hover_preview_controller().update_duration_label_position(piece_screen_position)
 
 func hide_hover_piece_details() -> void:
+	_waiting_hover = Callable()
+	clear_piece_pattern()
 	match_board.get_stamp_hover_preview_controller().hide()
 
 func update_hover_duration_label_position() -> void:
@@ -267,4 +393,6 @@ func show_dots(source_pos: Vector2 = Vector2(-1, -1)) -> void:
 	match_board.get_board_marker_controller().show_dots(match_board.moves, source_pos)
 
 func delete_dots() -> void:
+	# The pattern's marks are among them.
+	_pattern_pos = invalid_board_pos
 	match_board.get_board_marker_controller().delete_dots()

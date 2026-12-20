@@ -23,6 +23,7 @@
 [ext_resource type="Script" uid="uid://b05nuqk54hgag" path="res://Scripts/MatchView/MatchCamera.gd" id="20_match_camera"]
 [ext_resource type="Script" uid="uid://bmwoxrmx4nv7f" path="res://Scripts/MatchView/MatchTabButton.gd" id="21_match_tab"]
 [ext_resource type="Material" path="res://Shaders/vignette_material.tres" id="90_vignette_material"]
+[ext_resource type="Script" path="res://Scripts/MatchView/CodexPageMarks.gd" id="24_page_marks"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3pmx8"]
 shader = ExtResource("6_gt3je")
@@ -283,65 +284,10 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="CountsRow" type="HBoxContainer" parent="CanvasLayer/CodexPanel" unique_id=63504286]
-layout_mode = 0
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="CountSlot0" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=1112896626]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot0" unique_id=1126766815]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "1:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot1" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=334416352]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot1" unique_id=1527386123]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "2:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot2" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=158477855]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot2" unique_id=240676958]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "3:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot3" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=1454495654]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot3" unique_id=911410250]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "4:0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CountSlot4" type="PanelContainer" parent="CanvasLayer/CodexPanel/CountsRow" unique_id=528629669]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-
-[node name="CountLabel" type="Label" parent="CanvasLayer/CodexPanel/CountsRow/CountSlot4" unique_id=967232181]
-layout_mode = 2
-theme_type_variation = &"CodexCountLabel"
-text = "5:0"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="PageMarks" type="Control" parent="CanvasLayer/CodexPanel" unique_id=63504286]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("24_page_marks")
 
 [node name="TurnPageButton" type="Button" parent="CanvasLayer/CodexPanel" unique_id=1381480053]
 layout_mode = 1

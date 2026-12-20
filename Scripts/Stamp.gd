@@ -31,7 +31,7 @@ enum Role {
 @export_storage var black_piece_texture: Texture2D
 @export var description: String = ""
 @export var symbol: String = ""
-@export_enum("none", "steal_stamp", "grant_stamp", "give_stamp", "move_base", "invisible_to_enemy", "invalid_squares", "frozen_squares", "bomb", "uncapturable", "increase_own_durations", "increase_enemy_durations", "decrease_own_durations", "decrease_enemy_durations", "increase_self_duration", "gain_crown_point", "remove_enemy_crown_point") var effect_type: String = StampEffect.TYPE_NONE
+@export_enum("none", "steal_stamp", "grant_stamp", "give_stamp", "move_throne", "invisible_to_enemy", "invalid_squares", "frozen_squares", "bomb", "uncapturable", "increase_own_durations", "increase_enemy_durations", "decrease_own_durations", "decrease_enemy_durations", "increase_self_duration", "gain_crown_point", "remove_enemy_crown_point") var effect_type: String = StampEffect.TYPE_NONE
 @export_enum("on_affix", "on_move", "on_capture", "on_captured", "on_expire", "on_symbol_count", "crown_condition") var effect_trigger: String = StampEffect.TRIGGER_ON_AFFIX
 @export var square_color_a: Color = Color(0, 0, 0, 0)
 @export var square_color_b: Color = Color(0, 0, 0, 0)

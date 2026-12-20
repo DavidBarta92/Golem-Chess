@@ -29,7 +29,7 @@ const FIXED_EFFECT_WEIGHTS: Dictionary = {
 	StampEffect.TYPE_GIVE_STAMP: &"effect_give_stamp",
 	StampEffect.TYPE_INVISIBLE_TO_ENEMY: &"effect_invisible_to_enemy",
 	StampEffect.TYPE_UNCAPTURABLE: &"effect_uncapturable",
-	StampEffect.TYPE_MOVE_BASE: &"effect_move_base",
+	StampEffect.TYPE_MOVE_THRONE: &"effect_move_throne",
 }
 
 class Breakdown:

@@ -8,23 +8,15 @@ var black_page_counts: Array[int] = [0, 0, 0, 0, 0]
 var white_pages: Array = []
 var black_pages: Array = []
 
-## Pale type on the dark rim, and the page in hand picked out in reverse, on a
-## white sheet of paper.
-const PAGE_TEXT_COLOR: Color = Color(0.82, 0.80, 0.74)
-const CURRENT_PAGE_TEXT_COLOR: Color = UiPalette.INK
-const CURRENT_PAGE_MARKER: Texture2D = preload("res://Assets/page_marker.png")
-## The sheet stands this far out of its slot on every side, or its margins leave
-## it smaller than the numbers around it want.
-const CURRENT_PAGE_MARKER_GROW: float = 3.0
+## The codex's paper ends this far from the middle of the screen: the Codex
+## node's right offset in the scenes, less the clear margin of its picture.
+const CODEX_RIGHT_EDGE_FROM_CENTRE: float = -229.0
 
 var codex_panel: Control
-var counts_row: HBoxContainer
+## The pages on the board's rim (CodexPageMarks).
+var page_marks: Control
 var turn_page_button: Button
-var count_labels: Array[Label] = []
-var count_slots: Array[PanelContainer] = []
-
-var _current_page_style: StyleBoxTexture
-var _plain_slot_style: StyleBoxEmpty
+var _is_turn_page_hovered: bool = false
 
 func configure(config: Dictionary) -> void:
 	match_board = config.get("match_board", match_board)
@@ -37,70 +29,70 @@ func create_ui() -> void:
 	if codex_panel == null:
 		return
 
-	counts_row = codex_panel.find_child("CountsRow", true, false) as HBoxContainer
+	page_marks = codex_panel.get_node_or_null("PageMarks") as Control
 	turn_page_button = codex_panel.find_child("TurnPageButton", true, false) as Button
-	if counts_row == null or turn_page_button == null:
+	if page_marks == null or turn_page_button == null:
 		return
-
-	count_labels.clear()
-	count_slots.clear()
-	for child in counts_row.get_children():
-		var slot := child as PanelContainer
-		if slot != null:
-			count_slots.append(slot)
-			count_labels.append(slot.get_node("CountLabel") as Label)
-			continue
-	_current_page_style = StyleBoxTexture.new()
-	_current_page_style.texture = CURRENT_PAGE_MARKER
-	_current_page_style.set_expand_margin_all(CURRENT_PAGE_MARKER_GROW)
-	_plain_slot_style = StyleBoxEmpty.new()
 
 	turn_page_button.text = tr("Turn Page")
 	turn_page_button.pressed.connect(on_turn_page_pressed)
-	counts_row.get_viewport().size_changed.connect(place_counts_row)
+	turn_page_button.mouse_entered.connect(_set_turn_page_hovered.bind(true))
+	turn_page_button.mouse_exited.connect(_set_turn_page_hovered.bind(false))
+	page_marks.get_viewport().size_changed.connect(place_page_marks)
 	update_ui()
 
-## Stands the counter on the board's near rim, right over the Turn Page tab. The
+## Stands the pages on the board's near rim, right over the Turn Page tab. The
 ## room's art is scaled to cover the viewport, so where that rim lands depends on
-## the window's shape; BoardCanvas knows the conversion.
-func place_counts_row() -> void:
-	if counts_row == null or !is_instance_valid(counts_row):
+## the window's shape; BoardCanvas knows the conversion. The codex keeps its place
+## by the middle of the screen instead, so in a narrow window the row moves over
+## to stay clear of it.
+func place_page_marks() -> void:
+	if page_marks == null or !is_instance_valid(page_marks):
 		return
-	var viewport_size: Vector2 = counts_row.get_viewport_rect().size
+	var viewport_size: Vector2 = page_marks.get_viewport_rect().size
 	var tab := turn_page_button as MatchTabButton
 	var centre: Vector2 = BoardCanvas.to_viewport(Vector2(tab.canvas_centre_x, BoardCanvas.RIM_CENTRE.y), viewport_size)
-	counts_row.size = counts_row.get_combined_minimum_size()
-	counts_row.position = centre - counts_row.size * 0.5
+	page_marks.position = centre - page_marks.size * 0.5
+	page_marks.position.x = maxf(page_marks.position.x, viewport_size.x * 0.5 + CODEX_RIGHT_EDGE_FROM_CENTRE)
 
 func update_ui() -> void:
 	if codex_panel == null:
 		return
 
 	var owner_color: int = get_display_color()
-	var page_index: int = get_page_index(owner_color)
-	var page_counts: Array[int] = get_page_counts(owner_color)
-	for index in range(count_labels.size()):
-		var count_label: Label = count_labels[index]
-		var page_count: int = int(page_counts[index]) if index < page_counts.size() else 0
-		count_label.text = "%d:%d" % [index + 1, page_count]
-		var is_current_page: bool = index == page_index
-		count_label.add_theme_color_override(
-			"font_color",
-			CURRENT_PAGE_TEXT_COLOR if is_current_page else PAGE_TEXT_COLOR
-		)
-		count_slots[index].add_theme_stylebox_override(
-			"panel",
-			_current_page_style if is_current_page else _plain_slot_style
-		)
-	place_counts_row()
+	if page_marks != null:
+		page_marks.show_pages(get_page_counts(owner_color), get_page_index(owner_color))
+	place_page_marks()
 	if turn_page_button != null:
 		turn_page_button.disabled = !can_turn_page_locally(owner_color)
+	_light_next_page()
+
+func _set_turn_page_hovered(is_hovered: bool) -> void:
+	_is_turn_page_hovered = is_hovered
+	_light_next_page()
+
+## On the Turn Page tab, the page it would turn to lights up.
+func _light_next_page() -> void:
+	if page_marks == null:
+		return
+	var owner_color: int = get_display_color()
+	var can_turn: bool = _is_turn_page_hovered and can_turn_page_locally(owner_color)
+	page_marks.light_page(find_next_non_empty_page(owner_color, get_page_index(owner_color)) if can_turn else -1)
+
+## What the pages on the rim say about themselves (BoardExplainer).
+func get_explanation() -> Dictionary:
+	var owner_color: int = get_display_color()
+	var count: int = int(get_page_counts(owner_color)[get_page_index(owner_color)])
+	var open_page: String = tr("EXPLAIN_PAGES_OPEN" if count > 0 else "EXPLAIN_PAGES_OPEN_EMPTY")
+	return {
+		"title": tr("EXPLAIN_PAGES_TITLE"),
+		"text": open_page.format({"count": count}) + "\n" + tr("EXPLAIN_PAGES"),
+	}
 
 ## Where a stamp flies from and back to when there is no deck visual to aim
-## at. The counter now stands in for the old box, since that is where the
-## codex reads from on screen.
+## at: the pages on the rim, since that is where the codex reads from on screen.
 func get_panel() -> Control:
-	return counts_row
+	return page_marks
 
 func get_display_color() -> int:
 	if match_board.can_control_current_turn():

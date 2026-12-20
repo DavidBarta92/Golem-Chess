@@ -31,8 +31,8 @@ static func resolve_trigger(trigger: String, game_state: GameStateData, context:
 			result = resolve_grant_stamp(game_state, player_id, stamp, source_pos)
 		StampEffect.TYPE_GIVE_STAMP:
 			result = resolve_give_stamp(game_state, player_id, stamp, source_pos)
-		StampEffect.TYPE_MOVE_BASE:
-			result = resolve_move_base(game_state, player_id, stamp, source_pos, board_size, effect_color)
+		StampEffect.TYPE_MOVE_THRONE:
+			result = resolve_move_throne(game_state, player_id, stamp, source_pos, board_size, effect_color)
 		StampEffect.TYPE_INVALID_SQUARES:
 			result = resolve_board_zone_effect(game_state, player_id, stamp, source_pos, board_size, effect_color)
 		StampEffect.TYPE_FROZEN_SQUARES:
@@ -331,27 +331,27 @@ static func register_stamp_transfer(game_state: GameStateData, source_player_id:
 		"source_pos": [source_pos.x, source_pos.y],
 	})
 
-static func resolve_move_base(game_state: GameStateData, player_id: int, stamp: Stamp, source_pos: Vector2, board_size: int, effect_color: int) -> Dictionary:
+static func resolve_move_throne(game_state: GameStateData, player_id: int, stamp: Stamp, source_pos: Vector2, board_size: int, effect_color: int) -> Dictionary:
 	var raw_target_squares: Array[Vector2] = get_effect_squares_unfiltered(stamp, source_pos, effect_color)
 	if raw_target_squares.is_empty():
 		return {}
 
 	var target_pos: Vector2 = raw_target_squares[0]
 	if !MoveRules.is_valid_position(target_pos, board_size):
-		DebugLog.info("Move base ignored: target outside board: %s" % target_pos)
+		DebugLog.info("Move throne ignored: target outside board: %s" % target_pos)
 		return {
 			"squares": [],
-			"base_player_id": player_id,
-			"base_before": get_base_field_for_player(game_state, player_id),
-			"base_after": get_base_field_for_player(game_state, player_id),
+			"throne_player_id": player_id,
+			"throne_before": get_throne_for_player(game_state, player_id),
+			"throne_after": get_throne_for_player(game_state, player_id),
 		}
-	if is_base_field_for_other_player(game_state, target_pos, player_id):
-		DebugLog.info("Move base ignored: target already contains another base: %s" % target_pos)
+	if is_throne_for_other_player(game_state, target_pos, player_id):
+		DebugLog.info("Move throne ignored: target already contains another throne: %s" % target_pos)
 		return {
 			"squares": [],
-			"base_player_id": player_id,
-			"base_before": get_base_field_for_player(game_state, player_id),
-			"base_after": get_base_field_for_player(game_state, player_id),
+			"throne_player_id": player_id,
+			"throne_before": get_throne_for_player(game_state, player_id),
+			"throne_after": get_throne_for_player(game_state, player_id),
 		}
 
 	var target_squares: Array[Vector2] = []
@@ -359,21 +359,21 @@ static func resolve_move_base(game_state: GameStateData, player_id: int, stamp: 
 	if target_squares.is_empty():
 		return {}
 
-	var base_before: Vector2 = get_base_field_for_player(game_state, player_id)
-	game_state.player_base_fields[player_id] = target_pos
+	var throne_before: Vector2 = get_throne_for_player(game_state, player_id)
+	game_state.player_thrones[player_id] = target_pos
 	resolve_pending_respawns_for_all_players(game_state)
-	DebugLog.info("Base moved: player=%d, new_base=%s" % [player_id, target_pos])
+	DebugLog.info("Throne moved: player=%d, new_throne=%s" % [player_id, target_pos])
 	return {
 		"squares": target_squares,
-		"base_player_id": player_id,
-		"base_before": base_before,
-		"base_after": target_pos,
+		"throne_player_id": player_id,
+		"throne_before": throne_before,
+		"throne_after": target_pos,
 	}
 
 static func resolve_board_zone_effect(game_state: GameStateData, player_id: int, stamp: Stamp, source_pos: Vector2, board_size: int, effect_color: int) -> Dictionary:
 	var squares: Array[Vector2] = get_effect_squares(stamp, source_pos, board_size, effect_color)
 	if stamp.effect_type == StampEffect.TYPE_INVALID_SQUARES or stamp.effect_type == StampEffect.TYPE_FROZEN_SQUARES:
-		squares = filter_out_base_fields(game_state, squares)
+		squares = filter_out_thrones(game_state, squares)
 	if squares.is_empty():
 		return {}
 
@@ -410,15 +410,15 @@ static func get_effect_squares_unfiltered(stamp: Stamp, source_pos: Vector2, eff
 		squares.append(source_pos + (offset * effect_color))
 	return squares
 
-static func filter_out_base_fields(game_state: GameStateData, squares: Array[Vector2]) -> Array[Vector2]:
+static func filter_out_thrones(game_state: GameStateData, squares: Array[Vector2]) -> Array[Vector2]:
 	var filtered_squares: Array[Vector2] = []
 	for square_pos: Vector2 in squares:
-		var is_base_field: bool = false
+		var is_throne: bool = false
 		for player_id in [0, 1]:
-			if square_pos == get_base_field_for_player(game_state, player_id):
-				is_base_field = true
+			if square_pos == get_throne_for_player(game_state, player_id):
+				is_throne = true
 				break
-		if !is_base_field:
+		if !is_throne:
 			filtered_squares.append(square_pos)
 	return filtered_squares
 
@@ -638,7 +638,7 @@ static func respawn_captured_piece(game_state: GameStateData, captured_piece: Pi
 	var respawn_pos: Vector2 = get_random_empty_home_position(game_state, player_id)
 	if respawn_pos == Vector2(-1, -1):
 		queue_pending_respawn_piece(game_state, captured_piece, player_id)
-		push_warning("No empty non-base home row square for captured piece respawn. Piece queued.")
+		push_warning("No empty non-throne home row square for captured piece respawn. Piece queued.")
 		return true
 
 	captured_piece.position = respawn_pos
@@ -667,7 +667,7 @@ static func get_random_empty_home_position(game_state: GameStateData, player_id:
 	var empty_positions: Array[Vector2] = []
 	for col in BoardConfig.BOARD_SIZE:
 		var pos: Vector2 = Vector2(home_row, col)
-		if !game_state.pieces.has(pos) and !is_any_base_field(game_state, pos):
+		if !game_state.pieces.has(pos) and !is_any_throne(game_state, pos):
 			empty_positions.append(pos)
 
 	if empty_positions.is_empty():
@@ -743,19 +743,19 @@ static func register_pending_respawn_queue(game_state: GameStateData, queue_even
 		return
 	game_state.recent_pending_respawn_queues.append(queue_event)
 
-static func is_any_base_field(game_state: GameStateData, pos: Vector2) -> bool:
+static func is_any_throne(game_state: GameStateData, pos: Vector2) -> bool:
 	for player_id in [0, 1]:
-		if pos == BoardConfig.get_base_field_for_player_id(player_id):
+		if pos == BoardConfig.get_throne_for_player_id(player_id):
 			return true
-		if pos == get_base_field_for_player(game_state, player_id):
+		if pos == get_throne_for_player(game_state, player_id):
 			return true
 	return false
 
-static func is_base_field_for_other_player(game_state: GameStateData, pos: Vector2, owner_player_id: int) -> bool:
+static func is_throne_for_other_player(game_state: GameStateData, pos: Vector2, owner_player_id: int) -> bool:
 	for player_id in [0, 1]:
 		if player_id == owner_player_id:
 			continue
-		if pos == get_base_field_for_player(game_state, player_id):
+		if pos == get_throne_for_player(game_state, player_id):
 			return true
 	return false
 
@@ -880,10 +880,10 @@ static func count_symbol_pieces_for_player(game_state: GameStateData, player_id:
 static func is_returner_piece(piece: Piece) -> bool:
 	return piece != null && MoveRules.is_returner_stamp(piece.affixed_stamp)
 
-static func get_base_field_for_player(game_state: GameStateData, player_id: int) -> Vector2:
-	if game_state.player_base_fields.has(player_id):
-		return game_state.player_base_fields[player_id]
-	return BoardConfig.get_base_field_for_player_id(player_id)
+static func get_throne_for_player(game_state: GameStateData, player_id: int) -> Vector2:
+	if game_state.player_thrones.has(player_id):
+		return game_state.player_thrones[player_id]
+	return BoardConfig.get_throne_for_player_id(player_id)
 
 static func get_color_for_player_id(player_id: int) -> int:
 	return BoardConfig.get_color_for_player_id(player_id)

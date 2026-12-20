@@ -71,7 +71,7 @@ The estimate's fixed rates are replaced by what the board shows in two places:
   each other stamped golem on top, so the stamp captures rather than walks.
   Without the crown it costs 3000 more whenever there is another stamped golem
   to drain, unless the stamp is walking out of an attack with fewer than 3 of
-  them. The crowned golem pays nothing when it reaches the base or lands one
+  them. The crowned golem pays nothing when it reaches the throne or lands one
   step from it. Its walk away from an attack costs 3000 more when the step would
   drain 3 or more other stamped golems, or when its crown can move to a golem
   that has a route and that the enemy cannot take.

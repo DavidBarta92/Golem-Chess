@@ -4,7 +4,7 @@ class_name AIMoveScoring
 ## A single move or affix: what its step, its capture and its stamp's effect are
 ## worth, and what it risks. AIPlanScoring adds these up for a whole turn.
 
-const SCORE_CAPTURE_BASE_STAGING_PIECE: float = 180.0
+const SCORE_CAPTURE_THRONE_STAGING_PIECE: float = 180.0
 const SCORE_AFFIX_STAMP: float = 10.0
 const SCORE_CENTER: float = 4.0
 const SCORE_USE_EXISTING_STAMP: float = 4.0
@@ -27,12 +27,12 @@ const PENALTY_OWN_DRAIN_FLIGHT: float = 3000.0
 const PENALTY_OWN_DRAIN_WALK: float = 3000.0
 const SCORE_THREATEN_CROWN: float = 420.0
 const PENALTY_CROWN_THREATENED: float = 1400.0
-const SCORE_CROWN_BASE_PROGRESS: float = 35.0
-## A stamp on the own bearer that reaches the base in one step, and one that
+const SCORE_CROWN_THRONE_PROGRESS: float = 35.0
+## A stamp on the own bearer that reaches the throne in one step, and one that
 ## lasts the whole way there.
-const SCORE_CROWN_BASE_ENTRY_THREAT: float = 900.0
+const SCORE_CROWN_THRONE_ENTRY_THREAT: float = 900.0
 const SCORE_CROWN_STAMP_IN_ROUTE: float = 220.0
-const PENALTY_NON_BEARER_BASE_ENTRY: float = 420.0
+const PENALTY_NON_BEARER_THRONE_ENTRY: float = 420.0
 const INVALID_POS: Vector2 = AIScoringContext.INVALID_POS
 const SCORE_WIN: float = AIScoringContext.SCORE_WIN
 const STAMP_ESTIMATE_POINT_SCORE: float = AIStampValues.STAMP_ESTIMATE_POINT_SCORE
@@ -116,7 +116,7 @@ func score_move_fast(game_state: GameStateData, player_id: int, move: Dictionary
 	if captured_piece != null:
 		score += effect_scoring.score_capture_at(game_state, captured_piece) * 0.9
 		score += effect_scoring.score_capture_respawn_effect(game_state, captured_piece) * 0.9
-		score += score_base_staging_capture(game_state, player_id, captured_piece, to_pos, board_size) * 0.9
+		score += score_throne_staging_capture(game_state, player_id, captured_piece, to_pos, board_size) * 0.9
 		score += score_captured_trigger(game_state, player_id, move, captured_piece, board_size) * 0.9
 		if MoveRules.is_se_tenant_stamp(captured_piece.affixed_stamp):
 			score -= se_tenant_scoring.score_se_tenant_change(game_state, BoardConfig.get_player_id_for_color(captured_piece.color), -1)
@@ -161,8 +161,8 @@ func score_stamp_effect_fast(
 				score += effect_scoring.score_grant_stamp_effect(game_state, player_id, stamp)
 			StampEffect.TYPE_GIVE_STAMP:
 				score += effect_scoring.score_give_stamp_effect(game_state, player_id, stamp)
-			StampEffect.TYPE_MOVE_BASE:
-				score += effect_scoring.score_move_base_effect(game_state, player_id, moving_piece, stamp, effect_source_pos, board_size)
+			StampEffect.TYPE_MOVE_THRONE:
+				score += effect_scoring.score_move_throne_effect(game_state, player_id, moving_piece, stamp, effect_source_pos, board_size)
 			StampEffect.TYPE_INVALID_SQUARES:
 				score += effect_scoring.score_invalid_squares_effect_fast(game_state, player_id, moving_piece, stamp, effect_source_pos, board_size)
 			StampEffect.TYPE_FROZEN_SQUARES:
@@ -206,7 +206,7 @@ func score_stamp_effect_fast(
 ## this stamp should capture rather than walk. A golem without the crown walks it
 ## only with no other stamped golem to drain, or out of an attack with fewer than
 ## OWN_DRAIN_SACRIFICE_STAMPS of them: with more the stamp is better lost. The
-## exception is a crown it carries in: the step reaches the base or leaves it one
+## exception is a crown it carries in: the step reaches the throne or leaves it one
 ## more step away. Under attack a crowned golem should not walk away either with
 ## that many to drain, or if its crown can move to a safe golem. Being a score,
 ## none of this stops a step when nothing else can move.
@@ -227,9 +227,9 @@ func score_own_drain_step(
 		return 0.0
 	var crowned: bool = moving_piece != null and moving_piece.has_crown
 	if crowned:
-		if to_pos == StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id):
+		if to_pos == StampEffectResolver.get_throne_for_player(game_state, 1 - player_id):
 			return 0.0
-		if int(reach.get_base_route(game_state, player_id, stamp, to_pos, board_size).y) == 1:
+		if int(reach.get_throne_route(game_state, player_id, stamp, to_pos, board_size).y) == 1:
 			return 0.0
 
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
@@ -248,33 +248,33 @@ func score_own_drain_step(
 			penalty += PENALTY_OWN_DRAIN_FLIGHT
 	return -penalty
 
-## Any own golem but the bearer on the enemy base only stands in the bearer's
+## Any own golem but the bearer on the enemy throne only stands in the bearer's
 ## way: nothing steps onto a square its own side holds.
-func score_non_bearer_base_entry_penalty(game_state: GameStateData, player_id: int, move: Dictionary) -> float:
+func score_non_bearer_throne_entry_penalty(game_state: GameStateData, player_id: int, move: Dictionary) -> float:
 	if game_state == null or move.is_empty():
 		return 0.0
 
 	var to_pos: Vector2 = AIStateSimulator.get_move_to(move)
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
-	if to_pos != opponent_base:
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
+	if to_pos != opponent_throne:
 		return 0.0
 	if AIStateSimulator.is_own_crown_candidate(game_state.pieces, move, player_id):
 		return 0.0
 	if crown_race.player_has_crown_plan(game_state, player_id):
-		return -PENALTY_NON_BEARER_BASE_ENTRY
-	return -PENALTY_NON_BEARER_BASE_ENTRY * 0.35
+		return -PENALTY_NON_BEARER_THRONE_ENTRY
+	return -PENALTY_NON_BEARER_THRONE_ENTRY * 0.35
 
 ## A move by the player's crowned golem: the win when it steps onto the enemy
-## base, otherwise its progress toward it.
+## throne, otherwise its progress toward it.
 func score_bearer_move(game_state: GameStateData, player_id: int, move: Dictionary) -> float:
 	if !AIStateSimulator.is_own_crown_candidate(game_state.pieces, move, player_id):
-		return score_non_bearer_base_entry_penalty(game_state, player_id, move)
+		return score_non_bearer_throne_entry_penalty(game_state, player_id, move)
 
 	var from_pos: Vector2 = AIStateSimulator.get_move_from(move)
 	var to_pos: Vector2 = AIStateSimulator.get_move_to(move)
-	if to_pos == StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id):
+	if to_pos == StampEffectResolver.get_throne_for_player(game_state, 1 - player_id):
 		return SCORE_WIN
-	return score_crown_base_progress(game_state, player_id, from_pos, to_pos)
+	return score_crown_throne_progress(game_state, player_id, from_pos, to_pos)
 
 func score_repeat_last_move_penalty(game_state: GameStateData, player_id: int, move: Dictionary) -> float:
 	if game_state == null or game_state.last_move.is_empty() or move.is_empty():
@@ -375,7 +375,7 @@ func score_move(game_state: GameStateData, player_id: int, move: Dictionary, boa
 	if captured_piece != null:
 		score += effect_scoring.score_capture_at(game_state, captured_piece)
 		score += effect_scoring.score_capture_respawn_effect(game_state, captured_piece)
-		score += score_base_staging_capture(game_state, player_id, captured_piece, to_pos, board_size)
+		score += score_throne_staging_capture(game_state, player_id, captured_piece, to_pos, board_size)
 		score += score_captured_trigger(game_state, player_id, move, captured_piece, board_size)
 
 	score += score_repeat_last_move_penalty(game_state, player_id, move)
@@ -408,31 +408,31 @@ func score_affixed_stamp(
 	score += score_stamp_effect(game_state, player_id, moving_piece, stamp, from_pos, to_pos, captured_piece, move, board_size)
 	return score
 
-func score_crown_base_progress(game_state: GameStateData, player_id: int, from_pos: Vector2, to_pos: Vector2) -> float:
-	var opponent_base: Vector2 = StampEffectResolver.get_base_field_for_player(game_state, 1 - player_id)
-	return (AIBoardMath.get_manhattan_distance(from_pos, opponent_base) - AIBoardMath.get_manhattan_distance(to_pos, opponent_base)) * SCORE_CROWN_BASE_PROGRESS
+func score_crown_throne_progress(game_state: GameStateData, player_id: int, from_pos: Vector2, to_pos: Vector2) -> float:
+	var opponent_throne: Vector2 = StampEffectResolver.get_throne_for_player(game_state, 1 - player_id)
+	return (AIBoardMath.get_manhattan_distance(from_pos, opponent_throne) - AIBoardMath.get_manhattan_distance(to_pos, opponent_throne)) * SCORE_CROWN_THRONE_PROGRESS
 
-## A stamp on the player's own crowned golem: worth most when it puts the base
+## A stamp on the player's own crowned golem: worth most when it puts the throne
 ## one step away, and a fair amount when it lasts the whole way there.
 func score_bearer_stamp(game_state: GameStateData, player_id: int, piece: Piece, piece_pos: Vector2, stamp: Stamp, board_size: int) -> float:
 	if game_state == null or stamp == null or !AIStateSimulator.is_crown_carrier_of(piece, player_id):
 		return 0.0
 
-	var route: Vector2 = reach.get_base_route(game_state, player_id, stamp, piece_pos, board_size)
+	var route: Vector2 = reach.get_throne_route(game_state, player_id, stamp, piece_pos, board_size)
 	if route.y < 0.0:
 		return 0.0
 	var steps: int = int(route.y)
 	if steps == 1:
-		return SCORE_CROWN_BASE_ENTRY_THREAT
+		return SCORE_CROWN_THRONE_ENTRY_THREAT
 	if reach.stamp_outlasts_route(stamp, stamp.duration, steps):
 		# Counts for as much as the route can be relied on.
 		return (SCORE_CROWN_STAMP_IN_ROUTE + float(maxi(0, stamp.duration - steps)) * 32.0) * route.y / route.x
 	return 0.0
 
 ## Taking an enemy golem the enemy could crown on their coming turn and walk
-## onto the own base on the turn after: one whose stamp reaches the base, or a
+## onto the own throne on the turn after: one whose stamp reaches the throne, or a
 ## bare one a stamp from their open codex page would put a step away.
-func score_base_staging_capture(game_state: GameStateData, player_id: int, captured_piece: Piece, captured_pos: Vector2, board_size: int) -> float:
+func score_throne_staging_capture(game_state: GameStateData, player_id: int, captured_piece: Piece, captured_pos: Vector2, board_size: int) -> float:
 	if game_state == null or captured_piece == null:
 		return 0.0
 
@@ -443,7 +443,7 @@ func score_base_staging_capture(game_state: GameStateData, player_id: int, captu
 		return 0.0
 	var route_turns: float = reach.get_golem_route_turns(game_state, opponent_player_id, captured_pos, board_size)
 	if route_turns == 1.0 or captured_piece.affixed_stamp == null and route_turns == 2.0:
-		return SCORE_CAPTURE_BASE_STAGING_PIECE
+		return SCORE_CAPTURE_THRONE_STAGING_PIECE
 	return 0.0
 
 func score_center_control(pos: Vector2, board_size: int) -> float:

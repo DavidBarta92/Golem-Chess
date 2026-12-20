@@ -3,7 +3,7 @@ class_name PuzzleSquares
 
 ## Squares in a puzzle are written the way a chess player would, from the
 ## player's side of the board: columns a-g from left to right, rows 1-7 from
-## the player's base line to the opponent's. "d1" is the player's base, "d7"
+## the player's base line to the opponent's. "d1" is the player's throne, "d7"
 ## the opponent's.
 ##
 ## On the board a square is Vector2(row, column), row 0 being the player's

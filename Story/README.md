@@ -237,9 +237,9 @@ the finished board during the wait before the defeat comic.
 | Trigger | Fires when | Default chance |
 | --- | --- | --- |
 | `entered_route_setup` | the AI settles into building a route | 0.4 |
-| `entered_crown_push` | the AI has crowned a golem and is walking it to the player's base | 0.7 |
+| `entered_crown_push` | the AI has crowned a golem and is walking it to the player's throne | 0.7 |
 | `entered_endgame_finish` | the AI is low on resources and goes all in | 0.9 |
-| `entered_soft_defense` | enemy pieces are gathering near the AI's base | 0.5 |
+| `entered_soft_defense` | enemy pieces are gathering near the AI's throne | 0.5 |
 | `entered_emergency_defense` | the player can win next move, or their crowned golem is close | 1.0, bypasses cooldown |
 | `boss_captured_piece` | the boss takes a piece | 0.3 |
 | `boss_piece_captured` | the player takes one of the boss's pieces | 0.35 |
