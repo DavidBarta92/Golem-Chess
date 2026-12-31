@@ -51,12 +51,16 @@ const PATTERN_EFFECT_MARKS: Dictionary = {
 	StampEffect.TYPE_FROZEN_SQUARES: {"texture": StampPatternView.DEFAULT_FROZEN_TEXTURE, "size": 1.0 / 1.2},
 	StampEffect.TYPE_MOVE_THRONE: {"texture": StampPatternView.DEFAULT_THRONE_TEXTURE, "size": 1.0 / 1.2},
 	StampEffect.TYPE_BOMB: {"texture": StampPatternView.DEFAULT_BOMB_TEXTURE, "size": 1.0 / 1.2},
+	StampEffect.TYPE_DECREASE_ENEMY_DURATIONS: {"texture": StampPatternView.DEFAULT_DURATION_DOWN_TEXTURE, "size": 1.0 / 1.2},
 }
-const LAST_MOVE_ARROW_COLOR: Color = Color(1.0, 0.88, 0.18, 1.0)
+## The hint glow's yellow, a little see-through and soft at the edges like it,
+## but still: it tells what happened, it does not ask for anything.
+const LAST_MOVE_ARROW_COLOR: Color = Color(HintGlow.GLOW_COLOR, 0.75)
+const LAST_MOVE_ARROW_EDGE_BLUR: float = 2.0
 const LAST_MOVE_ARROW_WIDTH: float = 3.0
 const LAST_MOVE_ARROW_ENDPOINT_INSET: float = 6.0
-const LAST_MOVE_ARROW_HEAD_LENGTH: float = 8.0
-const LAST_MOVE_ARROW_HEAD_HALF_WIDTH: float = 5.0
+const LAST_MOVE_ARROW_HEAD_LENGTH: float = 9.0
+const LAST_MOVE_ARROW_HEAD_HALF_WIDTH: float = 6.0
 
 var geometry
 var visuals
@@ -103,9 +107,15 @@ func configure(config: Dictionary) -> void:
 	piece_holder_provider = config.get("piece_holder_provider", piece_holder_provider)
 	update_special_tiles_callback = config.get("update_special_tiles_callback", update_special_tiles_callback)
 
-func show_dots(moves: Array, source_pos: Vector2 = INVALID_BOARD_POS) -> void:
+## `blocked` are the squares it would reach but for a golem the viewer cannot
+## see (LocalGameplayController.get_hidden_blocked_moves): each gets a spent
+## mark, dark as in a piece's pattern, so the gap in the dots has a reason.
+func show_dots(moves: Array, source_pos: Vector2 = INVALID_BOARD_POS, blocked: Array[Vector2] = []) -> void:
 	if dots_node == null or !is_instance_valid(dots_node):
 		return
+	if geometry != null:
+		for blocked_pos: Vector2 in blocked:
+			add_pattern_mark(source_pos, blocked_pos, PATTERN_MOVEMENT_MARKS[StampEffect.MOVEMENT_MOVE_ONLY])
 
 	var own_move: bool = should_pulse_move_option_dots(source_pos)
 	var dot_material: ShaderMaterial = get_move_option_dot_material(own_move)
@@ -116,7 +126,7 @@ func show_dots(moves: Array, source_pos: Vector2 = INVALID_BOARD_POS) -> void:
 		if texture_holder_scene == null or MOVE_OPTION_DOT_TEXTURE == null:
 			continue
 
-		var takes: bool = own_move and is_visible_capture_target(source_pos, board_pos)
+		var takes: bool = own_move and is_capture_target(source_pos, board_pos)
 		var holder = texture_holder_scene.instantiate()
 		dots_node.add_child(holder)
 		holder.texture = MOVE_OPTION_DOT_TEXTURE
@@ -138,7 +148,7 @@ func show_pattern(stamp: Stamp, source_pos: Vector2, direction_color: int, moves
 	for option: Dictionary in stamp.get_movement_options():
 		var target_pos: Vector2 = source_pos + option["offset"] * direction_color
 		var movement_type: int = int(option["movement_type"])
-		var takes: bool = own_move and is_visible_capture_target(source_pos, target_pos)
+		var takes: bool = own_move and is_capture_target(source_pos, target_pos)
 		var lit: ShaderMaterial = null
 		if moves.has(target_pos):
 			lit = create_move_option_dot_material(1.0 if own_move else 0.0, int(SOFT_MARKS.get(movement_type, 0)))
@@ -192,14 +202,15 @@ func pop_move_option_dot(holder: Node2D, dot_scale: Vector2, source_pos: Vector2
 	if takes:
 		tween.parallel().tween_callback(tremble_piece_at.bind(board_pos))
 
-## Whether the piece at `target_pos` is one the player can see belonging to the
-## other side from the piece at `source_pos`. A piece hidden from the viewer
-## gets a plain dot, as it would have before: the dots must not give it away.
-func is_visible_capture_target(source_pos: Vector2, target_pos: Vector2) -> bool:
+## Whether the piece at `target_pos` belongs to the other side from the piece
+## at `source_pos`. One hidden from the viewer counts too: the dots tell there
+## is something to strike there, though nothing shows - the rules give it
+## away, and the player is to be able to read that, not be left to guess.
+func is_capture_target(source_pos: Vector2, target_pos: Vector2) -> bool:
 	var piece_objects: Dictionary = get_piece_objects()
 	var source_piece: Piece = piece_objects.get(source_pos, null) as Piece
 	var target_piece: Piece = piece_objects.get(target_pos, null) as Piece
-	if source_piece == null or target_piece == null or target_piece.hidden_from_viewer:
+	if source_piece == null or target_piece == null:
 		return false
 	return target_piece.color != source_piece.color
 
@@ -282,7 +293,8 @@ func add_board_arrow(from_pos: Vector2, to_pos: Vector2, arrow_color: Color, lin
 		line_width,
 		LAST_MOVE_ARROW_ENDPOINT_INSET,
 		LAST_MOVE_ARROW_HEAD_LENGTH,
-		LAST_MOVE_ARROW_HEAD_HALF_WIDTH
+		LAST_MOVE_ARROW_HEAD_HALF_WIDTH,
+		LAST_MOVE_ARROW_EDGE_BLUR
 	)
 
 func get_move_option_dot_material(should_pulse: bool) -> ShaderMaterial:

@@ -73,6 +73,9 @@ func _on_landed() -> void:
 	_card.set_ambient_motion_enabled(true)
 	_accepting_click = true
 
+func _get_click_hint() -> String:
+	return "MOUSE_HINT_TURN_OVER" if _accepting_click and !_flipped else ""
+
 func _on_clicked(_local_position: Vector2) -> void:
 	if !_accepting_click or _flipped:
 		return

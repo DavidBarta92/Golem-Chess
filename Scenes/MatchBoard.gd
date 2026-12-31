@@ -13,6 +13,12 @@ signal turn_ended(ending_color: int, next_color: int)
 ## board to show it. `animate` is false when things are only being set in place.
 signal turn_changed(turn_color: int, animate: bool)
 signal tutorial_action_rejected(action_name: String, context: Dictionary)
+## The rules said no to something the player tried on their own turn: `kind`
+## "select" (a golem of theirs that has no move, {"pos"}), "move" (a square
+## the picked golem cannot go to, {"from", "to"}) or "affix" (a stamp let go
+## on a golem it cannot go on, {"pos", "stamp_name"}). The tutorial explains
+## these; a match ignores them.
+signal player_action_refused(kind: String, context: Dictionary)
 ## The result has gone up on screen. See hold_after_result.
 signal game_finished(winner_color: int)
 
@@ -283,12 +289,9 @@ var tutorial_mode_active: bool = false
 ## instead of the match leaving on its own after a wait.
 var hold_after_result: bool = false
 ## Off for a scene that answers the match's end with a sound of its own (a
-## puzzle): the result then goes up without the match's tune, and the winning
-## step without its lead-in.
+## puzzle), or whose music goes on under it (the tutorial): the result then goes
+## up without the match's tune, and the winning step without its lead-in.
 var plays_result_sound: bool = true
-## A win plays the story's tune. A boss fight is known as one by StoryManager;
-## the tutorial, a story scene but no story match, sets this itself.
-var counts_as_story_match: bool = false
 var tutorial_constraints_enabled: bool = false
 var tutorial_constraints: Dictionary = {}
 
@@ -301,6 +304,7 @@ var side:
 			controller_registry.apply_view()
 
 func _ready():
+	add_to_group(MouseHints.SOURCE_GROUP)
 	get_match_board_lifecycle_controller().ready()
 
 func get_controller_registry():
@@ -477,7 +481,7 @@ func get_game_result_context() -> Dictionary:
 		"ai_match_count": GameConfig.ai_vs_ai_match_count,
 		"side_is_null": side == null,
 		"plays_result_sound": plays_result_sound,
-		"is_story_match": counts_as_story_match or StoryManager.is_story_match_active(),
+		"is_story_match": StoryManager.is_story_match_active(),
 	}
 
 func get_deck_counter_controller():
@@ -499,6 +503,9 @@ func scale_canvas_size_from_reference(source_size: Vector2) -> Vector2:
 	return source_size * get_canvas_scale_from_reference()
 
 func get_canvas_scale_from_reference() -> Vector2:
+	# Still asked as the match is being left, by something that was waiting.
+	if !is_inside_tree():
+		return Vector2.ONE
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return Vector2.ONE
@@ -698,6 +705,17 @@ func get_stamp_hand_source_position(owner_color: int) -> Vector2:
 
 func _process(delta):
 	get_match_input_controller().process(delta)
+
+## MouseHints asks every node of its group.
+func get_mouse_hint(hovered: Control, control_hint: PackedStringArray) -> PackedStringArray:
+	return get_match_input_controller().get_mouse_hint(hovered, control_hint)
+
+## The own codex lies in the hint line's corner: the line goes above it, where
+## it stays while the codex sinks, lifts or turns a page.
+func get_mouse_hint_lift() -> float:
+	if codex_visual == null or !codex_visual.is_visible_in_tree():
+		return 0.0
+	return maxf(0.0, get_viewport_rect().size.y - codex_visual.rest_position.y)
 
 func _input(event):
 	get_match_input_controller().handle_input(event)

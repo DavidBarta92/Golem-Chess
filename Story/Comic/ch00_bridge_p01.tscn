@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPage.tscn" id="1_comic_page"]
 [ext_resource type="PackedScene" path="res://Scenes/Comic/ComicPanel.tscn" id="2_comic_panel"]
@@ -14,6 +14,9 @@
 [ext_resource type="Texture2D" uid="uid://bco7q306oepav" path="res://Assets/Comic/3_5A_reveal_mask.png" id="15_mask"]
 [ext_resource type="Texture2D" uid="uid://h6o6n4v2dtce" path="res://Assets/Comic/3_5B.png" id="15_color"]
 [ext_resource type="Texture2D" uid="uid://yswmhb4d2amm" path="res://Assets/Comic/3_5C.png" id="16_star"]
+[ext_resource type="Material" path="res://Shaders/watercolour_title_brush.tres" id="17_brush"]
+[ext_resource type="Material" path="res://Shaders/watercolour_title_wash.tres" id="18_wash"]
+[ext_resource type="Material" path="res://Shaders/watercolour_title_star.tres" id="19_star"]
 [ext_resource type="Script" path="res://Scripts/Audio/MusicCue.gd" id="90_music_cue"]
 [ext_resource type="Script" path="res://Scripts/Audio/MusicStemFade.gd" id="91_music_stem_fade"]
 
@@ -206,6 +209,8 @@ base_duration = 2.6
 max_delay = 2.2
 fill_fade_duration = 1.1
 fill_fade_start_ratio = 1.0
+fill_material = ExtResource("18_wash")
+ink_material = ExtResource("17_brush")
 finish_on_ink = true
 auto_advance_after_seconds = 0.0
 
@@ -223,6 +228,7 @@ grow_vertical = 2
 fill_texture = ExtResource("16_star")
 delay_before = 3.85
 fill_fade_duration = 0.35
+fill_material = ExtResource("19_star")
 reveal_with_previous = true
 reveal_sfx_name = ""
 auto_advance_after_seconds = 0.0
@@ -234,5 +240,6 @@ pulsing_glow = true
 glow_strength = 3.0
 glow_floor_strength = 0.9
 glow_period_seconds = 3.0
+glow_inside = 0.3
 
 [editable path="Panels"]

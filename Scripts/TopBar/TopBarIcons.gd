@@ -103,8 +103,46 @@ static func draw_icon(canvas: CanvasItem, icon_name: String, rect: Rect2, color:
 			side.append_array(_cubic(Vector2(12, 12), Vector2(12, 14.4), Vector2(8.2, 15.4), Vector2(8.2, 20)).slice(1))
 			pen.line(side)
 			pen.line(_mirrored(side))
+		"mouse_left", "mouse_right", "mouse_left_paper", "mouse_right_paper":
+			_draw_mouse(pen, icon_name.begins_with("mouse_right"), icon_name.ends_with("_paper"))
 		"check":
 			pen.line([Vector2(6, 12.6), Vector2(9.8, 16.2), Vector2(18, 8)], 2.4)
+
+## A mouse with one button struck, after the comics' click icon
+## (Assets/left-click.png), redrawn for a small size: that picture's lines
+## would show barely 1 wide. `paper` draws the shape under it instead, a
+## little bigger all round, for lying on a picture.
+static func _draw_mouse(pen: _Pen, right: bool, paper: bool) -> void:
+	var body: Array[Vector2] = _rounded_rect(Vector2(4.9, 2.2), Vector2(19.1, 23.0), 7.1)
+	var ticks: Array = [
+		[Vector2(6.0, 0.4), Vector2(6.0, 1.9)],
+		[Vector2(3.0, 1.3), Vector2(4.3, 2.6)],
+		[Vector2(1.9, 4.4), Vector2(3.5, 4.4)],
+	]
+	var hatching: Array = [
+		[Vector2(5.4, 8.3), Vector2(11.0, 2.9)],
+		[Vector2(5.8, 10.6), Vector2(11.6, 5.0)],
+		[Vector2(8.6, 10.6), Vector2(10.4, 8.9)],
+	]
+	var tick_width: float = 6.0 if paper else 1.4
+	for tick in ticks:
+		pen.line(_mouse_side(tick, right), tick_width)
+	if paper:
+		pen.fill(body, pen.color)
+		pen.closed_line(body, 6.0)
+		return
+	for stroke in hatching:
+		pen.line(_mouse_side(stroke, right), 1.1)
+	pen.closed_line(body)
+	pen.line([Vector2(4.9, 11.0), Vector2(10.5, 11.0)], 1.4)
+	pen.line([Vector2(13.5, 11.0), Vector2(19.1, 11.0)], 1.4)
+	pen.line([Vector2(12.0, 2.2), Vector2(12.0, 6.0)], 1.4)
+	pen.closed_line(_rounded_rect(Vector2(10.5, 6.0), Vector2(13.5, 12.6), 1.5), 1.4)
+
+static func _mouse_side(points: Array, right: bool) -> Array[Vector2]:
+	var side: Array[Vector2] = []
+	side.assign(points)
+	return _mirrored(side) if right else side
 
 ## The small ribbon silhouette in front of a quest's kind: the same cut as the
 ## ribbon, filled with the reward's colour.

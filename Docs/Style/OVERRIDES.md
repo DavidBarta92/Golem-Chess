@@ -490,7 +490,33 @@ portrait initial (44): sizes in `LabelSettings`, the face from `DisplayLabel`.
 **The world's own lettering and drawing - out of scope by the plan:**
 
 - `StampVisual.tscn` - the duration (OLDENGL), name (Rosemartin) and returner
-  labels.
+  labels. A stamp's own `name_font` replaces Rosemartin: every Courtyard stamp
+  has Metamorphous (OFL, `Fonts/Metamorphous-OFL.txt`), and its foil and full
+  art prints take it from the stamp. At size 16 the longest names wrap, so War
+  Drummer and Silver General are 15. A whole set can have a name font too, in
+  `Data/stamp_set_looks.tres` (`Scripts/StampSetLooks.gd`), used where neither
+  the stamp nor its print sets one: Structures has Noto Serif (OFL,
+  `Fonts/NotoSerif-OFL.txt`) narrowed to width 75 at weight 600
+  (`Fonts/NotoSerif-CondensedSemiBold.tres`, a FontVariation of the variable
+  font), size 17 - close to the user's sample, a narrow high-contrast serif.
+  Its display cut, Noto Serif Display, matches the sample better at large
+  sizes, but at 16-19 px its hairlines vanish in the stamps' halftone (the W
+  of "War" fell apart); the text cut keeps them.
+  The duration has a raised mark after it, like the currency after a stamp's
+  price: an hourglass, for the turns the stamp lasts. It is the text of
+  `DurationLabel/UnitLabel` (22), ⧗ (U+29D7), the same in every language, as
+  stamp names are, so it is a sign rather than a word. The glyph is our own,
+  in `Fonts/StampMarks.ttf`, built by `tools/build_stamp_marks_font.py`
+  (fontTools): plates top and bottom, the glass between them bowed out a
+  little (`BULGE`) and narrowing to a short neck. It takes the number's colour
+  and outline; the mark's text comes from StampMarks first, and anything that
+  font lacks (letters) in the number's face. `StampVisual.gd` places it by the
+  glyphs' ink, so its top is level with the number's and it follows the
+  number's width, whatever the digit or the font (`DURATION_UNIT_GAP`,
+  `DURATION_UNIT_DROP`). An endless stamp (`INF`) has none. Tried and dropped:
+  "k"/"t" (language-bound, "t" hard to read), "rnd" (English), "×" (reads as
+  "times"), Noto Sans Math's ⧗ (two plain triangles), ⌛ (drawn as a colour
+  emoji wherever a font lacks it).
 - `DialoguePanel.tscn` - the speaker's Rosemartin name, and the dialogue
   text's black ink (its face and size are Flavor's).
 - `main.tscn` - the codex page buttons, each with its own painted textures.

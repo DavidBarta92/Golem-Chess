@@ -41,8 +41,8 @@ static func serialize_for_player(game_state: GameStateData, viewer_player_id: in
 		"last_move": serialize_last_move_for_player(game_state, viewer_player_id),
 		"turn_action_state": serialize_turn_action_state(game_state),
 		"player_clock_seconds": game_state.player_clock_seconds.duplicate(),
-		# Both players' points are open information; where a crown is, is not
-		# when its golem is hidden from the viewer (has_crown below).
+		# Both players' points are open information, and so is where a crown is:
+		# a golem out of the viewer's sight still shows its crown (has_crown below).
 		"crown_points": game_state.crown_points.duplicate(),
 		"crown_points_required": game_state.crown_points_required,
 	}
@@ -62,7 +62,8 @@ static func serialize_for_player(game_state: GameStateData, viewer_player_id: in
 			"respawn_cooldown_turns": piece.respawn_cooldown_turns,
 			"hidden_from_viewer": hidden_from_viewer,
 			"protection_turns_remaining": -1 if hidden_from_viewer else piece.protection_turns_remaining,
-			"has_crown": false if hidden_from_viewer else piece.has_crown,
+			"shield_up": false if hidden_from_viewer else piece.has_shield(),
+			"has_crown": piece.has_crown,
 		})
 
 	return data
@@ -167,12 +168,17 @@ static func serialize_recent_bomb_effects(game_state: GameStateData) -> Array:
 		for position_value in affected_positions:
 			serialized_affected_positions.append(vector2_to_array(StampEffectResolver.as_vector2(position_value, Vector2(-1, -1))))
 
+		var serialized_shielded_positions: Array = []
+		for position_value in effect.get("shielded_positions", []):
+			serialized_shielded_positions.append(vector2_to_array(StampEffectResolver.as_vector2(position_value, Vector2(-1, -1))))
+
 		serialized_effects.append({
 			"player_id": int(effect.get("player_id", -1)),
 			"stamp_name": str(effect.get("stamp_name", "")),
 			"source_pos": vector2_to_array(StampEffectResolver.as_vector2(effect.get("source_pos", Vector2(-1, -1)), Vector2(-1, -1))),
 			"squares": serialized_squares,
 			"affected_positions": serialized_affected_positions,
+			"shielded_positions": serialized_shielded_positions,
 		})
 
 	return serialized_effects
@@ -225,22 +231,32 @@ static func serialize_last_move_for_player(game_state: GameStateData, viewer_pla
 	if from_pos == Vector2(-1, -1) or to_pos == Vector2(-1, -1) or from_pos == to_pos:
 		return {}
 
-	var moving_piece: Piece = game_state.get_piece(to_pos)
+	# A strike on a shield leaves the striker on its own square.
+	var shield_strike: bool = bool(game_state.last_move.get("shield_strike", false))
+	var moving_piece: Piece = game_state.get_piece(from_pos if shield_strike else to_pos)
 	if moving_piece == null:
 		return {}
 
 	# A piece the viewer cannot see keeps its moves to itself - except the one
-	# that takes a piece of theirs. That capture happens in plain view, so the
-	# viewer is shown it: the attacker coming in and striking, then going out
-	# of sight again where it stands. Never with an arrow, which would go on
-	# pointing at it long after it had vanished.
+	# that takes a piece of theirs, or strikes its shield. That blow happens in
+	# plain view, so the viewer is shown it: the attacker coming in and
+	# striking, then going out of sight again where it stands. Never with an
+	# arrow, which would go on pointing at it long after it had vanished. A
+	# crowned one moves its crown in plain view too (crown_only): the crown
+	# always shows, so its move is no secret.
 	var hidden_after_capture: bool = false
+	var crown_only: bool = false
 	if viewer_player_id != -1 && !is_mover_viewer:
 		var visible_now: bool = StampEffectResolver.is_piece_visible_to_player(moving_piece, viewer_player_id)
 		if !visible_now or !bool(game_state.last_move.get("visible_to_enemy", true)):
-			if visible_now or int(game_state.last_move.get("captured_piece_color", 0)) == 0:
-				return {}
-			hidden_after_capture = true
+			if shield_strike:
+				hidden_after_capture = true
+			elif visible_now or int(game_state.last_move.get("captured_piece_color", 0)) == 0:
+				if visible_now or !moving_piece.has_crown:
+					return {}
+				crown_only = true
+			else:
+				hidden_after_capture = true
 
 	var serialized_last_move := {
 		"from": vector2_to_array(from_pos),
@@ -249,7 +265,12 @@ static func serialize_last_move_for_player(game_state: GameStateData, viewer_pla
 		"piece_color": int(game_state.last_move.get("piece_color", StampEffectResolver.get_color_for_player_id(mover_player_id))),
 		"visible_to_enemy": bool(game_state.last_move.get("visible_to_enemy", true)),
 		"show_arrow": !is_mover_viewer and !hidden_after_capture,
+		"move_id": int(game_state.last_move.get("move_id", -1)),
 	}
+	if shield_strike:
+		serialized_last_move["shield_strike"] = true
+	if crown_only:
+		serialized_last_move["crown_only"] = true
 	if hidden_after_capture:
 		serialized_last_move["hidden_after_capture"] = true
 		serialized_last_move["piece_stamp_name"] = moving_piece.affixed_stamp.stamp_name if moving_piece.affixed_stamp != null else ""

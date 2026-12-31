@@ -2,17 +2,20 @@ extends Resource
 class_name FoilStyle
 
 ## A print's foil look: bands of colour from a gradient, bent by a height-map pattern,
-## flowing while the stamp moves or tilts, with optional glitter. A print picks one in
+## moving with the stamp's tilt, with optional glitter. The colours follow how the
+## stamp faces the light, not how long it has moved: tilted back, it shows the colours
+## it had. A print picks one in
 ## StampPrint.foil_style; the styles live in res://FoilStyles/.
 
 enum Area {
-	WHOLE_STAMP,
+	PRINTED_SQUARE,
 	WHITE_PARTS,
 }
 
-## Where the foil shows: over the whole stamp, or only on its white parts (white art
-## lines, markers, name, duration). On white parts only the tint counts.
-@export var area: Area = Area.WHOLE_STAMP
+## Where the foil shows: over the printed square (the square and the art and lettering
+## on it, never the white paper round it), or only on its white parts (white art lines,
+## markers, name, duration). On white parts only the tint counts.
+@export var area: Area = Area.PRINTED_SQUARE
 
 @export_group("Color")
 ## The bands' colours, from one end of a run to the other.
@@ -22,6 +25,10 @@ enum Area {
 @export var gradient_mirrored: bool = true
 
 @export_group("Pattern")
+## On: the stamp's own art is the pattern, laid where the art lies, so every stamp's foil
+## follows its own picture. Its colours become heights along the way they differ most in
+## that art. A stamp without art falls back to height_map.
+@export var pattern_from_art: bool = false
 ## A grayscale height map: light is high, dark is low. Empty gives plain bands.
 @export var height_map: Texture2D
 ## One pattern tile spans this many stamp heights.
@@ -34,17 +41,20 @@ enum Area {
 @export var band_density: float = 1.0
 ## The direction the colours run in, in degrees: 0 left to right, 90 top to bottom.
 @export_range(0.0, 360.0) var band_angle: float = 45.0
-## Gradient runs per second the stamp spends moving or tilting.
+## How far the colours move with the tilt: about this many gradient runs between a flat
+## stamp and one tilted fully to one side under the cursor. Tilted across the bands the
+## stamp slides them, tilted along them it turns them. Also how quickly the glitter
+## flashes as it tilts.
 @export var speed: float = 0.5
 
 @export_group("Blend")
 ## Multiplies the stamp by the band colour: light parts take the colour, black stays black.
 @export_range(0.0, 1.0) var tint_strength: float = 1.0
-## Adds the band colour as light, so the foil glows on dark parts too. Whole stamp only.
+## Adds the band colour as light, so the foil glows on dark parts too. Printed square only.
 @export_range(0.0, 1.0) var shine_strength: float = 0.0
 
 @export_group("Sparkle")
-## The share of glitter points that can flash. Whole stamp only.
+## The share of glitter points that can flash. Printed square only.
 @export_range(0.0, 1.0) var sparkle_amount: float = 0.0
 ## The spacing of the glitter points, in stamp pixels.
 @export var sparkle_size: float = 6.0
@@ -65,7 +75,7 @@ func get_gradient_texture() -> GradientTexture1D:
 	return gradient_texture
 
 # Fills the foil uniforms of Shaders/foil.gdshaderinc; StampVisual adds the stamp's size,
-# each layer's place in it and the flow time.
+# each layer's place in it and how the stamp faces the light (foil_view).
 func apply_to(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("foil_gradient", get_gradient_texture())
 	material.set_shader_parameter("foil_gradient_mirrored", gradient_mirrored)

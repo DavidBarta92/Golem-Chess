@@ -80,6 +80,7 @@ func add_item(group_index: int, item_id: String, icon_name: String, label_key: S
 	row.focus_mode = Control.FOCUS_NONE
 	row.custom_minimum_size = Vector2(0.0, TopBarStyle.MENU_ROW)
 	row.theme_type_variation = &"TopBarMenuRow"
+	MouseHints.set_hint(row, label_key)
 
 	var content := HBoxContainer.new()
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE

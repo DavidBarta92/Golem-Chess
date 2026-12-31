@@ -41,7 +41,7 @@ func execute_planned_turn(
 	if host == null or host.game_state == null or host.game_state.game_over or evaluator == null:
 		return {}
 
-	var selected_plan: Dictionary = choose_planned_turn(host.game_state, player_id, evaluator, board_size)
+	var selected_plan: Dictionary = choose_planned_turn(AIStateSimulator.create_view_for_player(host.game_state, player_id, board_size), player_id, evaluator, board_size)
 	if selected_plan.is_empty():
 		return await execute_sequential_turn(host, tree, player_id, evaluator, action_delay, board_size)
 
@@ -106,7 +106,7 @@ func execute_sequential_turn(
 	evaluator.begin_decision()
 	while can_continue_sequential_turn(host, player_id):
 		if affix_actions_played < MAX_SEQUENTIAL_AFFIX_ACTIONS:
-			var best_affix: Dictionary = find_best_affix_setup(host.game_state, player_id, evaluator, board_size, profile)
+			var best_affix: Dictionary = find_best_affix_setup(AIStateSimulator.create_view_for_player(host.game_state, player_id, board_size), player_id, evaluator, board_size, profile)
 			var affix_action: Dictionary = best_affix.get("action", {})
 			var affix_threshold: float = -INF if int(host.game_state.completed_turn_counts.get(player_id, 0)) == 0 else get_affix_setup_threshold(host.game_state, player_id)
 			best_score_seen = max(best_score_seen, float(best_affix.get("score", -INF)))
@@ -131,7 +131,7 @@ func execute_sequential_turn(
 		break
 
 	if can_continue_sequential_turn(host, player_id):
-		selected_move = find_best_existing_move(host.game_state, player_id, evaluator, board_size, profile)
+		selected_move = find_best_existing_move(AIStateSimulator.create_view_for_player(host.game_state, player_id, board_size), player_id, evaluator, board_size, profile)
 		if !selected_move.is_empty():
 			await execute_ai_action(host, tree, make_move_action(player_id, selected_move), action_delay, selected_actions)
 

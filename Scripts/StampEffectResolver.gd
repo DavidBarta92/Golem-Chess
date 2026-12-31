@@ -3,7 +3,7 @@ class_name StampEffectResolver
 
 const DEFAULT_BOARD_SIZE: int = BoardConfig.BOARD_SIZE
 const DEFAULT_MAX_HAND_SIZE: int = DeckManager.HAND_SIZE
-const BOARD_ZONE_EFFECT_TURNS: int = 3  # invalid_squares/frozen_squares (and the invisible_to_enemy/uncapturable protection window) always last exactly this many turn-ticks -- creator's turn, opponent's turn, creator's turn, opponent's turn, then expires -- independent of stamp.duration
+const BOARD_ZONE_EFFECT_TURNS: int = 3  # invalid_squares/frozen_squares (and the invisible_to_enemy protection window) always last exactly this many turn-ticks -- creator's turn, opponent's turn, creator's turn, opponent's turn, then expires -- independent of stamp.duration. The uncapturable shield has no clock: it lasts until the first blow breaks it (Piece.raise_shield).
 
 static func resolve_trigger(trigger: String, game_state: GameStateData, context: Dictionary, board_size: int = DEFAULT_BOARD_SIZE) -> bool:
 	if game_state == null or game_state.game_over:
@@ -17,6 +17,10 @@ static func resolve_trigger(trigger: String, game_state: GameStateData, context:
 	var source_pos: Vector2 = get_context_piece_position(context)
 	var source_piece: Piece = get_context_piece(context)
 	var effect_color: int = get_context_effect_color(context, player_id)
+	# A stamp gives its golem a shield once: after that it has nothing to do,
+	# and is not shown or counted as going off.
+	if stamp.effect_type == StampEffect.TYPE_UNCAPTURABLE and (source_piece == null or source_piece.shield_given or source_piece.affixed_stamp == null):
+		return false
 	var effect_log_context: Dictionary = {}
 	if game_state.match_logger != null:
 		effect_log_context = game_state.match_logger.create_effect_context(game_state, trigger, player_id, stamp, source_pos, context)
@@ -39,9 +43,12 @@ static func resolve_trigger(trigger: String, game_state: GameStateData, context:
 			result = resolve_board_zone_effect(game_state, player_id, stamp, source_pos, board_size, effect_color)
 		StampEffect.TYPE_BOMB:
 			result = resolve_bomb(game_state, player_id, stamp, source_pos, board_size, effect_color)
-		StampEffect.TYPE_INVISIBLE_TO_ENEMY, StampEffect.TYPE_UNCAPTURABLE:
+		StampEffect.TYPE_INVISIBLE_TO_ENEMY:
 			if source_piece != null:
 				source_piece.start_protection_window(BOARD_ZONE_EFFECT_TURNS)
+		StampEffect.TYPE_UNCAPTURABLE:
+			if source_piece != null:
+				result = {"shield_raised": source_piece.raise_shield()}
 		StampEffect.TYPE_INCREASE_OWN_DURATIONS:
 			result = resolve_duration_adjustment(game_state, player_id, stamp, source_piece, source_pos, board_size, player_id, 1)
 		StampEffect.TYPE_INCREASE_ENEMY_DURATIONS:
@@ -49,7 +56,7 @@ static func resolve_trigger(trigger: String, game_state: GameStateData, context:
 		StampEffect.TYPE_DECREASE_OWN_DURATIONS:
 			result = resolve_duration_adjustment(game_state, player_id, stamp, source_piece, source_pos, board_size, player_id, -1)
 		StampEffect.TYPE_DECREASE_ENEMY_DURATIONS:
-			result = resolve_duration_adjustment(game_state, player_id, stamp, source_piece, source_pos, board_size, 1 - player_id, -1)
+			result = resolve_duration_adjustment(game_state, player_id, stamp, source_piece, source_pos, board_size, 1 - player_id, -1, effect_color)
 		StampEffect.TYPE_INCREASE_SELF_DURATION:
 			result = resolve_self_duration_adjustment(game_state, player_id, source_piece, source_pos, board_size, 1)
 		StampEffect.TYPE_GAIN_CROWN_POINT:
@@ -422,26 +429,33 @@ static func filter_out_thrones(game_state: GameStateData, squares: Array[Vector2
 			filtered_squares.append(square_pos)
 	return filtered_squares
 
+## Every golem on the bomb's squares counts as captured - except one behind a
+## shield, which the blast only breaks, as a capture would.
 static func resolve_bomb(game_state: GameStateData, player_id: int, stamp: Stamp, source_pos: Vector2, board_size: int, effect_color: int) -> Dictionary:
 	var positions_to_remove: Array[Vector2] = []
+	var shielded_positions: Array[Vector2] = []
 	var affected_stamp_names: Array = []
 	var own_pieces_affected: int = 0
 	var enemy_pieces_affected: int = 0
 
 	for target_pos: Vector2 in get_effect_squares(stamp, source_pos, board_size, effect_color):
 		var target_piece: Piece = game_state.get_piece(target_pos)
-		if target_piece != null:
-			positions_to_remove.append(target_pos)
-			if target_piece.affixed_stamp != null:
-				affected_stamp_names.append(target_piece.affixed_stamp.stamp_name)
-			var target_player_id: int = BoardConfig.get_player_id_for_color(target_piece.color)
-			if target_player_id == player_id:
-				own_pieces_affected += 1
-			else:
-				enemy_pieces_affected += 1
+		if target_piece == null:
+			continue
+		if target_piece.has_shield():
+			target_piece.break_shield()
+			shielded_positions.append(target_pos)
+			continue
+		positions_to_remove.append(target_pos)
+		if target_piece.affixed_stamp != null:
+			affected_stamp_names.append(target_piece.affixed_stamp.stamp_name)
+		var target_player_id: int = BoardConfig.get_player_id_for_color(target_piece.color)
+		if target_player_id == player_id:
+			own_pieces_affected += 1
+		else:
+			enemy_pieces_affected += 1
 
-	if !positions_to_remove.is_empty():
-		register_bomb_effect(game_state, player_id, stamp.stamp_name, source_pos, get_effect_squares(stamp, source_pos, board_size, effect_color), positions_to_remove)
+	register_bomb_effect(game_state, player_id, stamp.stamp_name, source_pos, get_effect_squares(stamp, source_pos, board_size, effect_color), positions_to_remove, shielded_positions)
 
 	for target_pos: Vector2 in positions_to_remove:
 		remove_piece_as_effect_capture(game_state, player_id, target_pos)
@@ -455,13 +469,16 @@ static func resolve_bomb(game_state: GameStateData, player_id: int, stamp: Stamp
 		"squares": get_effect_squares(stamp, source_pos, board_size, effect_color),
 		"affected_positions": positions_to_remove,
 		"affected_count": positions_to_remove.size(),
+		"shielded_positions": shielded_positions,
 		"own_pieces_affected": own_pieces_affected,
 		"enemy_pieces_affected": enemy_pieces_affected,
 		"stamp_names": affected_stamp_names,
 	}
 
-static func register_bomb_effect(game_state: GameStateData, player_id: int, stamp_name: String, source_pos: Vector2, squares: Array[Vector2], affected_positions: Array[Vector2]) -> void:
-	if game_state == null or affected_positions.is_empty():
+## `affected_positions` are the golems the blast took, `shielded_positions`
+## the ones whose shield it broke instead.
+static func register_bomb_effect(game_state: GameStateData, player_id: int, stamp_name: String, source_pos: Vector2, squares: Array[Vector2], affected_positions: Array[Vector2], shielded_positions: Array[Vector2] = []) -> void:
+	if game_state == null or (affected_positions.is_empty() and shielded_positions.is_empty()):
 		return
 
 	game_state.recent_bomb_effects.append({
@@ -470,6 +487,7 @@ static func register_bomb_effect(game_state: GameStateData, player_id: int, stam
 		"source_pos": source_pos,
 		"squares": squares,
 		"affected_positions": affected_positions,
+		"shielded_positions": shielded_positions,
 	})
 
 static func register_effect_activation(game_state: GameStateData, player_id: int, stamp_name: String, source_pos: Vector2) -> void:
@@ -489,7 +507,15 @@ static func resolve_self_duration_adjustment(game_state: GameStateData, player_i
 	var source_player_id: int = BoardConfig.get_player_id_for_color(source_piece.color)
 	return adjust_piece_duration(game_state, player_id, source_player_id, source_pos, source_piece, delta, board_size)
 
-static func resolve_duration_adjustment(game_state: GameStateData, effect_owner_player_id: int, _stamp: Stamp, _source_piece: Piece, _source_pos: Vector2, board_size: int, target_player_id: int, delta: int) -> Dictionary:
+## Whether a duration effect of `stamp` reaches only the squares its effect
+## pattern marks (Saturn, Comet), not every stamped golem of its target.
+static func duration_effect_uses_area(stamp: Stamp) -> bool:
+	return stamp != null and stamp.effect_type == StampEffect.TYPE_DECREASE_ENEMY_DURATIONS
+
+## `effect_color` turns the effect pattern for an area effect
+## (duration_effect_uses_area); 0 takes the source piece's colour, or the
+## effect owner's.
+static func resolve_duration_adjustment(game_state: GameStateData, effect_owner_player_id: int, stamp: Stamp, source_piece: Piece, source_pos: Vector2, board_size: int, target_player_id: int, delta: int, effect_color: int = 0) -> Dictionary:
 	var affected_positions: Array[Vector2] = []
 	var affected_stamp_names: Array = []
 	var expired_stamp_names: Array = []
@@ -497,11 +523,19 @@ static func resolve_duration_adjustment(game_state: GameStateData, effect_owner_
 	var enemy_pieces_affected: int = 0
 	var expired_count: int = 0
 	var positions: Array = game_state.pieces.keys()
+	var area: Array[Vector2] = []
+	var uses_area: bool = duration_effect_uses_area(stamp)
+	if uses_area:
+		if effect_color == 0:
+			effect_color = source_piece.color if source_piece != null else get_color_for_player_id(effect_owner_player_id)
+		area = get_effect_squares(stamp, source_pos, board_size, effect_color)
 
 	for position_value in positions:
 		var piece_pos: Vector2 = as_vector2(position_value, Vector2(-1, -1))
 		var piece: Piece = game_state.get_piece(piece_pos)
 		if piece == null or piece.affixed_stamp == null:
+			continue
+		if uses_area and !area.has(piece_pos):
 			continue
 
 		var piece_player_id: int = BoardConfig.get_player_id_for_color(piece.color)
@@ -534,6 +568,7 @@ static func resolve_duration_adjustment(game_state: GameStateData, effect_owner_
 		"expired_count": expired_count,
 		"expired_stamp_names": expired_stamp_names,
 		"duration_delta": delta,
+		"squares": area,
 	}
 
 static func adjust_piece_duration(game_state: GameStateData, effect_owner_player_id: int, piece_owner_player_id: int, piece_pos: Vector2, piece: Piece, delta: int, board_size: int) -> Dictionary:

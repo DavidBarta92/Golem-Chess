@@ -103,6 +103,7 @@ func _collect_pack_preview_nodes() -> void:
 		preview.mouse_filter = Control.MOUSE_FILTER_STOP
 		preview.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		preview.tooltip_text = tr("Open pack")
+		MouseHints.set_hint(preview, "Open pack")
 		preview.set_meta("inventory_base_position", preview.position)
 		preview.set_meta("inventory_base_rotation", preview.rotation)
 		preview.pivot_offset = preview.size * 0.5
@@ -221,6 +222,7 @@ func _ensure_pack_click_area() -> void:
 	pack_click_area.z_index = 32
 	pack_click_area.mouse_filter = Control.MOUSE_FILTER_STOP
 	pack_click_area.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	MouseHints.set_hint(pack_click_area, "Open pack")
 	pack_click_area.visible = false
 	pack_click_area.clip_contents = false
 	pack_click_area.gui_input.connect(Callable(self, "_on_pack_click_area_gui_input"))

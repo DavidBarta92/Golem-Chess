@@ -98,6 +98,9 @@ var overlay_animating: bool = false
 ## Set while a pack someone handed over is being opened (present_handed_pack):
 ## the only pack shown, whatever else the player has.
 var handed_pack_id: String = ""
+## Set while stamps someone handed over without a pack are on the screen
+## (prepare_handed_stamps).
+var handing_stamps: bool = false
 
 func _init(new_collection: Control, new_book_node: Control) -> void:
 	collection = new_collection
@@ -118,7 +121,7 @@ func open() -> void:
 	_show_pack_selection_overlay(true)
 
 func is_handing() -> bool:
-	return !handed_pack_id.is_empty()
+	return handing_stamps or !handed_pack_id.is_empty()
 
 ## A pack someone hands over in a scene, already among the player's unopened
 ## packs. It shows up where it is drawn (`start_centre`, `start_face_height`,
@@ -191,6 +194,53 @@ func _finish_handed_pack_arrival(pack_view: Pack3DView) -> void:
 		return
 	pack_view.mouse_filter = Control.MOUSE_FILTER_STOP
 	_finish_pack_selection_fly_in()
+
+## Stamps someone hands over in a scene without a pack, the player's already.
+## They come in three steps, so that the scene can go on in between:
+##   1. prepare_handed_stamps() builds them unseen, over a few frames
+##   2. lay_handed_stamps() puts them down in a pile, face down, on the scene.
+##      The mouse still belongs to the scene under them
+##   3. deal_handed_stamps() brings the dark up, and the pile is dealt onto the
+##      table as a pack's stamps are. They are turned the same way, with a light
+##      showing the one to click. When they have gone the overlay fades out over
+##      HANDED_CLOSE_SECONDS and `closed` is emitted
+func prepare_handed_stamps(stamp_prints: Array[StampPrint]) -> void:
+	if is_active() or stamp_prints.is_empty():
+		return
+	handing_stamps = true
+	_ensure_pack_overlay()
+	if !is_active():
+		handing_stamps = false
+		return
+
+	_reset_pack_overlay_content()
+	overlay_state = OVERLAY_STATE_OPENING
+	overlay_animating = true
+	pack_dim_rect.color = Color(PACK_OVERLAY_DIM, 0.0)
+	_set_pack_hint("")
+	pack_overlay.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	pack_overlay.modulate.a = 0.0
+	reward_table.inviting = true
+	await reward_table.prepare(stamp_prints.size(), stamp_prints)
+
+## Done when the last one lies on the pile.
+func lay_handed_stamps(centre: Vector2) -> void:
+	if !is_active() or !handing_stamps:
+		return
+	pack_overlay.modulate.a = 1.0
+	reward_table.drop_pile(centre)
+	await collection.get_tree().create_timer(reward_table.get_pile_seconds()).timeout
+
+func deal_handed_stamps(gather_seconds: float) -> void:
+	if !is_active() or !handing_stamps:
+		return
+	pack_overlay.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	var dim_tween := _opening_tween()
+	dim_tween.tween_property(pack_dim_rect, "color:a", PACK_OVERLAY_DIM.a, gather_seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	reward_table.gather_pile(gather_seconds)
+	var deal_tween := _opening_tween()
+	deal_tween.tween_interval(gather_seconds)
+	deal_tween.tween_callback(Callable(self, "_deal_reward_stamps"))
 
 func handle_back_pressed() -> bool:
 	if !is_active():
@@ -326,6 +376,7 @@ func _ensure_pack_overlay() -> void:
 
 	_build_pack_overlay_footer()
 	pack_overlay.gui_input.connect(Callable(self, "_on_pack_overlay_gui_input"))
+	MouseHints.set_hint_source(pack_overlay, _get_overlay_mouse_hint)
 
 	var viewport := collection.get_viewport()
 	var on_resized := Callable(self, "_on_pack_overlay_viewport_resized")
@@ -495,6 +546,8 @@ func _create_opening_pack_node(index: int, pack_id: String, selection_count: int
 	# A handed pack stands upright, as it settled.
 	pack_node.rotation = 0.0 if is_handing() else deg_to_rad(randf_range(-8.0, 8.0))
 	pack_node.gui_input.connect(Callable(self, "_on_opening_pack_gui_input").bind(pack_node))
+	MouseHints.set_hint_source(pack_node, func() -> PackedStringArray:
+		return MouseHints.hint("Open pack" if overlay_state == OVERLAY_STATE_SELECTION else ""))
 	return pack_node
 
 func _apply_pack_control_size(pack_node: Control, pack_size: Vector2) -> void:
@@ -847,6 +900,11 @@ func _on_pack_overlay_gui_input(event: InputEvent) -> void:
 			if reward_table.click_table():
 				handle_back_pressed()
 
+func _get_overlay_mouse_hint() -> PackedStringArray:
+	if overlay_state == OVERLAY_STATE_REWARDS:
+		return MouseHints.hint(reward_table.get_click_hint())
+	return MouseHints.hint("Back" if overlay_state == OVERLAY_STATE_FOCUSED and !overlay_animating else "")
+
 func _on_rewards_all_turned() -> void:
 	_set_pack_hint(tr("Click to continue"))
 
@@ -1092,6 +1150,7 @@ func _close_pack_overlay(animated: bool) -> void:
 	var layer_to_close := pack_overlay_layer
 	var close_seconds: float = HANDED_CLOSE_SECONDS if is_handing() else 0.16
 	handed_pack_id = ""
+	handing_stamps = false
 	overlay_build_id += 1
 	reward_table.forget()
 	for node in opening_pack_nodes:

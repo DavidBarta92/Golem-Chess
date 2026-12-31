@@ -782,14 +782,7 @@ func play_piece_revert(piece_position: Vector2, start_texture: Texture2D, holder
 func play_invisibility_exit(holder: Sprite2D) -> void:
 	if holder == null or !is_instance_valid(holder) or PIECE_INVISIBILITY_REFRACT_SHADER == null:
 		return
-	if !is_tween_owner_inside_tree():
-		return
-
-	var scene_tree: SceneTree = tween_owner.get_tree()
-	if scene_tree == null:
-		return
-	await scene_tree.create_timer(PIECE_INVISIBILITY_VISIBLE_HOLD_DURATION).timeout
-	if !is_tween_owner_inside_tree() or !is_instance_valid(holder):
+	if !await await_affix_interval(PIECE_INVISIBILITY_VISIBLE_HOLD_DURATION) or !is_instance_valid(holder):
 		return
 
 	var refract_material := ShaderMaterial.new()
@@ -999,16 +992,18 @@ func set_holder_light_occluder_enabled(holder, is_enabled: bool) -> void:
 func is_affix_holder_active(holder) -> bool:
 	return is_tween_owner_inside_tree() and holder != null and is_instance_valid(holder) and holder is Sprite2D
 
+## Waits on a tween of the board's, not on a timer of the scene tree's: a match
+## left meanwhile takes its tweens along, and nothing goes on for a board that is
+## gone.
 func await_affix_interval(duration: float) -> bool:
 	if duration <= 0.0:
 		return is_tween_owner_inside_tree()
 	if !is_tween_owner_inside_tree():
 		return false
 
-	var scene_tree: SceneTree = tween_owner.get_tree()
-	if scene_tree == null:
-		return false
-	await scene_tree.create_timer(duration).timeout
+	var wait: Tween = tween_owner.create_tween()
+	wait.tween_interval(duration)
+	await wait.finished
 	return is_tween_owner_inside_tree()
 
 func get_sprite_texture_bounds_local(sprite: Sprite2D) -> Rect2:

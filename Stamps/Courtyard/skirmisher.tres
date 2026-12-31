@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_ca4w8"]
 [ext_resource type="Texture2D" uid="uid://bgnuixyivassi" path="res://Assets/Stamps/Courtyard/skirmisher_1.png" id="3_ob23g"]
 [ext_resource type="Resource" uid="uid://l3xrg8e3lqfsd" path="res://PieceVisualSets/Courtyard/skirmisher.tres" id="9_pvis"]
+[ext_resource type="FontFile" uid="uid://cdtru4wc6ifu8" path="res://Fonts/Metamorphous-Regular.ttf" id="10_metamorphous"]
 
 [resource]
 script = ExtResource("2_ob23g")
@@ -23,6 +24,7 @@ effect_trigger = "on_captured"
 square_color_a = Color(0.1764706, 0.5176471, 0.89411765, 1)
 square_color_b = Color(0.1764706, 0.5176471, 0.89411765, 1)
 name_color = Color(1, 1, 1, 1)
+name_font = ExtResource("10_metamorphous")
 duration_color = Color(0.9411765, 0.34901962, 0.043137256, 1)
 duration_outline_color = Color(1, 1, 1, 1)
 duration_outline_size = 6

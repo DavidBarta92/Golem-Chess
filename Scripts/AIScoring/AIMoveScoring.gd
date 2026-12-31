@@ -8,6 +8,8 @@ const SCORE_CAPTURE_THRONE_STAGING_PIECE: float = 180.0
 const SCORE_AFFIX_STAMP: float = 10.0
 const SCORE_CENTER: float = 4.0
 const SCORE_USE_EXISTING_STAMP: float = 4.0
+## What breaking a shield is worth, as a share of taking the golem under it.
+const SHIELD_STRIKE_CAPTURE_SHARE: float = 0.4
 const SCORE_AFFIX_SETUP_MOBILITY: float = 5.0
 const PENALTY_AFFIX_SETUP_NO_MOVE: float = 8.0
 const PENALTY_PIECE_THREATENED: float = 35.0
@@ -112,6 +114,8 @@ func score_move_fast(game_state: GameStateData, player_id: int, move: Dictionary
 			score += AIStampValues.get_stamp_value_above_average(stamp) * STAMP_VALUE_AFFIX_PLAY_WEIGHT
 	else:
 		score += SCORE_USE_EXISTING_STAMP
+	if AIStateSimulator.is_shield_strike(game_state.pieces, move):
+		return score + score_shield_strike(game_state, player_id, move)
 
 	if captured_piece != null:
 		score += effect_scoring.score_capture_at(game_state, captured_piece) * 0.9
@@ -170,7 +174,7 @@ func score_stamp_effect_fast(
 			StampEffect.TYPE_BOMB:
 				score += effect_scoring.score_bomb_effect(game_state, player_id, moving_piece, stamp, effect_source_pos, board_size)
 			StampEffect.TYPE_UNCAPTURABLE:
-				score += effect_scoring.score_uncapturable_effect(moving_piece)
+				score += effect_scoring.score_uncapturable_effect(moving_piece, stamp)
 			StampEffect.TYPE_INCREASE_OWN_DURATIONS:
 				score += effect_scoring.score_duration_adjustment_effect(game_state, player_id, player_id, 1)
 			StampEffect.TYPE_INCREASE_ENEMY_DURATIONS:
@@ -353,6 +357,15 @@ func score_covered_stamp_loss(piece: Piece, stamp_value_weight: float) -> float:
 		loss += SCORE_AFFIX_STAMP + value_above_average * stamp_value_weight
 	return maxf(0.0, loss)
 
+## Breaking a shield: the golem under it can be taken from the next turn on,
+## unless it gets away - a share of what taking it is worth. Less still the
+## same blow again and again (score_repeat_last_move_penalty).
+func score_shield_strike(game_state: GameStateData, player_id: int, move: Dictionary) -> float:
+	var target: Piece = game_state.get_piece(AIStateSimulator.get_move_to(move))
+	if target == null:
+		return 0.0
+	return effect_scoring.score_capture_at(game_state, target) * SHIELD_STRIKE_CAPTURE_SHARE + score_repeat_last_move_penalty(game_state, player_id, move)
+
 func score_move(game_state: GameStateData, player_id: int, move: Dictionary, board_size: int = BoardConfig.BOARD_SIZE) -> float:
 	var from_pos: Vector2 = AIStateSimulator.get_move_from(move)
 	var to_pos: Vector2 = AIStateSimulator.get_move_to(move)
@@ -363,6 +376,14 @@ func score_move(game_state: GameStateData, player_id: int, move: Dictionary, boa
 
 	var stamp: Stamp = AIStateSimulator.get_stamp_for_candidate(game_state.pieces, move)
 	var captured_piece: Piece = AIStateSimulator.get_captured_piece(game_state.pieces, move)
+	# A blow on a shield: nothing is taken and the striker stays, so none of a
+	# step's scores apply - only what the broken shield opens up.
+	if AIStateSimulator.is_shield_strike(game_state.pieces, move):
+		if bool(move.get("requires_affix", false)) and stamp != null:
+			score += SCORE_AFFIX_STAMP + AIStampValues.get_stamp_value_above_average(stamp) * STAMP_VALUE_AFFIX_PLAY_WEIGHT
+		else:
+			score += SCORE_USE_EXISTING_STAMP
+		return score + score_shield_strike(game_state, player_id, move)
 
 	if bool(move.get("requires_affix", false)):
 		score += score_affixed_stamp(game_state, player_id, moving_piece, stamp, from_pos, to_pos, captured_piece, move, board_size)
@@ -524,9 +545,7 @@ func score_affix_danger(
 		simulated_board_effects = game_state.board_effects
 		affixed_piece = simulated_pieces.get(piece_pos, null) as Piece
 		if affixed_piece != null:
-			affixed_piece.affixed_stamp = stamp
-			affixed_piece.turns_remaining = stamp.duration
-			affixed_piece.exhausted_this_turn = true
+			AIStateSimulator.put_stamp_on(affixed_piece, stamp)
 
 	if affixed_piece == null or affixed_piece.affixed_stamp == null:
 		return 0.0

@@ -10,9 +10,17 @@ script = ExtResource("2_grandpa_deck")
 boss = ExtResource("3_boss_01")
 reward_id = "reward_01_grandpa_deck"
 
+[node name="RightColumn" parent="." index="2"]
+offset_left = 730.0
+offset_top = 212.0
+offset_right = 990.0
+offset_bottom = 508.0
+
 [node name="DialogueRoot" parent="DialoguePanel" index="0"]
-offset_top = 92.0
-offset_bottom = 388.0
+offset_left = 270.0
+offset_top = 212.0
+offset_right = 692.0
+offset_bottom = 508.0
 
 [node name="Presenter" type="Control" parent="RightColumn"]
 layout_mode = 1

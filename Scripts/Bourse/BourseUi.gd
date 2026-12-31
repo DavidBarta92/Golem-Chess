@@ -123,8 +123,8 @@ static func spacer(min_size: Vector2) -> Control:
 	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return control
 
-## A see-through button over a whole cell.
-static func click_area(on_pressed: Callable) -> Button:
+## A see-through button over a whole cell; `mouse_hint` is what a press does.
+static func click_area(on_pressed: Callable, mouse_hint: String = "MOUSE_HINT_CHOOSE") -> Button:
 	var button := Button.new()
 	button.theme_type_variation = &"BareButton"
 	button.focus_mode = Control.FOCUS_NONE
@@ -133,6 +133,7 @@ static func click_area(on_pressed: Callable) -> Button:
 	button.pressed.connect(on_pressed)
 	# A StampVisual is a Button too; this tells the two apart.
 	button.set_meta("click_area", true)
+	MouseHints.set_hint(button, mouse_hint)
 	return button
 
 static func label(text: String, variation: StringName = &"", wrap: bool = false) -> Label:
@@ -190,7 +191,7 @@ static func count_pill(count: int) -> PanelContainer:
 ## picture is zoomed in on the head and the view's own clip cuts the rest. (A
 ## clipping parent around the view instead leaves it blank: its picture is a
 ## CanvasGroup.)
-static func portrait(seed_value: int, display_name: String, side: float) -> PanelContainer:
+static func portrait(person: Dictionary, display_name: String, side: float) -> PanelContainer:
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = Vector2(side, side)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -202,7 +203,7 @@ static func portrait(seed_value: int, display_name: String, side: float) -> Pane
 	style.set_corner_radius_all(4)
 	style.set_content_margin_all(2)
 	frame.add_theme_stylebox_override("panel", style)
-	var config: PortraitConfig = PortraitLibrary.create_random_portrait(seed_value)
+	var config: PortraitConfig = RandomOpponentFactory.create_person_portrait(person)
 	config.display_name = display_name
 	var view := PORTRAIT_VIEW.instantiate() as PortraitView
 	view.animation_enabled = false

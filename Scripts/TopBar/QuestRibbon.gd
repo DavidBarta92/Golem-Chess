@@ -75,7 +75,12 @@ func _ready() -> void:
 	InkStampMaterial.set_anchor(self, Vector2(0.0, length))
 	mouse_entered.connect(_set_hovered.bind(true))
 	mouse_exited.connect(_set_hovered.bind(false))
+	MouseHints.set_hint_source(self, func() -> PackedStringArray:
+		return MouseHints.hint("Close" if _open else _get_open_hint()))
 	set_process(false)
+
+func _get_open_hint() -> String:
+	return "MOUSE_HINT_OPEN_QUEST"
 
 ## Takes the quest's look from a QuestStore entry.
 func configure(quest: Dictionary, is_urgent: bool) -> void:

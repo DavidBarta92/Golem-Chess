@@ -8,6 +8,7 @@
 [ext_resource type="FontFile" uid="uid://qkd6nyfjtoyf" path="res://Fonts/OLDENGL.TTF" id="5_7hptf"]
 [ext_resource type="Shader" uid="uid://cmkftqqcjg2yk" path="res://Shaders/stamp_shimmer.gdshader" id="6"]
 [ext_resource type="FontFile" uid="uid://b1beq61l8rupp" path="res://Fonts/Rosemartin.otf" id="8_5weds"]
+[ext_resource type="FontFile" uid="uid://ctxr3djh5ypbm" path="res://Fonts/StampMarks.ttf" id="9_unitmark"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_face"]
 resource_local_to_scene = true
@@ -24,7 +25,6 @@ shader_parameter/strength = 0.16
 shader_parameter/speed = 0.65
 shader_parameter/band_scale = 14.0
 shader_parameter/corner_radius = 0.075
-shader_parameter/shimmer_time = 0.0
 
 [node name="StampVisual" type="Button" unique_id=377554225]
 custom_minimum_size = Vector2(168.7, 229)
@@ -120,6 +120,17 @@ theme_override_fonts/font = ExtResource("5_7hptf")
 theme_override_font_sizes/font_size = 47
 text = "1"
 vertical_alignment = 1
+
+[node name="UnitLabel" type="Label" parent="DurationLabel" unique_id=905318466]
+auto_translate_mode = 2
+layout_mode = 1
+offset_left = 26.5
+offset_top = 1.5
+offset_right = 52.5
+offset_bottom = 41.5
+theme_override_fonts/font = ExtResource("9_unitmark")
+theme_override_font_sizes/font_size = 22
+text = "⧗"
 
 [node name="ReturnerIconLabel" type="Label" parent="." unique_id=220777662]
 visible = false

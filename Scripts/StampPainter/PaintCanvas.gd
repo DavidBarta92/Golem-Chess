@@ -82,6 +82,7 @@ func _ready() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_CROSS
+	MouseHints.set_hint_source(self, _get_mouse_hint)
 	_pixels.resize(_width * _height * 4)
 	_coverage.resize(_width * _height)
 	image = Image.create_empty(_width, _height, true, Image.FORMAT_RGBA8)
@@ -269,6 +270,16 @@ func _gui_input(event: InputEvent) -> void:
 				elif button.button_index == _active_button:
 					_end_operation(_to_image(button.position))
 			accept_event()
+
+func _get_mouse_hint() -> PackedStringArray:
+	match tool:
+		Tool.PICKER:
+			return MouseHints.hint("MOUSE_HINT_PICK_INK", "MOUSE_HINT_PICK_PAPER")
+		Tool.FILL:
+			return MouseHints.hint("MOUSE_HINT_FILL_INK", "MOUSE_HINT_FILL_PAPER")
+		Tool.ERASER:
+			return MouseHints.hint("MOUSE_HINT_ERASE", "MOUSE_HINT_ERASE")
+	return MouseHints.hint("MOUSE_HINT_DRAW_INK", "MOUSE_HINT_DRAW_PAPER")
 
 func _on_mouse_exited() -> void:
 	_mouse_inside = false

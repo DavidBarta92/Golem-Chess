@@ -169,6 +169,41 @@ func play_scripted_affix(owner_color: int, stamp_name: String, piece_pos: Vector
 	})
 	await wait_for_board()
 
+## A scripted side turns its codex to the next page, as a player would.
+## Returns once the board has shown it.
+func play_scripted_page_turn(owner_color: int) -> void:
+	GameController.send_action({
+		"type": "turn_page",
+		"player_id": BoardConfig.get_player_id_for_color(owner_color),
+	})
+	await wait_for_board()
+
+## A scripted side crowns one of its golems with its full meter. Returns once
+## the board has shown it.
+func play_scripted_crown(owner_color: int, piece_pos: Vector2) -> void:
+	GameController.send_action({
+		"type": "place_crown",
+		"player_id": BoardConfig.get_player_id_for_color(owner_color),
+		"piece_pos": piece_pos,
+	})
+	await wait_for_board()
+
+## The game as it stood in `snapshot` (an AIStateSimulator clone of the host's
+## state, taken earlier), shown at once: a turn put back. The snapshot itself
+## is left as it is, so it can be put back again.
+func restore_snapshot(snapshot: GameStateData) -> void:
+	var host = GameController.current_game_host
+	if host == null or snapshot == null:
+		return
+	var restored: GameStateData = AIStateSimulator.clone_game_state(snapshot)
+	# What the clone leaves out: the log, and the prints (the tutorial's codex
+	# has none of its own).
+	restored.match_logger = host.game_state.match_logger
+	restored.player_codex_print_pages = host.game_state.player_codex_print_pages.duplicate(true)
+	prepare_board_for_setup()
+	host.game_state = restored
+	host.broadcast_full_state()
+
 ## A scripted side's move, sent to the host. A move ends the turn.
 func play_scripted_move(owner_color: int, from_pos: Vector2, to_pos: Vector2) -> void:
 	GameController.send_action({

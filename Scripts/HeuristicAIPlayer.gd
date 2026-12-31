@@ -130,7 +130,9 @@ func choose_plan_threaded(host: NetworkGameHost, tree: SceneTree) -> Dictionary:
 	if host == null or host.game_state == null or evaluator == null:
 		return {}
 
-	var state_snapshot: GameStateData = AIStateSimulator.clone_game_state(host.game_state)
+	# Only what a player in its seat could know: no stamps on golems out of its
+	# sight, and of those only the ones a player could tell are there.
+	var state_snapshot: GameStateData = AIStateSimulator.create_view_for_player(host.game_state, player_id, BOARD_SIZE)
 	var thread_args: Dictionary = {
 		"game_state": state_snapshot,
 		"player_id": player_id,
@@ -215,7 +217,7 @@ func strip_thread_plan_values(value):
 func execute_planned_turn(host: NetworkGameHost, tree: SceneTree) -> Dictionary:
 	if planner == null:
 		return {}
-	prepare_strategy_context(host.game_state, evaluator)
+	prepare_strategy_context(AIStateSimulator.create_view_for_player(host.game_state, player_id, BOARD_SIZE), evaluator)
 	return await planner.execute_planned_turn(host, tree, player_id, evaluator, action_delay, BOARD_SIZE)
 
 func execute_sequential_turn(host: NetworkGameHost, tree: SceneTree) -> Dictionary:

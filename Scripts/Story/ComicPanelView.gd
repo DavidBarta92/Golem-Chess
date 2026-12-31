@@ -135,6 +135,25 @@ const PLACEHOLDER_UNREVEALED_ALPHA: float = 0.18
 ## (the tutorial's hand): it is drawn as painted, without the washes' ink blot,
 ## which would thin it out and bend its edge.
 @export var plain_fill: bool = false
+## How this panel's colour is painted, instead of the material every panel's
+## wash shares: a material of Shaders/ink_blot_art.gdshader. Empty for an
+## ordinary panel.
+@export var fill_material: ShaderMaterial:
+	set(value):
+		_fill_material = value
+		_apply_fill_material()
+	get:
+		return _fill_material
+## How this panel's lines are painted when they are a colour rather than black
+## ink: a material of Shaders/mainmenu_line_reveal.gdshader with its
+## watercolour on. The panel draws with a copy of its own, and the timing and
+## the colour still come from the panel. Empty for ordinary ink.
+@export var ink_material: ShaderMaterial:
+	set(value):
+		_ink_material = value
+		_apply_ink_material()
+	get:
+		return _ink_material
 
 @export_group("Flow")
 ## When on, this panel is revealed together with the one before it instead of
@@ -202,6 +221,9 @@ const PLACEHOLDER_UNREVEALED_ALPHA: float = 0.18
 ## something being switched on and off.
 @export_range(0.0, 5.0, 0.05) var glow_floor_strength: float = 0.0
 @export_range(0.2, 8.0, 0.1) var glow_period_seconds: float = 2.2
+## How much of the glow lies over the thing itself rather than around it. Lower
+## it for a painted thing whose painting should still show.
+@export_range(0.0, 1.0, 0.05) var glow_inside: float = 1.0
 
 @export_group("Disappearing")
 ## When the panel at this path starts drawing, this one fades away. Leave empty
@@ -232,6 +254,8 @@ var _feather: float = 0.03
 var _lines_rect: TextureRect
 var _fill_rect: TextureRect
 var _line_material: ShaderMaterial
+var _fill_material: ShaderMaterial
+var _ink_material: ShaderMaterial
 var _reveal_tween: Tween
 var _fill_tween: Tween
 var _is_revealing: bool = false
@@ -490,7 +514,7 @@ func _play_flourish() -> void:
 	elif pulsing_glow and _glow_overlay == null:
 		_glow_overlay = ComicPanelFlourish.start_pulse(
 			_fill_rect, glow_color, glow_strength, glow_period_seconds,
-			0.0, glow_floor_strength)
+			0.0, glow_floor_strength, glow_inside)
 
 ## Rays gathering onto the thing and the glow flashing, then the glow settling
 ## into its slow breath.
@@ -501,7 +525,7 @@ func _start_affix() -> void:
 	if pulsing_glow and _glow_overlay == null:
 		_glow_overlay = ComicPanelFlourish.start_pulse(
 			_fill_rect, glow_color, glow_strength, glow_period_seconds,
-			affix_seconds, glow_floor_strength)
+			affix_seconds, glow_floor_strength, glow_inside)
 	var art: Rect2 = get_art_rect()
 	ComicPanelFlourish.play_affix(
 		self,
@@ -575,15 +599,32 @@ func _build_layers() -> void:
 		layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	if _fill_rect.material == null and !plain_fill:
-		_fill_rect.material = FILL_MATERIAL
+	_apply_fill_material()
+	_apply_ink_material()
 
-	# Each panel animates on its own clock, so it needs its own material - a
-	# material shared through the .tscn would make every panel on the page
-	# draw in lockstep.
-	_line_material = ShaderMaterial.new()
-	_line_material.shader = LINE_REVEAL_SHADER
+func _apply_fill_material() -> void:
+	if _fill_rect == null:
+		return
+	if _fill_material != null:
+		_fill_rect.material = _fill_material
+	else:
+		_fill_rect.material = null if plain_fill else FILL_MATERIAL
+
+## Each panel animates on its own clock, so it needs its own material - a
+## material shared through the .tscn would make every panel on the page draw in
+## lockstep.
+func _apply_ink_material() -> void:
+	if _lines_rect == null:
+		return
+	if _ink_material != null:
+		_line_material = _ink_material.duplicate() as ShaderMaterial
+	else:
+		_line_material = ShaderMaterial.new()
+		_line_material.shader = LINE_REVEAL_SHADER
 	_lines_rect.material = _line_material
+	_apply_shader_parameters()
+	if Engine.is_editor_hint():
+		_show_fully_drawn()
 
 func _apply_textures() -> void:
 	if _lines_rect == null or _fill_rect == null:

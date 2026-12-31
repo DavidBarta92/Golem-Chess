@@ -73,7 +73,7 @@ Left out on purpose:
 - Text with no stamp of its own (Body, Button labels and so on), as with the
   ink stamp.
 - Things with a shader of their own, for now: the collection's set tabs, the
-  codex, the main menu's street and opponent, the logo.
+  codex, the main menu's street and opponent, the top bar's logo.
 
 ## How it works
 
@@ -114,6 +114,20 @@ neighbours from sharing a pattern.
 The edge is never moved on text: lettering samples a font atlas, and a pushed
 sample would pick up the next glyph.
 
+- **A stamp with an effect always has a pale blotch in its top right corner.**
+  The effect's postmark lies there and is dark, and so are many stamps'
+  squares, so the icon needs paper showing through under it. It is one more
+  blotch of the same kind, soft and cloudy, its border bent by the blot's own
+  noise with the stamp's own seed: it differs from stamp to stamp and looks
+  the same wherever a stamp shows. `stamp_blot_density()` in
+  `Shaders/stamp_ink_blot.gdshaderinc` draws it on the layers that have
+  `stamp_corner_blotch` on: the square and the art, which `StampVisual`'s
+  `_apply_art_state()` switches. Its place, reach and strength
+  (`STAMP_CORNER_BLOTCH_DENSITY`, where the other blotches have
+  `stamps_density`) are constants at the top of that file. Mind the reach
+  downwards: some patterns have a pale marker right under the icon (Cat),
+  which needs the ink behind it.
+
 **Adding it to something new:** a plain picture takes one of the two
 materials. A shader of its own includes `ink_blot.gdshaderinc`, passes
 `VERTEX` to the fragment in a varying, and multiplies its ink by
@@ -148,14 +162,15 @@ is that the surface is made of ink and bare paper instead of a flat fill.
 
 ### Where it is
 
-Every layer that already takes the stamps' blot, and only those - they share
-one position space, so the plates run across the stamp as one print:
+Every layer that already takes the stamps' blot but the effect's postmark, and
+only those - they share one position space, so the plates run across the
+stamp as one print:
 
 | what | how |
 | --- | --- |
 | the coloured square | the bare paper is taken out of its alpha, so the stamp's own paper shows through the gaps (`stamp_square_gradient.gdshader`) |
 | the art and the role frame | the bare paper is drawn towards the stamp's white instead, so the gaps do not show the square beneath (`stamp_art_mask.gdshader`) |
-| the name, the duration, the effect and trigger icons, a separate role frame | the same, towards white (`stamp_layer.gdshader`) |
+| the name, the duration, a separate role frame | the same, towards white (`stamp_layer.gdshader`) |
 
 **Only the square may take the paper out of its alpha.** Everything else lies
 over the square's ink, where letting the gaps through would show that ink, not
@@ -164,6 +179,12 @@ would disappear altogether.
 
 Left out, as with the blot: the stamp's paper face, the pattern's markers,
 the foil's tint and shine.
+
+Left out though it takes the blot: **the effect's postmark** in the top right
+corner, which is the effect icon and the trigger's ring. A postmark is stamped
+on by hand after the printing, and its thin dark lines did not read through
+the dots. They share `stamp_layer.gdshader` with the lettering, so
+`StampVisual._ready()` turns `printed_through_screen` off on those two.
 
 **A foil on the white parts lifts the screen off itself.** A foil is stamped
 over the print, not printed through the screen with it, so on a print whose
@@ -396,6 +417,7 @@ lightens it towards the paper.
 | every portrait (match, dialogue, Bourse, settings) | `portrait_watercolour.tres` on the portrait's CanvasGroup (`PortraitView.update_picture_group`): the finished picture, so the rims fall where hair meets skin | the portrait's own units (449 x 178 picture) |
 | the pack opening: the pack's printed face and the torn strip | `pack_front_surface.gdshaderinc`, on the albedo before the foil | the pack art's texels (1062 wide) |
 | the main menu's opponent walking up to the window | `mainmenu_opponent_arrival.gdshader`, after its arrival blur and paint | page units |
+| the story's title card, "Golem" before Boss 2 (`ch00_bridge_p01`) | one material per layer: `watercolour_title_brush.tres` (the brushed letters, in `mainmenu_line_reveal.gdshader`), `watercolour_title_wash.tres` (the grey wash under them) and `watercolour_title_star.tres`; see *The title card* | page units |
 | the large piece beside the board when a piece or stamp is hovered | `watercolour_piece.tres` (no blot, the board's calm patches, so it matches the pieces on the board), set in `StampHoverPreviewController.create_piece_preview` | page units |
 
 The board is painted on the screen, in one pass over the board and a margin
@@ -416,6 +438,34 @@ too light, and the patches came out twice as strong.
 
 Not painted: the interface (clock, counters, the codex, icons) and the stamps
 (they are printed, not painted). The main menu's street is bare paper.
+
+### The title card
+
+The title's letters are line art: they write themselves through
+`mainmenu_line_reveal.gdshader`. So that shader can paint its ink as
+watercolour too, with the same values as the fills. It is off by default,
+because every other line is black ink, which the watercolour leaves alone.
+
+A comic panel takes materials of its own through `ComicPanelView.ink_material`
+(its lines) and `fill_material` (its colour); the title's two panels are the
+only ones that do. The panel draws its lines with a copy of the material, so
+after changing `watercolour_title_brush.tres` reopen the page to see it.
+
+- The letters are dark, and a dark colour takes about a quarter of the flow,
+  so their `flow` is several times the pictures'.
+- The star has no ink blot: its wandering edge pushed it out from under its own
+  glow, and slivers of orange showed at the tips.
+- The star's glow used to fill it with flat yellow. `glow_inside` on its panel
+  keeps most of the glow around it once it has arrived, so its paint shows.
+
+**The logo as a picture.** `Docs/Logo/golem_logo_watercolour.png` is the same
+lettering on transparency, about 3840 pixels wide, drawn from the logo's SVG
+with the page's own materials. The game does not use it. After changing the
+look, write it again (it needs a window, so not `--headless`):
+
+```
+Godot --path . --script tools/export_title_logo.gd -- [out.png] [scale]
+```
 
 ### Tuning
 

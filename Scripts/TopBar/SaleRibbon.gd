@@ -25,5 +25,8 @@ func configure_sale(lot: Dictionary, item_id: String) -> void:
 	_refresh_length()
 	_refresh_sway()
 
+func _get_open_hint() -> String:
+	return "MOUSE_HINT_OPEN_SALE"
+
 func _waits_to_be_claimed() -> bool:
 	return true

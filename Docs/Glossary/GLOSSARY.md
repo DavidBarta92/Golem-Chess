@@ -1,8 +1,8 @@
 # Glossary
 
 The game's own words (Returner, crown point, frozen …) are underlined in a
-description, and hovering one opens a small box that explains it. So far only
-in a match, in the info on the right side.
+description, and hovering one opens a small box that explains it: in a match,
+in the info on the right side, and in Grandpa's lines in the tutorial.
 
 | | |
 | --- | --- |
@@ -17,6 +17,8 @@ its underlines by itself:
 
 - a stem matches from the start of a word and takes its ending along
   (`kódex` → *kódexedbe*); the longest stem wins;
+- a stem ending in `=` matches only the whole word (`jelek=` finds *jelek*,
+  not *jelekre*; `number=` not *numbered*);
 - only the first place a term is in gets the underline, and one in bold comes
   before an earlier plain one.
 
@@ -27,6 +29,17 @@ sentences at most, and check it against the rules in the code.
 **In another scene:** use a `GlossaryLabel` and pass `true` to
 `to_bbcode()`. Only where the description stays up while the cursor goes over
 to it: elsewhere the underline promises something out of reach.
+
+**In the tutorial** the dialogue marks the words itself
+(`DialoguePanel.enable_glossary()`), with some terms more that only the tutorial
+uses (`Glossary.TUTORIAL_TERMS`: sigillum, marks, ability, base line, and "your
+throne" and the like, which mean one player's only), and the
+cursor on a word also lights up what it means, with a pulsing yellow glow.
+Three more, the kinds of marks, are linked by the lines themselves
+(`Glossary.LINKED_TERMS`). See
+[Docs/Tutorial/TUTORIAL.md](../Tutorial/TUTORIAL.md). A change to a stem
+reaches the stamp descriptions too: `tools/tutorial_check/lines.gd --stamps`
+shows what is underlined where.
 
 ## Getting to the words in a match
 
@@ -63,8 +76,17 @@ golem is picked to move, and while a right-click pattern is up.
   `base_reached` win in them keep that name, so old and new logs read as one
   (only `effect_type` reads `move_base` before and `move_throne` after), and a
   quest saved with the `move_base` effect turns into `move_throne`
-  (`QuestCondition.EFFECT_RENAMES`). The **base line** is the home row. Its stems
-  are "trónod" and "trónj": "trón" would underline Prince's "trónörökös" too.
+  (`QuestCondition.EFFECT_RENAMES`). The throne's stems are "trónod", "trónj",
+  "trónom", "trónra" and "trónon": "trón" would underline Prince's
+  "trónörökös" too. The **base line** (alapvonal) is the home row.
+- **korona / crown**: the English stems are "is crowned", "crowned golem" and
+  the whole word "crown"; a bare "crown" would underline Saturn's "Crowned
+  with rings".
 - **leütik / captured**, never "elesik / falls".
+- **pajzs / shield**: the uncapturable effect since December 2026 - one blow
+  or one blast breaks it, a stamp gives it once. The code, the `effect_type`
+  and the icons keep the name `uncapturable`, and so does the term
+  (`GLOSSARY_UNCAPTURABLE`); the texts no longer say "nem üthető / cannot be
+  captured".
 - **lefagyaszt / freezes** is only the frozen squares' effect; a golem that has
   just been stamped or crowned "cannot move this turn".

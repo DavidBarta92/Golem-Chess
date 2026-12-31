@@ -19,6 +19,7 @@ const DEFAULT_INVALID_TEXTURE = preload("res://Assets/stamp_pattern_invalid.svg"
 const DEFAULT_FROZEN_TEXTURE = preload("res://Assets/stamp_pattern_frozen.svg")
 const DEFAULT_THRONE_TEXTURE = preload("res://Assets/stamp_pattern_throne.svg")
 const DEFAULT_BOMB_TEXTURE = preload("res://Assets/stamp_pattern_bomb.svg")
+const DEFAULT_DURATION_DOWN_TEXTURE = preload("res://Assets/stamp_pattern_duration_down.svg")
 
 @export_group("Marker Textures")
 @export var guide_texture: Texture2D = DEFAULT_MOVE_ONLY_TEXTURE
@@ -30,6 +31,8 @@ const DEFAULT_BOMB_TEXTURE = preload("res://Assets/stamp_pattern_bomb.svg")
 @export var frozen_texture: Texture2D = DEFAULT_FROZEN_TEXTURE
 @export var throne_texture: Texture2D = DEFAULT_THRONE_TEXTURE
 @export var bomb_texture: Texture2D = DEFAULT_BOMB_TEXTURE
+## The squares whose enemy stamps lose a count (decrease_enemy_durations).
+@export var duration_down_texture: Texture2D = DEFAULT_DURATION_DOWN_TEXTURE
 
 @export_group("Marker Colors")
 @export var active_color: Color = Color(1.0, 1.0, 1.0, 1.0)
@@ -39,6 +42,7 @@ const DEFAULT_BOMB_TEXTURE = preload("res://Assets/stamp_pattern_bomb.svg")
 @export var frozen_color: Color = Color(0.16, 0.5, 1.0, 1.0)
 @export var base_color: Color = Color(1.0, 0.84, 0.12, 1.0)
 @export var bomb_color: Color = Color(1.0, 0.36, 0.08, 1.0)
+@export var duration_down_color: Color = Color(0.66, 0.44, 1.0, 1.0)
 @export var center_color: Color = Color(0.08, 0.08, 0.08, 0.9)
 @export var guide_color: Color = Color(0.42, 0.48, 0.46, 0.5)
 
@@ -85,9 +89,11 @@ func set_marker_color_override(value: Color) -> void:
 	marker_color_override = value
 	queue_redraw()
 
-func set_shimmer_time(value: float) -> void:
+# How the stamp faces the light (StampVisual._get_sheen_view), which the markers' shimmer
+# follows.
+func set_sheen_view(view: Vector2) -> void:
 	if pattern_shimmer_material != null:
-		pattern_shimmer_material.set_shader_parameter("shimmer_time", value)
+		pattern_shimmer_material.set_shader_parameter("sheen_view", view)
 
 func set_shimmer_space(origin: Vector2, visual_size: Vector2) -> void:
 	if pattern_shimmer_material == null:
@@ -131,7 +137,24 @@ static func shows_effect_pattern(stamp: Stamp) -> bool:
 		StampEffect.TYPE_FROZEN_SQUARES,
 		StampEffect.TYPE_MOVE_THRONE,
 		StampEffect.TYPE_BOMB,
+		# Only the enemy stamps on its squares lose a count
+		# (StampEffectResolver.duration_effect_uses_area).
+		StampEffect.TYPE_DECREASE_ENEMY_DURATIONS,
 	]
+
+## Where the marks of the movement pattern are drawn, as rects in this view's
+## own pixels, a square's worth each: all of them, or only those of
+## `movement_types` (StampEffect.MOVEMENT_*).
+func get_mark_rects(movement_types: Array = []) -> Array[Rect2]:
+	var cell_size: float = minf(size.x, size.y) / float(GRID_SIZE)
+	var origin: Vector2 = (size - Vector2.ONE * cell_size * GRID_SIZE) * 0.5
+	var rects: Array[Rect2] = []
+	for row in range(GRID_SIZE):
+		for col in range(GRID_SIZE):
+			var movement_type: int = _get_pattern_value(movement_pattern, row, col)
+			if movement_type != StampEffect.MOVEMENT_NONE and (movement_types.is_empty() or movement_types.has(movement_type)):
+				rects.append(Rect2(origin + Vector2(col, row) * cell_size, Vector2.ONE * cell_size))
+	return rects
 
 func _get_pattern_value(pattern: Array, row: int, col: int) -> int:
 	if row < 0 or row >= pattern.size():
@@ -162,6 +185,8 @@ func _draw_effect_marker(center: Vector2, cell_size: float) -> void:
 			_draw_marker_texture(throne_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(base_color))
 		StampEffect.TYPE_BOMB:
 			_draw_marker_texture(bomb_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(bomb_color))
+		StampEffect.TYPE_DECREASE_ENEMY_DURATIONS:
+			_draw_marker_texture(duration_down_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(duration_down_color))
 		_:
 			_draw_marker_texture(active_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(active_color))
 

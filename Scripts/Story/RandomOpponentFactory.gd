@@ -10,11 +10,17 @@ class_name RandomOpponentFactory
 
 const NAMES_PATH: String = "res://Data/random_opponent_names.json"
 const FALLBACK_SURNAMES: Array[String] = ["Kovács", "Nagy", "Szabó"]
-const FALLBACK_GIVEN_NAMES: Array[String] = ["Anna", "Péter", "Réka"]
+const FALLBACK_GIVEN_NAMES: Dictionary = {
+	PortraitLibrary.GENDER_FEMALE: ["Anna", "Réka"],
+	PortraitLibrary.GENDER_MALE: ["Péter"],
+}
 
 static var _surnames: Array[String] = []
-static var _given_names: Array[String] = []
+# Gender -> its given names.
+static var _given_names: Dictionary = {}
 static var _names_loaded: bool = false
+# The faces made last, the newest at the end, so they do not come right back.
+static var _recent_faces: Array = []
 
 ## `seed` makes the whole opponent reproducible (name, face and deck together);
 ## pass 0 for a fresh one every call.
@@ -25,10 +31,10 @@ static func create(difficulty_level: int, seed: int = 0) -> Dictionary:
 	else:
 		rng.randomize()
 
-	var person: Dictionary = create_person(rng)
+	var person: Dictionary = create_person(rng, seed == 0)
 	var opponent_name: String = format_name(str(person["surname"]), str(person["given_name"]))
 
-	var portrait: PortraitConfig = PortraitLibrary.create_random_portrait(int(person["portrait_seed"]))
+	var portrait: PortraitConfig = create_person_portrait(person)
 	portrait.display_name = opponent_name
 
 	var deck: DeckDefinition = DeckDefinitionLibrary.pick_random_deck(rng)
@@ -42,18 +48,38 @@ static func create(difficulty_level: int, seed: int = 0) -> Dictionary:
 		"difficulty_level": GameConfig.clamp_ai_difficulty_level(difficulty_level),
 	}
 
-## Somebody the game makes up - a filler opponent, a Bourse buyer or seller:
-## the parts of a name and the seed of a face (PortraitLibrary.create_random_portrait).
-## Keep the parts rather than the joined name, so the name follows the language.
-static func create_person(rng: RandomNumberGenerator) -> Dictionary:
+## Somebody the game makes up - a filler opponent, a Bourse buyer or seller: a
+## man or a woman first, then a name and a face to match. The face is kept by its
+## parts, so it stays when new parts are drawn (create_person_portrait).
+## Keep the parts of the name rather than the joined one, so it follows the
+## language. With `avoid_recent` off only `rng` decides.
+static func create_person(rng: RandomNumberGenerator, avoid_recent: bool = true) -> Dictionary:
 	_ensure_names_loaded()
-	var surname: String = _pick(rng, _surnames)
-	var given_name: String = _pick(rng, _given_names)
+	var recent: Array = _recent_faces if avoid_recent else []
+	var gender: String = PortraitLibrary.pick_gender(rng, recent)
+	var face: Dictionary = PortraitLibrary.random_face(rng, gender, recent)
+	if avoid_recent:
+		_recent_faces.append(face)
+		if _recent_faces.size() > PortraitLibrary.RECENT_FACES:
+			_recent_faces.pop_front()
 	return {
-		"surname": surname,
-		"given_name": given_name,
+		"surname": _pick(rng, _surnames),
+		"given_name": _pick(rng, _given_names[gender]),
+		"gender": gender,
+		"portrait": face,
 		"portrait_seed": int(rng.randi()),
 	}
+
+## The face of someone create_person made. A person saved before people had a
+## gender has only a seed; the given name tells the gender then.
+static func create_person_portrait(person: Dictionary) -> PortraitConfig:
+	var seed: int = int(person.get("portrait_seed", 1))
+	var face = person.get("portrait", null)
+	if face is Dictionary:
+		return PortraitLibrary.create_portrait_from_face(face, seed)
+	_ensure_names_loaded()
+	var is_woman: bool = str(person.get("given_name", "")) in _given_names[PortraitLibrary.GENDER_FEMALE]
+	return PortraitLibrary.create_random_portrait(seed, PortraitLibrary.GENDER_FEMALE if is_woman else PortraitLibrary.GENDER_MALE)
 
 ## In the order of the game's language: Hungarian puts the surname first
 ## ("KovĂˇcs Anna"), the others the given name ("Anna KovĂˇcs").
@@ -68,7 +94,8 @@ static func _ensure_names_loaded() -> void:
 		return
 	_names_loaded = true
 	_surnames.assign(FALLBACK_SURNAMES)
-	_given_names.assign(FALLBACK_GIVEN_NAMES)
+	for gender in FALLBACK_GIVEN_NAMES:
+		_given_names[gender] = _string_list(FALLBACK_GIVEN_NAMES[gender])
 
 	if !FileAccess.file_exists(NAMES_PATH):
 		push_warning("RandomOpponentFactory: %s is missing; using fallback names." % NAMES_PATH)
@@ -82,11 +109,14 @@ static func _ensure_names_loaded() -> void:
 		return
 
 	var surnames: Array[String] = _string_list(parsed.get("surnames", []))
-	var given_names: Array[String] = _string_list(parsed.get("given_names", []))
 	if !surnames.is_empty():
 		_surnames = surnames
-	if !given_names.is_empty():
-		_given_names = given_names
+	var given_names = parsed.get("given_names", {})
+	if given_names is Dictionary:
+		for gender in _given_names:
+			var names: Array[String] = _string_list(given_names.get(gender, []))
+			if !names.is_empty():
+				_given_names[gender] = names
 
 static func _string_list(raw_value) -> Array[String]:
 	var output: Array[String] = []

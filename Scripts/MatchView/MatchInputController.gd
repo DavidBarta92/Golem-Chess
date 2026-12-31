@@ -62,6 +62,8 @@ func select_piece_for_action(piece_pos: Vector2) -> bool:
 	match_board.state = true
 	match_board.piece_selected.emit(piece_pos, player_id)
 	show_options()
+	if !match_board.state:
+		match_board.player_action_refused.emit("select", {"pos": piece_pos})
 	return match_board.state
 
 func try_move_selected_piece(target_pos: Vector2) -> bool:
@@ -187,7 +189,10 @@ func handle_input(event: InputEvent) -> void:
 						clear_piece_selection()
 						select_piece_for_action(clicked_pos)
 					else:
+						var from_pos: Vector2 = match_board.selected_piece
 						clear_piece_selection()
+						if clicked_pos != from_pos:
+							match_board.player_action_refused.emit("move", {"from": from_pos, "to": clicked_pos})
 
 ## The whole pattern of the piece on `board_pos`, either side's and in either
 ## side's turn: the marks of its stamp on the squares around it, the moves it
@@ -227,6 +232,49 @@ func clear_piece_pattern() -> void:
 	match_board.hovered_piece = invalid_board_pos
 	match_board.get_stamp_hover_preview_controller().hide()
 	match_board.clear_hover_highlighted_piece()
+
+## What the mouse buttons do where the cursor is (MouseHints), by the same
+## rules as handle_input(). A piece hidden from this player gives nothing away:
+## its square reads as an empty one.
+func get_mouse_hint(hovered: Control, control_hint: PackedStringArray) -> PackedStringArray:
+	if hovered is StampVisual:
+		return MouseHints.hint("MOUSE_HINT_ONTO_GOLEM") if hovered.draggable and !hovered.face_down else control_hint
+	if hovered != null or match_board.game_over or match_board.get_stamp_hover_preview_controller().has_cursor():
+		return control_hint
+	var board_pos: Vector2 = match_board.get_mouse_board_position()
+	if !MoveRules.is_valid_position(board_pos) or match_board.board_tiles_node == null or !match_board.get_board_explainer().is_in_sight(match_board.board_tiles_node):
+		return control_hint
+
+	var piece: Piece = match_board.piece_objects.get(board_pos, null) as Piece
+	if piece != null and piece.hidden_from_viewer:
+		piece = null
+	var right: String = ""
+	if piece != null and piece.affixed_stamp != null:
+		right = "MOUSE_HINT_HIDE_MOVES" if board_pos == _pattern_pos else "MOUSE_HINT_SHOW_MOVES"
+	return MouseHints.hint(_get_left_click_hint(board_pos, piece), right)
+
+func _get_left_click_hint(board_pos: Vector2, piece: Piece) -> String:
+	if !match_board.can_control_current_turn() or match_board.get_turn_action_state_controller().has_moved_piece_this_turn(match_board.get_controllable_color()):
+		return ""
+	var player_id: int = match_board.get_own_player_id()
+	# With a golem picked, or its pattern shown, a lit square is a move of it.
+	var mover: Vector2 = match_board.selected_piece if match_board.state else _pattern_pos
+	if mover != invalid_board_pos and match_board.moves.has(board_pos) and match_board.can_player_control_piece_at(mover, player_id):
+		return "MOUSE_HINT_CAPTURE" if piece != null and piece.color != match_board.get_controllable_color() else "MOUSE_HINT_MOVE"
+	if match_board.state and board_pos == match_board.selected_piece:
+		return "MOUSE_HINT_DESELECT"
+	if piece != null and match_board.can_player_control_piece_at(board_pos, player_id) and _can_select(board_pos, player_id):
+		return "MOUSE_HINT_SELECT"
+	return "MOUSE_HINT_DESELECT" if match_board.state else ""
+
+func _can_select(board_pos: Vector2, player_id: int) -> bool:
+	if match_board.get_local_gameplay_controller().get_moves(board_pos).is_empty():
+		return false
+	return match_board.get_tutorial_match_adapter().is_action_allowed(match_board.TUTORIAL_ACTION_SELECT_PIECE, {
+		"owner_color": match_board.get_controllable_color(),
+		"player_id": player_id,
+		"piece_pos": board_pos,
+	})
 
 func send_move_action(from_pos: Vector2, to_pos: Vector2) -> void:
 	if !match_board.get_tutorial_match_adapter().is_action_allowed(match_board.TUTORIAL_ACTION_MOVE_PIECE, {
@@ -390,7 +438,8 @@ func show_options() -> void:
 	show_hover_piece_details(match_board.selected_piece)
 
 func show_dots(source_pos: Vector2 = Vector2(-1, -1)) -> void:
-	match_board.get_board_marker_controller().show_dots(match_board.moves, source_pos)
+	var blocked: Array[Vector2] = match_board.get_local_gameplay_controller().get_hidden_blocked_moves(source_pos, match_board.moves) if MoveRules.is_valid_position(source_pos) else []
+	match_board.get_board_marker_controller().show_dots(match_board.moves, source_pos, blocked)
 
 func delete_dots() -> void:
 	# The pattern's marks are among them.

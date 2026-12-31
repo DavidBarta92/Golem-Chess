@@ -409,6 +409,10 @@ func handle_move_piece(action: Dictionary):
 		push_warning("Invalid move.")
 		return
 
+	if MoveRules.is_shield_strike_target(game_state.get_piece(to_pos), StampEffectResolver.get_color_for_player_id(player_id)):
+		handle_shield_strike(player_id, piece, from_pos, to_pos)
+		return
+
 	var captured_piece = game_state.get_piece(to_pos)
 	var captured_returner: bool = is_returner_piece(captured_piece)
 	var captured_piece_owner_player_id: int = BoardConfig.get_player_id_for_color(captured_piece.color) if captured_piece != null else -1
@@ -507,6 +511,30 @@ func handle_move_piece(action: Dictionary):
 	log_turn_snapshot("after_move")
 
 	DebugLog.info("Move complete. Ending turn for player: %s" % game_state.current_turn_player)
+	end_current_turn()
+
+## A strike on a shielded golem: the shield breaks and the striker stays on its
+## own square. It is the turn's move all the same - the stamp gives a step for
+## it and may run out with it - but neither stamp's capture or move effect goes
+## off: nothing was taken, and the striker went nowhere.
+func handle_shield_strike(player_id: int, piece: Piece, from_pos: Vector2, to_pos: Vector2) -> void:
+	var target: Piece = game_state.get_piece(to_pos)
+	var move_log_context: Dictionary = create_move_log_context(player_id, from_pos, to_pos, piece, null)
+	var striker_visible_to_enemy: bool = !StampEffectResolver.piece_has_affixed_effect(piece, StampEffect.TYPE_INVISIBLE_TO_ENEMY)
+	target.break_shield()
+	record_last_move(player_id, from_pos, to_pos, striker_visible_to_enemy, null)
+	game_state.last_move["shield_strike"] = true
+	DebugLog.info("Shield broken at %s by the golem on %s." % [to_pos, from_pos])
+
+	consume_moved_piece_duration(player_id, piece, from_pos)
+	if game_state.game_over:
+		log_move_result(move_log_context, game_state.win_condition)
+		broadcast_full_state()
+		return
+
+	log_move_result(move_log_context, "")
+	game_state.moved_piece_this_turn[player_id] = true
+	log_turn_snapshot("after_move")
 	end_current_turn()
 
 func handle_end_turn(action: Dictionary):
@@ -793,6 +821,9 @@ func record_last_move(player_id: int, from_pos: Vector2, to_pos: Vector2, visibl
 		"player_id": player_id,
 		"piece_color": StampEffectResolver.get_color_for_player_id(player_id),
 		"visible_to_enemy": visible_to_enemy,
+		# Tells this move from an earlier one just like it: a strike leaves
+		# every piece where it was, so the board alone cannot.
+		"move_id": state_revision,
 	}
 	if captured_piece != null:
 		game_state.last_move["captured_piece_color"] = captured_piece.color

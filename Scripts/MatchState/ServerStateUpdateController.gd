@@ -8,6 +8,13 @@ func configure(config: Dictionary) -> void:
 ## The host's own board and a remote client's board both come through here, so
 ## a field the host adds to the state reaches both views or neither.
 func apply_state_data(state_data: Dictionary) -> void:
+	# A state can still come for a match that has just been left: the computer
+	# finishing its turn on the host while the scene changes. The board has
+	# nothing to show it on by then - without the screen it cannot even place
+	# its interface - so it is dropped, here and after update_from_server_state()
+	# has waited for the animations.
+	if match_board == null or !match_board.is_inside_tree():
+		return
 	var pieces_data: Dictionary = {}
 	for piece_value in state_data.get("pieces", []):
 		var piece_data: Dictionary = piece_value
@@ -22,6 +29,7 @@ func apply_state_data(state_data: Dictionary) -> void:
 			"respawn_cooldown_turns": int(piece_data.get("respawn_cooldown_turns", 0)),
 			"hidden_from_viewer": bool(piece_data.get("hidden_from_viewer", false)),
 			"protection_turns_remaining": int(piece_data.get("protection_turns_remaining", -1)),
+			"shield_up": bool(piece_data.get("shield_up", false)),
 			"has_crown": bool(piece_data.get("has_crown", false)),
 		}
 	match_board.get_crown_controller().apply_state_from_server(
@@ -96,6 +104,8 @@ func update_from_server_state(
 	player_hand_prints: Dictionary = {}
 ) -> void:
 	await wait_for_active_state_visual_animations()
+	if match_board == null or !match_board.is_inside_tree():
+		return
 
 	var previous_piece_visual_state: Dictionary = match_board.get_piece_texture_resolver().get_piece_visual_state_snapshot()
 	var previous_hidden_stamp_counts: Dictionary = match_board.hidden_stamp_counts.duplicate()
@@ -190,10 +200,23 @@ func update_from_server_state(
 		match_board.should_skip_visual_animations(),
 		match_board.piece_move_animation_enabled and match_board.is_inside_tree()
 	)
+	# A strike and an unseen golem's crown leave nothing on the board to tell
+	# them from the last state, which may already have shown them: only a move
+	# that differs from the one before is new.
+	var leaves_no_trace: bool = bool(state_piece_move_animation.get("shield_strike", false)) or bool(state_piece_move_animation.get("crown_only", false))
+	if leaves_no_trace and previous_last_move == match_board.current_last_move:
+		state_piece_move_animation = {}
+	# The golem whose step the move itself used, shown with the move: a striker
+	# that hit a shield is still on its own square.
+	var moved_piece_pos: Vector2 = BoardConfig.value_to_vector2(state_piece_move_animation.get("to", match_board.INVALID_BOARD_POS), match_board.INVALID_BOARD_POS)
+	if bool(state_piece_move_animation.get("shield_strike", false)):
+		moved_piece_pos = BoardConfig.value_to_vector2(state_piece_move_animation.get("from", match_board.INVALID_BOARD_POS), match_board.INVALID_BOARD_POS)
+		# The shield it broke stays up for the blow to land on.
+		match_board.get_piece_display_controller().hold_shield_for_strike(BoardConfig.value_to_vector2(state_piece_move_animation.get("to", match_board.INVALID_BOARD_POS), match_board.INVALID_BOARD_POS))
 	var state_duration_change_animations: Array[Dictionary] = match_board.get_match_state_sync_controller().collect_state_duration_change_animations(
 		previous_piece_visual_state,
 		match_board.piece_objects,
-		BoardConfig.value_to_vector2(state_piece_move_animation.get("to", match_board.INVALID_BOARD_POS), match_board.INVALID_BOARD_POS),
+		moved_piece_pos,
 		match_board.has_received_server_state,
 		match_board.should_skip_visual_animations(),
 		stamp_expiration_events

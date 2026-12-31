@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://bgvpj6vuqpe0i" path="res://Assets/black_knight.png" id="1_ajfhw"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="2_uqg4l"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_0xsql"]
+[ext_resource type="Texture2D" uid="uid://dfphyky5j2hp3" path="res://Assets/Stamps/Structures/castle.png" id="4_0xsql"]
 [ext_resource type="Resource" uid="uid://bb2e5tkk4dghh" path="res://PieceVisualSets/Structures/castle.tres" id="4_pvis"]
 
 [resource]
@@ -12,10 +13,15 @@ stamp_code = "castle"
 Set = "Structures"
 duration = 2
 estimated_value = 18.89
+stamp_art = ExtResource("4_0xsql")
 piece_visuals = ExtResource("4_pvis")
 white_piece_texture = ExtResource("3_0xsql")
 black_piece_texture = ExtResource("1_ajfhw")
 description = "No special effect."
-square_color_a = Color(0.23921569, 0.1764706, 0.18039216, 1)
-square_color_b = Color(0.23921569, 0.1764706, 0.18039216, 1)
+square_color_a = Color(0.6117647, 0.9372549, 1, 1)
+square_color_b = Color(0.24313726, 0.7137255, 1, 1)
+name_color = Color(0.6784314, 0.4509804, 0.99215686, 1)
+duration_color = Color(0.6784314, 0.4509804, 0.99215686, 1)
+duration_outline_color = Color(0.6784314, 0.4509804, 0.99215686, 1)
+marker_color = Color(0.6784314, 0.4509804, 0.99215686, 1)
 movement_pattern = Array[Array]([[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 0, 1, 0], [0, 2, 2, 2, 0], [0, 0, 0, 0, 0]])

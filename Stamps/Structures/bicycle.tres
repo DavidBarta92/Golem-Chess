@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://bgvpj6vuqpe0i" path="res://Assets/black_knight.png" id="1_ows3t"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="2_pbxup"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_dl7c8"]
+[ext_resource type="Texture2D" uid="uid://c0u6jy4wtoff7" path="res://Assets/Stamps/Structures/bicycle.png" id="4_dl7c8"]
 [ext_resource type="Resource" uid="uid://bjfavu1qmiqdn" path="res://PieceVisualSets/Structures/bicycle.tres" id="4_pvis"]
 
 [resource]
@@ -12,11 +13,15 @@ stamp_code = "bicycle"
 role = 3
 Set = "Structures"
 estimated_value = 32.44
+stamp_art = ExtResource("4_dl7c8")
 piece_visuals = ExtResource("4_pvis")
 white_piece_texture = ExtResource("3_dl7c8")
 black_piece_texture = ExtResource("1_ows3t")
 description = "No special effect."
 effect_type = "gain_crown_point"
-square_color_a = Color(0.5568628, 0.90588236, 0.80784315, 1)
-square_color_b = Color(0.5568628, 0.90588236, 0.80784315, 1)
-movement_pattern = [[1, 0, 2, 0, 1], [0, 0, 0, 0, 0], [2, 0, 0, 0, 2], [0, 0, 0, 0, 0], [1, 0, 2, 0, 1]]
+square_color_a = Color(0.30980393, 0.49803922, 0.7137255, 1)
+square_color_b = Color(0.2901961, 0.47843137, 0.69411767, 1)
+name_color = Color(1, 1, 1, 1)
+duration_color = Color(0, 0, 0, 1)
+marker_color = Color(1, 1, 1, 1)
+movement_pattern = Array[Array]([[1, 0, 2, 0, 1], [0, 0, 0, 0, 0], [2, 0, 0, 0, 2], [0, 0, 0, 0, 0], [1, 0, 2, 0, 1]])

@@ -11,6 +11,10 @@ shader_type canvas_item;
 #include "res://Shaders/stamp_ink_blot.gdshaderinc"
 #include "res://Shaders/stamp_halftone.gdshaderinc"
 
+// Off on the effect's postmark: it is stamped on by hand after the printing, and
+// its fine lines have to read.
+uniform bool printed_through_screen = true;
+
 void vertex() {
 	foil_stamp_uv = foil_stamp_uv_of(VERTEX);
 	stamp_blot_position = stamp_blot_position_of(VERTEX);
@@ -24,7 +28,9 @@ void fragment() {
 	// pale lettering - which separates to almost no ink - would disappear.
 	vec3 drawn = color.rgb;
 	vec4 printed = stamp_halftone_ink(color.rgb, stamp_blot_position);
-	color.rgb = mix(vec3(1.0), printed.rgb, printed.a);
+	if (printed_through_screen) {
+		color.rgb = mix(vec3(1.0), printed.rgb, printed.a);
+	}
 	color.a *= stamp_blot_density(stamp_blot_position);
 	// A foil on the white parts is laid over the print, so white lettering and
 	// icons keep their own edges rather than taking the screen's dots.

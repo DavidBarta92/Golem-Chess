@@ -56,6 +56,10 @@ func set_draggable(value: bool) -> void:
 func is_full() -> bool:
 	return rim != null and rim.is_ring_ready()
 
+func get_mouse_hint() -> PackedStringArray:
+	var on_crown: bool = draggable and is_full() and get_crown_rect().grow(4.0).has_point(get_local_mouse_position())
+	return MouseHints.hint("MOUSE_HINT_ONTO_GOLEM" if on_crown else "")
+
 func is_dragging() -> bool:
 	return _dragging
 

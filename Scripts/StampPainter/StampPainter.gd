@@ -84,6 +84,7 @@ var message: String = ""
 var open_dialog: FileDialog
 
 func _ready() -> void:
+	add_to_group(MouseHints.SOURCE_GROUP)
 	canvas.palette = Palette.all_colors()
 	canvas.ink_color = Palette.ink(Palette.DEFAULT_PAIR)
 	canvas.paper_color = Palette.paper(Palette.DEFAULT_PAIR)
@@ -155,6 +156,7 @@ func _build_palette() -> void:
 			swatch.add_theme_stylebox_override("panel", _swatch_style(color))
 			swatch.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			swatch.gui_input.connect(_on_swatch_input.bind(color))
+			MouseHints.set_hint(swatch, "MOUSE_HINT_PICK_INK", "MOUSE_HINT_PICK_PAPER")
 			palette_grid.add_child(swatch)
 
 func _swatch_style(color: Color) -> StyleBoxFlat:
@@ -314,6 +316,14 @@ func _on_image_changed() -> void:
 func _on_cursor_moved(image_position: Vector2i, inside: bool) -> void:
 	cursor_text = "%d, %d" % [image_position.x, image_position.y] if inside else ""
 	_update_status()
+
+## The mouse hint (MouseHints) stands clear of the status line at the foot of
+## the screen.
+func get_mouse_hint_lift() -> float:
+	return status_label.size.y
+
+func get_mouse_hint(_hovered: Control, control_hint: PackedStringArray) -> PackedStringArray:
+	return control_hint
 
 func _on_swatch_input(event: InputEvent, color: Color) -> void:
 	var button := event as InputEventMouseButton

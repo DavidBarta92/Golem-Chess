@@ -54,6 +54,29 @@ The overlay hangs its layer on whatever Control it is given (`collection`). That
 Control also lends it its theme, so the handover beat sets the collection's theme
 on itself first.
 
+## Stamps handed over without a pack
+
+After Boss 1 Grandpa gives the player his fifteen stamps on a reward screen
+(`CardFlipPresenter` in `Scenes/Reward/Reward01GrandpaDeck.tscn`). They are the
+player's already, so the overlay only shows them, in three steps:
+
+1. `prepare_handed_stamps` builds them unseen.
+2. `lay_handed_stamps` puts them down in a pile, face down, beside Grandpa. The
+   overlay lets the mouse through, so his words can be read and clicked on.
+3. `deal_handed_stamps`, after his last word, brings the dark up and deals the
+   pile onto the table. From here it is the `rewards` state of a pack: the same
+   hint, turning, description and last click. It closes as a handed pack does.
+
+What a table of more than four stamps turned by hand does differently:
+
+- **The light**: a `HintGlow` behind the first stamp shows that it wants a click
+  (`PackRewardTable.inviting`, on only here). It goes out with the first click,
+  and comes back on the next stamp when the player stops for
+  `INVITE_IDLE_SECONDS`.
+- **No names under the stamps**: there is no room. The name heads the description.
+- **The description stands beside the table**, level with the stamp, not over the
+  stamps still to be turned.
+
 ## Keeping it smooth
 
 The player must never see a stop, least of all when the mouse comes down on a pack.

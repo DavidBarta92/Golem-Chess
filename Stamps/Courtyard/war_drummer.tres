@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://bkmfcu7ay8wvw" path="res://Assets/Stamps/Courtyard/wardrummer_1.png" id="3_al1pk"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_white"]
 [ext_resource type="Resource" uid="uid://bgb1463vhjmbb" path="res://PieceVisualSets/Courtyard/war_drummer.tres" id="9_pvis"]
+[ext_resource type="FontFile" uid="uid://cdtru4wc6ifu8" path="res://Fonts/Metamorphous-Regular.ttf" id="10_metamorphous"]
 
 [resource]
 script = ExtResource("2_stamp")
@@ -21,6 +22,7 @@ effect_type = "increase_own_durations"
 square_color_a = Color(0.77254903, 0.34509805, 0.25490198, 1)
 square_color_b = Color(0.77254903, 0.34509805, 0.25490198, 1)
 name_color = Color(0.99215686, 0.9764706, 0.83137256, 1)
+name_font = ExtResource("10_metamorphous")
 name_font_size = 15
 duration_color = Color(0.28627452, 0.34901962, 0.25490198, 1)
 duration_outline_color = Color(0.99215686, 0.9764706, 0.83137256, 1)

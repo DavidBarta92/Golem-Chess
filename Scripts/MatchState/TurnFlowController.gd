@@ -29,7 +29,8 @@ func announce_turn() -> void:
 	# A capture's shatter only starts on the next frame, so it is not pending yet.
 	await match_board.get_tree().process_frame
 	await wait_for_pending_visual_processes()
-	if !is_instance_valid(match_board) or match_board.game_over or match_board.get_current_turn_color() != turn_color:
+	# The match may have been left meanwhile, too.
+	if !is_instance_valid(match_board) or !match_board.is_inside_tree() or match_board.game_over or match_board.get_current_turn_color() != turn_color:
 		return
 	match_board.get_turn_hud_controller().announce_turn(turn_color)
 

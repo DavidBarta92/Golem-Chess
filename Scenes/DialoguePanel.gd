@@ -29,6 +29,10 @@ const SPEECH_BACKGROUND_FADE_SECONDS: float = 0.35
 ## l, k) reach above the baseline, and how far a g hangs below it.
 const TEXT_ASCENDER_EM: float = 0.72
 const TEXT_G_DESCENDER_EM: float = 0.25
+## How far the glow behind a word reaches, as a multiple of the word
+## (invite_to_term), and how big a stamp's mark stands in the text.
+const INVITE_GLOW_SPREAD: Vector2 = Vector2(1.7, 2.6)
+const MARK_ICON_EM: float = 0.85
 
 @onready var dialogue_root: PanelContainer = $DialogueRoot
 @onready var portrait_frame: PanelContainer = $DialogueRoot/DialogueLayout/PortraitFrame
@@ -82,15 +86,33 @@ var speech_background_tween: Tween
 var _identity_alpha: float = 1.0
 ## Set by hold_words(): the next line's words wait for release_words().
 var _words_held: bool = false
+## enable_glossary(): the game's own words are underlined in every line, and
+## each explains itself under the cursor.
+var _glossary_enabled: bool = false
+## Told (term, true) when the cursor comes onto an underlined word and
+## (term, false) when it leaves it or the line changes.
+var _on_term_hover: Callable = Callable()
+var _hovered_term: String = ""
+## Terms marked on top of Glossary.TERMS (Glossary.TUTORIAL_TERMS).
+var _extra_terms: PackedStringArray = PackedStringArray()
+var _explain_box: ExplainBox
+## invite_to_term(): the word that glows until the cursor has been on it.
+var _invited_term: String = ""
+var _invite_texture: Texture2D
+var _invite_rect: Rect2 = Rect2()
+var _invite_alpha: float = 0.0
+var _invite_tween: Tween
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dialogue_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	continue_button.pressed.connect(_on_continue_pressed)
 	dialogue_root.gui_input.connect(_on_dialogue_root_gui_input)
+	MouseHints.set_hint_source(dialogue_root, _get_mouse_hint)
 	_default_speaker_min_height = speaker_label.custom_minimum_size.y
 	speech_background_texture = _create_speech_background_texture()
 	text_panel.draw.connect(_draw_speech_background)
+	text_panel.draw.connect(_draw_invite_glow)
 	# The line beside the words is the UI's ink, printed like the rest of it.
 	InkStampMaterial.apply(dialogue_line)
 	create_portrait_view()
@@ -201,7 +223,9 @@ func show_line(speaker: String, text: String, portrait = null, allow_continue: b
 	if !keep_portrait:
 		update_portrait(speaker, portrait)
 
-	dialogue_text.text = text
+	_end_term_hover()
+	_end_invite()
+	dialogue_text.text = _to_bbcode(text) if _glossary_enabled else text
 	dialogue_text.visible_characters = -1
 	dialogue_text.modulate.a = 0.0
 	reset_dialogue_line()
@@ -372,7 +396,7 @@ func finish_line() -> void:
 	is_typing = false
 	waiting_for_line_before_typing = false
 	skip_line_intro_requested = false
-	visible_character_count = full_text.length()
+	visible_character_count = _character_total()
 	dialogue_text.modulate.a = 1.0
 	dialogue_text.visible_characters = -1
 	dialogue_line_visible_height = dialogue_line_target_height
@@ -380,16 +404,17 @@ func finish_line() -> void:
 	continue_button.text = _continue_text if !_continue_text.is_empty() else tr("Continue")
 	continue_button.visible = line_allows_continue and is_interactive and button_row_enabled
 	set_process(false)
+	_start_invite_glow()
 	line_finished.emit()
 
 func _process(delta: float) -> void:
 	if is_typing:
 		character_progress += TYPEWRITER_CHARS_PER_SECOND * delta
-		var next_visible_count: int = mini(full_text.length(), int(character_progress))
+		var next_visible_count: int = mini(_character_total(), int(character_progress))
 		if next_visible_count != visible_character_count:
 			visible_character_count = next_visible_count
 			dialogue_text.visible_characters = visible_character_count
-			if visible_character_count >= full_text.length():
+			if visible_character_count >= _character_total():
 				finish_line()
 
 	if dialogue_line_is_animating:
@@ -570,12 +595,143 @@ func _on_continue_pressed() -> void:
 		return
 	continue_requested.emit()
 
+func _get_mouse_hint() -> PackedStringArray:
+	if waiting_for_line_before_typing or is_typing:
+		return MouseHints.hint("MOUSE_HINT_SKIP")
+	return MouseHints.hint("Continue" if line_allows_continue else "")
+
 func _on_dialogue_root_gui_input(event: InputEvent) -> void:
 	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
 	if mouse_event == null or !mouse_event.pressed or mouse_event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	_on_continue_pressed()
 	accept_event()
+
+## How many characters the line shows - its tags left out, which full_text
+## counts.
+func _character_total() -> int:
+	return dialogue_text.get_total_character_count() if dialogue_text != null else full_text.length()
+
+## From now on the game's own words (Glossary) are underlined in every line,
+## `extra_terms` with them: hovering one opens its explanation beside the
+## cursor, and `on_term_hover(term, hovered)` hears of it, for whatever else
+## should show what the word means.
+func enable_glossary(on_term_hover: Callable = Callable(), extra_terms: PackedStringArray = PackedStringArray()) -> void:
+	_on_term_hover = on_term_hover
+	_extra_terms = extra_terms
+	if _glossary_enabled:
+		return
+	_glossary_enabled = true
+	dialogue_text.meta_underlined = true
+	dialogue_text.meta_hover_started.connect(_on_term_hover_started)
+	dialogue_text.meta_hover_ended.connect(func(_term: Variant) -> void: _end_term_hover())
+	# The link hand would take over on an underlined word; nothing happens on a
+	# click here, so the game's own cursor stays (as GlossaryLabel does).
+	dialogue_text.mouse_entered.connect(func() -> void: CursorManager.set_hand_as_default(true))
+	dialogue_text.mouse_exited.connect(func() -> void:
+		CursorManager.set_hand_as_default(false)
+		_end_term_hover())
+	visibility_changed.connect(func() -> void:
+		if !is_visible_in_tree():
+			_end_term_hover())
+
+func _to_bbcode(text: String) -> String:
+	var icon_size: int = roundi(dialogue_text.get_theme_font_size("normal_font_size") * MARK_ICON_EM)
+	return DescriptionMarkup.replace_mark_tags(Glossary.mark_terms(text, _extra_terms), icon_size)
+
+## The current line's word for `term` glows, once the line is written out, until
+## the cursor has been on it: this is how the player finds out that the
+## underlined words answer. Call after show_line(); the next line ends it.
+func invite_to_term(term: String) -> void:
+	_end_invite()
+	_invited_term = term
+	if !is_typing and !waiting_for_line_before_typing:
+		_start_invite_glow()
+
+func is_inviting() -> bool:
+	return !_invited_term.is_empty()
+
+func _start_invite_glow() -> void:
+	if _invited_term.is_empty():
+		return
+	var word: Rect2 = get_term_rect(_invited_term)
+	if !word.has_area():
+		return
+	if _invite_texture == null:
+		_invite_texture = HintGlow.make_texture()
+	_invite_rect = Rect2(word.get_center() - word.size * INVITE_GLOW_SPREAD * 0.5, word.size * INVITE_GLOW_SPREAD)
+	# The same beat as HintGlow. Drawn on the band rather than put behind the
+	# text as a node of its own: the containers here would lay that out.
+	_invite_tween = create_tween()
+	_invite_tween.tween_method(_set_invite_alpha, 0.0, 1.0, HintGlow.FADE_SECONDS)
+	_invite_tween.tween_callback(_pulse_invite_glow)
+
+func _pulse_invite_glow() -> void:
+	_invite_tween = create_tween().set_loops()
+	_invite_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_invite_tween.tween_method(_set_invite_alpha, 1.0, HintGlow.PULSE_LOW_ALPHA, HintGlow.PULSE_SECONDS)
+	_invite_tween.tween_method(_set_invite_alpha, HintGlow.PULSE_LOW_ALPHA, 1.0, HintGlow.PULSE_SECONDS)
+
+func _end_invite() -> void:
+	_invited_term = ""
+	if _invite_tween != null and _invite_tween.is_valid():
+		_invite_tween.kill()
+	if _invite_alpha > 0.0:
+		_invite_tween = create_tween()
+		_invite_tween.tween_method(_set_invite_alpha, _invite_alpha, 0.0, HintGlow.FADE_SECONDS)
+
+func _set_invite_alpha(alpha: float) -> void:
+	_invite_alpha = alpha
+	text_panel.queue_redraw()
+
+func _draw_invite_glow() -> void:
+	if _invite_alpha > 0.0 and _invite_texture != null:
+		text_panel.draw_texture_rect(_invite_texture, _invite_rect, false, Color(1.0, 1.0, 1.0, _invite_alpha))
+
+## Where the line's word for `term` stands, in the text panel's own pixels;
+## empty if the line has no such word. RichTextLabel does not tell where a
+## character is, so the words before it on its row are measured. A picture
+## before it on the row would throw that off.
+func get_term_rect(term: String) -> Rect2:
+	var tag: String = "[url=%s]" % term
+	var bbcode: String = dialogue_text.text
+	var tag_at: int = bbcode.find(tag)
+	if tag_at < 0:
+		return Rect2()
+	var tags := RegEx.create_from_string("\\[[^\\]]*\\]")
+	var first: int = tags.sub(bbcode.substr(0, tag_at), "", true).length()
+	var word: String = tags.sub(bbcode.substr(tag_at, bbcode.find("[/url]", tag_at) - tag_at), "", true)
+	var row: int = dialogue_text.get_character_line(first)
+	var before: String = dialogue_text.get_parsed_text().substr(dialogue_text.get_line_range(row).x, first - dialogue_text.get_line_range(row).x)
+	var font: Font = dialogue_text.get_theme_font("normal_font")
+	var font_size: int = dialogue_text.get_theme_font_size("normal_font_size")
+	var x: float = font.get_string_size(before, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var width: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var margin: Vector2 = dialogue_text.get_theme_stylebox("normal").get_offset()
+	var in_text := Rect2(margin + Vector2(x, dialogue_text.get_line_offset(row)), Vector2(width, font.get_height(font_size)))
+	return text_panel.get_global_transform().affine_inverse() * dialogue_text.get_global_transform() * in_text
+
+func _on_term_hover_started(term: Variant) -> void:
+	_end_term_hover()
+	_hovered_term = str(term)
+	if _hovered_term == _invited_term:
+		_end_invite()
+	if _explain_box == null:
+		_explain_box = ExplainBox.new()
+		add_child(_explain_box)
+	_explain_box.open(Glossary.explain(_hovered_term))
+	if _on_term_hover.is_valid():
+		_on_term_hover.call(_hovered_term, true)
+
+func _end_term_hover() -> void:
+	if _explain_box != null:
+		_explain_box.close()
+	if _hovered_term.is_empty():
+		return
+	var term: String = _hovered_term
+	_hovered_term = ""
+	if _on_term_hover.is_valid():
+		_on_term_hover.call(term, false)
 
 func get_speaker_initials(speaker: String) -> String:
 	var trimmed_speaker: String = speaker.strip_edges()

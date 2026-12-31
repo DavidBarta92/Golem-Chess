@@ -346,7 +346,7 @@ func _new_lot_card(used: int) -> Control:
 	var slots := BourseUi.label(tr("BOURSE_SLOTS_USED").format({"used": used, "total": BourseStore.LOT_SLOTS}), &"CaptionLabel")
 	slots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	centre.add_child(slots)
-	card.add_child(BourseUi.click_area(_show_new_lot))
+	card.add_child(BourseUi.click_area(_show_new_lot, "MOUSE_HINT_NEW_LOT"))
 	return card
 
 func _on_withdraw_pressed(lot_id: String) -> void:
@@ -456,6 +456,7 @@ func _pager_button(icon: Texture2D, step: int) -> Button:
 	button.expand_icon = true
 	button.custom_minimum_size = Vector2(34, 34)
 	button.focus_mode = Control.FOCUS_NONE
+	MouseHints.set_hint(button, "MOUSE_HINT_PREVIOUS_PAGE" if step < 0 else "MOUSE_HINT_NEXT_PAGE")
 	button.pressed.connect(func() -> void:
 		album_page = clampi(album_page + step, 0, maxi(0, _album_page_count() - 1))
 		_show_album_page())
@@ -740,7 +741,7 @@ func _seller_row(seller: Dictionary, caption: String) -> HBoxContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 10)
 	var name_text: String = _person_name(seller)
-	row.add_child(BourseUi.portrait(int(seller.get("portrait_seed", 1)), name_text, 42.0))
+	row.add_child(BourseUi.portrait(seller, name_text, 42.0))
 	var texts := VBoxContainer.new()
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -782,7 +783,7 @@ func _show_pick() -> void:
 	seller_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	seller_row.add_theme_constant_override("separation", 10)
 	column.add_child(seller_row)
-	seller_row.add_child(BourseUi.portrait(int(seller.get("portrait_seed", 1)), _person_name(seller), 42.0))
+	seller_row.add_child(BourseUi.portrait(seller, _person_name(seller), 42.0))
 	var seller_texts := VBoxContainer.new()
 	seller_texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seller_texts.add_theme_constant_override("separation", 0)

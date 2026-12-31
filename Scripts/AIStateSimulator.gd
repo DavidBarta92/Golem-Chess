@@ -19,6 +19,8 @@ static func clone_piece(piece: Piece) -> Piece:
 	cloned_piece.respawn_cooldown_turns = piece.respawn_cooldown_turns
 	cloned_piece.protection_turns_remaining = piece.protection_turns_remaining
 	cloned_piece.protection_skip_next_tick = piece.protection_skip_next_tick
+	cloned_piece.shield_up = piece.shield_up
+	cloned_piece.shield_given = piece.shield_given
 	cloned_piece.has_crown = piece.has_crown
 	return cloned_piece
 
@@ -61,6 +63,50 @@ static func clone_game_state(source_state: GameStateData) -> GameStateData:
 	cloned_state.win_condition = source_state.win_condition
 	cloned_state.match_logger = null
 	return cloned_state
+
+## The match as `viewer_player_id` can know it, for the AI to plan by: as
+## clone_game_state, but a golem of the other side's out of the viewer's sight
+## is there only as far as a player would know of it - by its crown, which
+## always shows, or by the viewer's own golems' dots, which react to a golem
+## standing on or in the way of their moves (BoardMarkerController.show_dots).
+## Such a golem is a bare one, its stamp, count and shield unknown; one that
+## shows in neither way is not there at all. Kept or not, the viewer's own
+## moves stay those the host allows.
+static func create_view_for_player(source_state: GameStateData, viewer_player_id: int, board_size: int = BoardConfig.BOARD_SIZE) -> GameStateData:
+	var view: GameStateData = clone_game_state(source_state)
+	if source_state == null:
+		return view
+	var hidden: Array[Vector2] = []
+	for position_value in view.pieces:
+		var piece: Piece = view.pieces[position_value] as Piece
+		if piece != null and !StampEffectResolver.is_piece_visible_to_player(piece, viewer_player_id):
+			hidden.append(StampEffectResolver.as_vector2(position_value, Vector2(-1, -1)))
+	if hidden.is_empty():
+		return view
+
+	var viewer_color: int = StampEffectResolver.get_color_for_player_id(viewer_player_id)
+	var noticed: Dictionary = {}
+	var no_stamps: Array[Stamp] = []
+	for move: Dictionary in MoveRules.get_valid_turn_moves(view.pieces, viewer_color, no_stamps, false, board_size, view.board_effects):
+		noticed[get_move_to(move)] = true
+	var without_hidden: Dictionary = view.pieces.duplicate()
+	for board_pos: Vector2 in hidden:
+		without_hidden.erase(board_pos)
+	for move: Dictionary in MoveRules.get_valid_turn_moves(without_hidden, viewer_color, no_stamps, false, board_size, view.board_effects):
+		noticed[get_move_to(move)] = true
+
+	for board_pos: Vector2 in hidden:
+		var piece: Piece = view.get_piece(board_pos)
+		if piece.has_crown or noticed.has(board_pos):
+			piece.affixed_stamp = null
+			piece.turns_remaining = 0
+			piece.protection_turns_remaining = 0
+			piece.protection_skip_next_tick = false
+			piece.shield_up = false
+			piece.shield_given = false
+		else:
+			view.remove_piece(board_pos)
+	return view
 
 static func duplicate_stamp_list_dictionary(source: Dictionary) -> Dictionary:
 	var output: Dictionary = {}
@@ -200,14 +246,22 @@ static func apply_affix_action(game_state: GameStateData, player_id: int, action
 	affixed_stamp.set_meta("codex_page_index", int(consumed_stamp.get("page_index", game_state.get_current_page_index(player_id))))
 	affixed_stamp.set_meta("codex_stamp_index", int(consumed_stamp.get("stamp_index", removed_hand_index)))
 	StampEffectResolver.cover_piece_stamp(game_state, player_id, piece, piece_pos)
-	piece.affixed_stamp = affixed_stamp
-	piece.turns_remaining = stamp.duration
-	piece.exhausted_this_turn = true
+	put_stamp_on(piece, affixed_stamp)
 	simulate_trigger_effect(game_state, StampEffect.TRIGGER_ON_AFFIX, player_id, piece, piece_pos, affixed_stamp, board_size)
 	if game_state.game_over:
 		return
 	StampEffectResolver.resolve_symbol_count_trigger(game_state, player_id, piece, piece_pos, affixed_stamp, board_size)
 	game_state.refresh_se_tenant_crown_points()
+
+## Piece.affix_stamp without its log line, which the search would write
+## thousands of times a turn: the stamp, its full count, spent for the turn,
+## and a shield of its own still to give.
+static func put_stamp_on(piece: Piece, stamp: Stamp) -> void:
+	piece.affixed_stamp = stamp
+	piece.turns_remaining = stamp.duration
+	piece.exhausted_this_turn = true
+	piece.shield_up = false
+	piece.shield_given = false
 
 static func apply_turn_page_action(game_state: GameStateData, player_id: int) -> void:
 	if game_state == null:
@@ -230,6 +284,14 @@ static func apply_move_action(game_state: GameStateData, player_id: int, action:
 	var to_pos: Vector2 = StampEffectResolver.as_vector2(action.get("to", Vector2(-1, -1)), Vector2(-1, -1))
 	var moving_piece: Piece = game_state.get_piece(from_pos)
 	if moving_piece == null:
+		return
+
+	# As on the host (handle_shield_strike): the shield breaks, the striker
+	# stays and its stamp gives the step, and no effect goes off.
+	if MoveRules.is_shield_strike_target(game_state.get_piece(to_pos), StampEffectResolver.get_color_for_player_id(player_id)):
+		game_state.get_piece(to_pos).break_shield()
+		game_state.moved_piece_this_turn[player_id] = true
+		consume_moved_piece_duration(game_state, player_id, moving_piece, from_pos, board_size)
 		return
 
 	var captured_piece: Piece = game_state.get_piece(to_pos)
@@ -437,11 +499,13 @@ static func apply_candidate_to_pieces(source_pieces: Dictionary, move: Dictionar
 	if bool(move.get("requires_affix", false)):
 		var stamp: Stamp = move.get("stamp", null) as Stamp
 		if stamp != null:
-			moving_piece.affixed_stamp = stamp
-			moving_piece.turns_remaining = stamp.duration
-			moving_piece.exhausted_this_turn = true
+			put_stamp_on(moving_piece, stamp)
 
 	var captured_piece: Piece = simulated_pieces.get(to_pos, null) as Piece
+	if is_shield_strike(simulated_pieces, move):
+		captured_piece.break_shield()
+		moving_piece.use_turn()
+		return simulated_pieces
 	simulated_pieces.erase(from_pos)
 	moving_piece.position = to_pos
 	simulated_pieces[to_pos] = moving_piece
@@ -472,6 +536,10 @@ static func blow_up_pieces(pieces: Dictionary, stamp: Stamp, source_pos: Vector2
 	for square: Vector2 in StampEffectResolver.get_effect_squares(stamp, source_pos, BoardConfig.BOARD_SIZE, effect_color):
 		var target_piece: Piece = pieces.get(square, null) as Piece
 		if target_piece == null:
+			continue
+		# A shield takes the blast for its golem, and breaks.
+		if target_piece.has_shield():
+			target_piece.break_shield()
 			continue
 		pieces.erase(square)
 		var target_stamp: Stamp = target_piece.detach_stamp()
@@ -530,9 +598,20 @@ static func get_stamp_for_candidate(pieces: Dictionary, move: Dictionary) -> Sta
 		return null
 	return piece.affixed_stamp
 
+## The golem the move takes: none where it only strikes a shield.
 static func get_captured_piece(pieces: Dictionary, move: Dictionary) -> Piece:
 	var to_pos: Vector2 = get_move_to(move)
-	return pieces.get(to_pos, null) as Piece
+	var target: Piece = pieces.get(to_pos, null) as Piece
+	if target != null and target.has_shield():
+		return null
+	return target
+
+## Whether the move strikes a shielded golem of the other side's: the shield
+## breaks and the striker stays where it was.
+static func is_shield_strike(pieces: Dictionary, move: Dictionary) -> bool:
+	var mover: Piece = pieces.get(get_move_from(move), null) as Piece
+	var target: Piece = pieces.get(get_move_to(move), null) as Piece
+	return mover != null and target != null and target.color != mover.color and target.has_shield()
 
 static func find_crowned_position(pieces: Dictionary, player_id: int) -> Vector2:
 	for position_value in pieces:
@@ -577,6 +656,10 @@ static func is_square_threatened(
 	board_size: int
 ) -> bool:
 	var attacker_color: int = StampEffectResolver.get_color_for_player_id(attacker_player_id)
+	# A shield does not let its golem be taken this turn: a blow only breaks it.
+	var standing: Piece = pieces.get(target_pos, null) as Piece
+	if standing != null and standing.color != attacker_color and standing.has_shield():
+		return false
 	var valid_moves: Array[Dictionary] = MoveRules.get_valid_turn_moves(
 		pieces,
 		attacker_color,

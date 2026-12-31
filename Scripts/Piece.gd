@@ -13,17 +13,22 @@ var hidden_from_viewer: bool = false
 ## again from 0), and so does crowning another golem with a full meter. Only a
 ## crowned golem wins by stepping onto the enemy throne.
 var has_crown: bool = false
-# Real turn-calendar window for effects whose protection is meant to be
-# temporary and independent of the affixed stamp's own (move-based)
-# duration -- currently invisible_to_enemy and uncapturable. -1 means "no
-# such window running" (either the piece doesn't carry one of those effects,
-# or it hasn't been started). Ticks once per end_current_turn() regardless
-# of whether this piece itself moves, mirroring how board_effects zones
-# (frozen/invalid squares) already tick down independently of stamp
+# Real turn-calendar window for invisible_to_enemy, whose protection is meant
+# to be temporary and independent of the affixed stamp's own (move-based)
+# duration. -1 means "no such window running" (either the piece doesn't carry
+# that effect, or it hasn't been started). Ticks once per end_current_turn()
+# regardless of whether this piece itself moves, mirroring how board_effects
+# zones (frozen/invalid squares) already tick down independently of stamp
 # duration -- see StampEffectResolver.tick_piece_protection_windows() and
 # BOARD_ZONE_EFFECT_TURNS.
 var protection_turns_remaining: int = -1
 var protection_skip_next_tick: bool = false
+## The shield of an uncapturable stamp: up from when its effect fires until
+## the first blow - a capture or an explosion - breaks it, or the stamp goes.
+## A stamp gives one shield in its life (shield_given), however often its
+## trigger fires again.
+var shield_up: bool = false
+var shield_given: bool = false
 
 func _init(pos: Vector2, col: int):
 	position = pos
@@ -33,6 +38,9 @@ func affix_stamp(stamp: Stamp, exhaust_for_turn: bool = true):
 	affixed_stamp = stamp
 	turns_remaining = stamp.duration
 	exhausted_this_turn = exhaust_for_turn
+	# A new stamp has its own shield to give.
+	shield_up = false
+	shield_given = false
 	DebugLog.info("Stamp affixed: %s to %s piece (position: %s, turns: %d)" % [stamp.stamp_name, "white" if color > 0 else "black", position, turns_remaining])
 
 func start_protection_window(turns: int) -> void:
@@ -50,6 +58,22 @@ func tick_protection_window() -> void:
 func has_active_protection() -> bool:
 	return protection_turns_remaining > 0
 
+## Puts the stamp's shield up, unless this stamp has given its one already.
+## Answers whether it went up.
+func raise_shield() -> bool:
+	if affixed_stamp == null or shield_given:
+		return false
+	shield_up = true
+	shield_given = true
+	return true
+
+## A blow took the shield: the piece stays where it is, and can be captured now.
+func break_shield() -> void:
+	shield_up = false
+
+func has_shield() -> bool:
+	return shield_up and affixed_stamp != null
+
 func detach_stamp() -> Stamp:
 	var old_stamp = affixed_stamp
 	affixed_stamp = null
@@ -57,6 +81,8 @@ func detach_stamp() -> Stamp:
 	exhausted_this_turn = false
 	protection_turns_remaining = -1
 	protection_skip_next_tick = false
+	shield_up = false
+	shield_given = false
 	DebugLog.info("Stamp detached: %s" % old_stamp.stamp_name if old_stamp else "")
 	return old_stamp
 

@@ -27,6 +27,10 @@ const FLOAT_SECONDS: float = 3.2
 
 const DROP_SHARE: float = 0.9
 const DROP_SECONDS: float = 0.18
+## How high the crown of an unseen golem rises over its way when the golem
+## moves, as a share of its width, and how long a step of the way takes.
+const TRAVEL_LIFT_SHARE: float = 1.2
+const TRAVEL_STEP_SECONDS: float = 0.32
 ## Sounds as it lands on the head; the file's knock is at its very start.
 const PLACE_SOUND: String = "crown_place"
 const PLACE_SOUND_VOLUME_DB: float = 0.0
@@ -88,6 +92,15 @@ var _drop_height: float = 0.0
 var _far_side: Node2D
 ## Off its golem (knock_off): it no longer sits on a head, the flight places it.
 var _loose: bool = false
+## Over a golem the viewer cannot see (fit_to_reference): the holder draws
+## nothing, so the crown is placed and sized by the picture it would draw.
+var _reference: Texture2D
+## Its size on the holder: 1, or the reference picture's scale.
+var _base_scale: Vector2 = Vector2.ONE
+## While its unseen golem moves (play_travel_from): how far from its place it
+## still is, in the holder's space, and how high over the way.
+var _travel_offset: Vector2 = Vector2.ZERO
+var _travel_lift: float = 0.0
 
 ## The near side is one step over its golem, or the ice that grows on a new
 ## crown's golem would be drawn across it. The far side goes behind the golem,
@@ -113,17 +126,55 @@ func _process(_delta: float) -> void:
 	if holder != null and holder.texture != null and (holder.texture != _fitted_texture or holder.offset != _fitted_offset):
 		fit_to_holder(holder)
 	var hover: float = FLOAT_SHARE * sin(TAU * float(Time.get_ticks_msec()) * 0.001 / FLOAT_SECONDS)
-	position = _rest_position - Vector2(0.0, _width * (hover + _drop_height))
+	position = _rest_position + _travel_offset - Vector2(0.0, _width * (hover + _drop_height + _travel_lift)) * _base_scale
 
 func fit_to_holder(holder: Sprite2D) -> void:
 	if holder == null or holder.texture == null:
 		return
+	_reference = null
+	_set_base_scale(Vector2.ONE)
 	_fitted_texture = holder.texture
 	_fitted_offset = holder.offset
 	_width = _get_width(holder)
 	_rest_position = _get_head_position(holder) + Vector2(0.0, _width * SIT_SHARE)
 	queue_redraw()
 	_far_side.queue_redraw()
+
+## The crown over a golem the viewer cannot see, whose holder draws nothing:
+## where it would sit on `picture` drawn on the holder with `picture_scale` and
+## `picture_offset` - a bare golem's, for no stamp shows. The crown always
+## shows (the rules make it public); the golem under it does not.
+func fit_to_reference(picture: Texture2D, picture_scale: Vector2, picture_offset: Vector2) -> void:
+	if picture == null:
+		return
+	_reference = picture
+	_fitted_texture = null
+	_fitted_offset = Vector2.ZERO
+	_set_base_scale(picture_scale)
+	var picture_size: Vector2 = picture.get_size()
+	_width = maxf(WIDTH_UNITS, picture_size.y * WIDTH_UNITS / PIECE_HEIGHT_UNITS)
+	var head: Vector2 = picture_offset - picture_size * 0.5 + _get_head(picture, picture_size)
+	_rest_position = (head + Vector2(0.0, _width * SIT_SHARE)) * picture_scale
+	queue_redraw()
+	_far_side.queue_redraw()
+
+func _set_base_scale(value: Vector2) -> void:
+	_base_scale = value
+	scale = value
+
+## Its unseen golem has come from `start_offset` away (in the holder's space):
+## the crown glides over to its place in a low arc, which is all the viewer
+## sees of the move.
+func play_travel_from(start_offset: Vector2, seconds: float) -> void:
+	_travel_offset = start_offset
+	var tween: Tween = create_tween()
+	tween.tween_method(func(progress: float) -> void:
+		_travel_offset = start_offset * (1.0 - progress)
+		_travel_lift = TRAVEL_LIFT_SHARE * sin(progress * PI)
+	, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tween.finished
+	_travel_offset = Vector2.ZERO
+	_travel_lift = 0.0
 
 ## Where something that comes off this golem appears, in world space: just over
 ## the head, whichever way the view is turned.
@@ -304,13 +355,13 @@ static func play_victory_flare(match_board, board_pos: Vector2) -> void:
 	if mark == null:
 		return
 	var swell: Tween = mark.create_tween()
-	swell.tween_property(mark, "scale", Vector2.ONE * VICTORY_SWELL, VICTORY_SWELL_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	swell.tween_property(mark, "scale", Vector2.ONE, VICTORY_SETTLE_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	swell.tween_property(mark, "scale", mark._base_scale * VICTORY_SWELL, VICTORY_SWELL_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	swell.tween_property(mark, "scale", mark._base_scale, VICTORY_SETTLE_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var animator = match_board.get_piece_effect_animator()
 	var effects: Node2D = match_board.piece_effects_node
 	if effects != null and is_instance_valid(effects):
 		# The ring's width is in its golem's picture pixels; the star is drawn in board units.
-		var ring_width: float = mark._width * absf(holder.scale.x)
+		var ring_width: float = mark._width * absf(holder.scale.x * mark._base_scale.x)
 		animator.play_sparkle_at(effects.to_local(mark.global_position), animator.get_piece_effect_z_index(board_pos) + 3, ring_width * VICTORY_SPARKLE_SIZE, VICTORY_SPARKLE_COLOR, VICTORY_SPARKLE_SECONDS)
 	_flash(match_board, board_pos, VICTORY_FLASH_BOARD_ENERGY, VICTORY_FLASH_PIECE_ENERGY, VICTORY_FLASH_OUT_SECONDS)
 

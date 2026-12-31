@@ -114,6 +114,9 @@ func _on_coin_landed() -> void:
 	if _coins_landed >= _coins.size():
 		_accepting_click = true
 
+func _get_click_hint() -> String:
+	return "BOURSE_COLLECT" if _accepting_click else ""
+
 func _on_clicked(_local_position: Vector2) -> void:
 	if !_accepting_click:
 		return

@@ -10,7 +10,9 @@ class_name TutorialIntro
 ##   STAMPS    the hand (1A) and the figure (1B) draw themselves, the hand is
 ##             coloured, then the figure's ink gives way to its colour
 ##   SIGILLUM  the hand fades; the circle (2A) and the grid (2B) draw, the
-##             grid is coloured
+##             grid is coloured; the word "sigillum" glows in the line until the
+##             cursor has been on it, which is how the player finds out that
+##             the underlined words answer
 ##   PENTAGON  the circle fades; the pentagon (2C) and the star (2D) draw, the
 ##             star is coloured
 ##   RETURNER    the figure hops onto the star like a piece taking a step, while
@@ -22,7 +24,8 @@ class_name TutorialIntro
 ##   BOARD     the codex flies to where it sits in a match and loses its
 ##             shadow; a hand draws itself pointing at one of the player's
 ##             pieces, which fades in under it; then the board's grid draws,
-##             the board fades in behind it, and the other pieces follow
+##             the board fades in behind it with the crown meters on its rim,
+##             which the line names, and the other pieces follow
 ##   INTERFACE the hand goes, the rest of the interface (all but the clock and
 ##             the end turn button) comes in, and the words pass to the
 ##             tutorial's steps (`finished`); once the first step's line is
@@ -65,6 +68,11 @@ const ART_PENTAGON: Array[Vector2] = [
 	Vector2(788.0, 752.0),
 	Vector2(666.0, 380.0),
 ]
+## Where the circle's ink is in tutorial_2A_line.png, on that canvas.
+const ART_CIRCLE: Rect2 = Rect2(651.0, 157.0, 661.0, 660.0)
+## How far the light behind a drawn sigillum reaches, as a multiple of it: just
+## past the ink, and short of Grandpa's words.
+const DRAWN_SIGILLUM_SPREAD: Vector2 = Vector2(1.3, 1.3)
 ## The corners of the pentagon in Assets/returner_frame.svg, in a stamp's own
 ## pixels (the frame is stretched over the whole 168.7 x 229 stamp).
 const STAMP_PENTAGON: Array[Vector2] = [
@@ -86,16 +94,20 @@ const POINTER_REFERENCE_TILE_SIZE: Vector2 = Vector2(70.0, 66.0)
 const POINTER_REFERENCE_SCALE: float = 0.75
 const POINTER_REFERENCE_FINGERTIP_OFFSET: Vector2 = Vector2(-15.5, -12.0)
 ## Parts of the interface the steps bring in later, if at all.
-const HUD_HELD_BACK: Array[String] = ["EndTurnTab", "ChessClock", "OwnCrownMeter", "OpponentCrownMeter"]
+const HUD_HELD_BACK: Array[String] = ["EndTurnTab", "ChessClock"]
+## The parts that come in with the board: its crown meters answer the pointer.
+const HUD_WITH_BOARD: Array[String] = ["OwnCrownMeter", "OpponentCrownMeter"]
+## The word that glows in its line until the cursor has been on it.
+const INVITING_TERM: String = "sigillum"
 const INVALID_BOARD_POS: Vector2 = Vector2(-1, -1)
 
 @export var line_keys: Array[String] = [
-	"TUTORIAL_INTRO_1",
-	"TUTORIAL_INTRO_2",
-	"TUTORIAL_INTRO_3",
-	"TUTORIAL_INTRO_4",
-	"TUTORIAL_INTRO_5",
-	"TUTORIAL_INTRO_6",
+	"TUT_INTRO_1",
+	"TUT_INTRO_2",
+	"TUT_INTRO_3",
+	"TUT_INTRO_4",
+	"TUT_INTRO_5",
+	"TUT_INTRO_6",
 ]
 ## Played as the intro starts. Optional.
 @export var music_cue_on_start: MusicCue
@@ -103,8 +115,9 @@ const INVALID_BOARD_POS: Vector2 = Vector2(-1, -1)
 ## Leave a slot empty for a line that changes nothing.
 @export var line_music_cues: Array[MusicCue] = []
 ## The codex page the pentagon turns into. The returner the pentagon lands on
-## is the one at returner_stamp_index; the others join it afterwards.
-@export var codex_stamp_names: Array[String] = ["Knight", "Silver General", "Warlord"]
+## is the one at returner_stamp_index; the others join it afterwards. The
+## tutorial sets it to its own codex's first page before play().
+@export var codex_stamp_names: Array[String] = ["Knight", "Silver General", "Lance"]
 @export var returner_stamp_index: int = 1
 ## Where the codex sits in the match, so the page lands exactly there.
 @export var match_codex_path: NodePath = NodePath("../CanvasLayer/Codex")
@@ -263,6 +276,7 @@ func _play_sigillum() -> void:
 	_circle_panel.reveal()
 	_grid_panel.reveal()
 	_say(1)
+	_dialogue.invite_to_term(INVITING_TERM)
 
 func _play_pentagon() -> void:
 	_beat = Beat.PENTAGON
@@ -348,9 +362,12 @@ func _on_pointer_drawn(gate: int) -> void:
 		return
 	_match_intro.draw_grid(_on_grid_drawn.bind(gate))
 
-## The board fades in behind the fresh grid, then the other pieces arrive.
+## The board fades in behind the fresh grid with its crown meters, then the
+## other pieces arrive.
 func _on_grid_drawn(gate: int) -> void:
 	_match_intro.fade_in_board()
+	_board.get_crown_controller().hold_back_meters(false)
+	_match_intro.reveal_hud_nodes(HUD_WITH_BOARD)
 	var others: Array[CanvasItem] = []
 	for piece in _match_intro.get_piece_nodes():
 		if piece != _pointer_piece:
@@ -486,6 +503,34 @@ func _on_codex_page_shown() -> void:
 	var gate: int = _open_gate(1, _allow_continue)
 	_report_to_gate(_dialogue.line_finished, gate)
 	_say(3)
+
+## The page of stamps the intro holds up, while it is still the intro's: empty
+## once the match's own codex has taken over.
+func get_codex_stamps() -> Array[StampVisual]:
+	if _codex_holder == null or !_codex_holder.visible:
+		return []
+	return _codex_stamps
+
+## What a word of the glossary means among the intro's own pictures, in the
+## terms of TutorialController.term_targets(): the notebook while it is the
+## intro's, and the sigillum that is being drawn. Empty when it is something
+## the match itself shows.
+func get_term_targets(term: String) -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	match term:
+		"codex", "affix":
+			if _codex_holder.visible and _codex_art.self_modulate.a > 0.5:
+				targets.append({"node": _codex_art, "rect": Rect2(Vector2.ZERO, _codex_art.size)})
+		"sigillum", "returner":
+			var drawn := Rect2()
+			if _beat == Beat.SIGILLUM and term == "sigillum":
+				drawn = ART_CIRCLE
+			elif _beat == Beat.PENTAGON:
+				drawn = _get_bounds(ART_PENTAGON)
+			if drawn.has_area():
+				# Behind the whole picture: the ink stays on top.
+				targets.append({"node": _root, "rect": Rect2(_art_to_local(drawn.position), drawn.size * _art_scale()), "spread": DRAWN_SIGILLUM_SPREAD})
+	return targets
 
 # --- The pointing hand --------------------------------------------------------
 

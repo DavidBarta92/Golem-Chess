@@ -72,7 +72,7 @@ Minden bélyegnek van:
 
 - Mindkét játékosnak van egy **koronamérője**, amely mindkét játékos számára látható.
 - A mérő minden **saját kör elején** egy pontot kap – akkor is, ha a játékos koronája a táblán van. A mérő legfeljebb **6 pontig** telik.
-- A **második** játékos (a fekete) **1 pont előnnyel** indul, így ugyanabban a körszámban telik meg a mérője, mint a kezdő játékosé – ez ellensúlyozza a kezdés előnyét.
+- A **második** játékos (a fekete) **1 pont előnnyel** indul, így a mérője egy körrel **hamarabb** telik meg, mint a kezdő játékosé: a fehéré a 6. köre elején, a feketéé már az 5. köre elején, vagyis közvetlenül a fehér 6. köre előtt. Ez ellensúlyozza a kezdés előnyét.
 - Ha a mérő megtelt, a játékos a köre **felragasztási fázisában**, lépés előtt **felteheti a koronát** bármelyik saját golemjére: üresre vagy bélyegesre, a tábla bármely mezőjén – csak zárolt golemre nem. A koronázás:
   - az összes pontot elhasználja (a mérő 0-ra áll, és onnan töltődik tovább),
   - a megkoronázott golemet **kimeríti** erre a körre (nem léphet, de ha üres, még kaphat bélyeget),
@@ -81,7 +81,7 @@ Minden bélyegnek van:
 - Egyszerre legfeljebb **egy** saját korona lehet a táblán. Ha a mérő újra megtelik, miközben a korona a táblán van, a korona ugyanígy **áthelyezhető** egy másik saját golemre: a régiről lekerül, az új golem kimerül, és a mérő ismét 0-ra áll. Ez a kiút, ha a megkoronázott golem elakadt.
 - A korona a **golemhez** tartozik, nem a bélyeghez: ha a golem bélyege lejár, a korona rajta marad.
 - Ha a megkoronázott golemet **leütik** (akár bomba által), a korona visszakerül a tulajdonosához, és a mérő **0-ról** kezd újra töltődni.
-- Ha a megkoronázott golem **láthatatlan**, a koronája sem látszik az ellenfél számára. A mérő viszont mindig látható.
+- A korona **mindig látszik**, akkor is, ha a megkoronázott golem **láthatatlan**: az ellenfél ilyenkor csak a koronát látja a golem helyén, és azt is, merre viszi a golem. A mérő is mindig látható.
 - Bélyeghatások is adhatnak vagy elvehetnek koronapontot (lásd 7.3), és a **Se-tenant** bélyegek teli állapotban tarthatják a mérőt (lásd 5.4).
 
 ---
@@ -140,7 +140,7 @@ Ha nincs lépésed, nincs kimerült vagy lefagyasztott golemed, nem tudsz felrag
 
 ### 4.4 Mi történik a kör végén
 
-1. A tábla zónahatásai (tiltott/lefagyasztott mezők) és a golemek védőhatásai (láthatatlan, nem üthető) egy kör-lépéssel öregednek (lásd 7.4).
+1. A tábla zónahatásai (tiltott/lefagyasztott mezők) és a golemek láthatatlansága egy kör-lépéssel öregednek (lásd 7.4). A pajzsnak nincs órája.
 2. A körét befejező játékos kimerült golemjei felszabadulnak (a zároltak nem).
 3. Akinek a körben megszakadt a **Se-tenant** sora, annak a mérője 0-ra áll (lásd 5.4).
 4. A másik játékos következik, és kap egy koronapontot. Ha az ő nyitott oldala üres, a kódexe automatikusan a következő nem üres oldalra lapoz.
@@ -170,7 +170,8 @@ Fontos tulajdonságok:
 - Saját golemre nem lehet lépni.
 - **Tiltott** mezőre nem lehet lépni (lásd 7.3).
 - **Lefagyasztott** mezőn álló golem egyáltalán nem léphet.
-- **Nem üthető** golemet nem lehet leütni, még `X` vagy `c` mezőről sem.
+- **Pajzsos** golemre lehet ütni, de az ütés csak a pajzsot töri össze: az ütő golem visszaáll a saját mezőjére, és a lépése elmegy (lásd 6.4).
+- **Láthatatlan** golem mezőjén a lépésjelek elárulják, hogy ott valami áll: ahová ütni lehet, ott ütésjel látszik, ahová a golem miatt nem lehet lépni, ott szürke, kialudt jel.
 
 Példa – Lándzsa (Lance): előre egy vagy két mezőt léphet vagy üthet, hátra egyet.
 
@@ -256,7 +257,7 @@ Lassan, zárt alakzatban nyomul előre. Ami a közelébe kerül, azt leüti, és
 
 - **Mozgás:** belső gyűrű, sok `c` mezővel: a fal lecsap, de nem mozdul ki a helyéről.
 - **Élettartam:** hosszú, főleg 3 lépés.
-- **Hatáscsalád:** terep és védelem. Tiltott mezők (Tortoise, Mantlet, War Chariot), nem üthető (Fortress).
+- **Hatáscsalád:** terep és védelem. Tiltott mezők (Tortoise, Mantlet, War Chariot), pajzs (Fortress).
 - **Kivételek:** a két ostromgép, a Trebuchet és a Ballista messzire lő, de ott csak `c` mezői vannak. A Bicycle Se-tenant bélyeg: messzire ugrik, és koronapontot ad.
 - **Új bélyeg:** belső gyűrű, `c` mezők, hosszú élet, terep- vagy védelmi hatás. Külső gyűrűt csak ostromgép kapjon, és ott csak `c` mezőt.
 
@@ -275,7 +276,7 @@ Nem szemtől szemben harcol, hanem megkerüli az ellenfelet, és a koronát visz
 
 - **Mozgás:** ugrások és távoli átlók, főleg `m` mezőkkel. Ütni leginkább előre tud.
 - **Élettartam:** rövid, főleg 2 lépés.
-- **Hatáscsalád:** kitérés. Láthatatlanság (Fox, Crocodile, Cat), nem üthető (Horse, Dragon, Goat).
+- **Hatáscsalád:** kitérés. Láthatatlanság (Fox, Crocodile, Cat), pajzs (Horse, Dragon, Goat).
 - **Kivételek:** a Dragon, a Dragonhorse és a Rhinoceros erősen üt.
 - **Új bélyeg:** ugró, messzire érő minta kevés ütőmezővel, rövid élet, és olyan hatás, amely megvédi a golemet.
 
@@ -285,7 +286,7 @@ Lassan terjed, keveset üt, és kivárja, hogy az ellenfél kifogyjon a lehetős
 
 - **Mozgás:** belső gyűrű, főleg `m` mezőkkel.
 - **Élettartam:** hosszú, főleg 3 lépés. A Lotus rövid életű kivétel.
-- **Hatáscsalád:** csali, koronafojtás és kitartó koronavivők. Leütéskor robbanó gombák (Fly agaric, Puffball), koronapont elvétele (Lotus, Orchid), a trón áthelyezése (Oak). A koronát a Cherry tree és a Rose viszi célba: az első nem fogy el, amíg csak lép, a második lépés után nem üthető.
+- **Hatáscsalád:** csali, koronafojtás és kitartó koronavivők. Leütéskor robbanó gombák (Fly agaric, Puffball), koronapont elvétele (Lotus, Orchid), a trón áthelyezése (Oak). A koronát a Cherry tree és a Rose viszi célba: az első nem fogy el, amíg csak lép, a második az első sima (nem ütő) lépése után pajzsot kap.
 - **Szerepek:** itt van a legtöbb Overseal (5), ezek a gombák. Egy lejáró vagy rossz helyen álló bélyeget bármikor lecserélnek.
 - **Kivételek:** a Magnolia és az Orchid messzire is ér, a Cactus körben üt.
 - **Új bélyeg:** közeli `m` minta, hosszú élet, és olyan hatás, amely lassítja vagy kifárasztja az ellenfelet, vagy kitartóvá teszi a koronavivőt.
@@ -341,7 +342,15 @@ Ezért minden második ütés ténylegesen csökkenti az ellenfél golemjeinek s
 
 ### 6.3 Ütés hatás által
 
-A **bomba** hatás által eltávolított golemek (saját és ellenséges egyaránt) ugyanúgy leütöttnek számítanak: bélyegüket és koronájukat elveszítik (a Visszatérő visszakerül a kódexbe), és a fenti újraéledési szabályok vonatkoznak rájuk. A bomba a **nem üthető** golemeket is eltávolítja. A bomba által leütött golem előbb lekerül a tábláról, és csak utána sül el a saját „ha leütik” hatása: egy újabb bomba így láncreakciót indíthat, de ugyanazt a golemet nem találja el kétszer.
+A **bomba** hatás által eltávolított golemek (saját és ellenséges egyaránt) ugyanúgy leütöttnek számítanak: bélyegüket és koronájukat elveszítik (a Visszatérő visszakerül a kódexbe), és a fenti újraéledési szabályok vonatkoznak rájuk. A bomba úgy viselkedik, mint egy ütés: a **pajzsos** golemnek csak a pajzsát töri össze, a golem a helyén marad. A bomba által leütött golem előbb lekerül a tábláról, és csak utána sül el a saját „ha leütik” hatása: egy újabb bomba így láncreakciót indíthat, de ugyanazt a golemet nem találja el kétszer. Egy golem, amelynek az első robbanás csak a pajzsát törte össze, egy láncban következő robbanástól már leüthető.
+
+### 6.4 Ütés pajzsra
+
+Ha a golem egy ellenséges **pajzsos** golemre üt:
+
+1. A pajzs összetörik; a golem a mezőjén marad, és ettől fogva leüthető.
+2. Az ütő golem visszaáll a saját mezőjére. Ez a kör lépése: a bélyeg időtartama eggyel csökken (ha 0, a bélyeg lejár, és a „lejáratkor” hatás kiváltódik), és a kör véget ér.
+3. Sem az ütő golem „ha üt” vagy „lépéskor” hatása, sem a pajzsos golem „ha leütik” hatása nem sül el, és a megkoronázott ütő golem így nem lép a trónra.
 
 ---
 
@@ -377,13 +386,13 @@ Több hatás egy 5×5-ös **hatásmintát** használ, amely ugyanúgy értendő,
 | **Trón áthelyezése** (move_throne) | A saját trónod a hatásminta (első) jelölt mezőjére kerül. Nem kerülhet a táblán kívülre, sem az ellenfél trónjára – ilyenkor nem történik semmi. Az ellenfélnek ezután az új helyre kell eljutnia a megkoronázott golemjével. |
 | **Tiltott mezők** (invalid_squares) | A jelölt mezőkre 3 kör-lépésig **senki nem léphet** (sem lépéssel, sem ütéssel). A rajtuk álló golemek maradhatnak és elléphetnek. A trón nem tiltható. |
 | **Lefagyasztás** (frozen_squares) | A jelölt mezőkön álló golemek 3 kör-lépésig **nem léphetnek** (a saját golemjeid sem, ha ott állnak). A lefagyasztott mezőre lépni lehet – aki odalép, az is lefagy. A trón nem fagyasztható. |
-| **Bomba** (bomb) | A jelölt mezőkön álló **minden golem** – saját és ellenséges egyaránt – leütöttnek számít (lásd 6.3). |
-| **Láthatatlan** (invisible_to_enemy) | 3 kör-lépésig az ellenfél nem látja a golemet: sem a helyét, sem a bélyegét, sem a lépését. A golem attól még a táblán van, és leüthető, ha az ellenfél a mezőjére lép. |
-| **Nem üthető** (uncapturable) | 3 kör-lépésig a golemet nem lehet lépéssel leütni. A bomba ellen nem véd. |
+| **Bomba** (bomb) | A jelölt mezőkön álló **minden golem** – saját és ellenséges egyaránt – leütöttnek számít (lásd 6.3); egy pajzsos golemnek csak a pajzsa törik össze. |
+| **Láthatatlan** (invisible_to_enemy) | 3 kör-lépésig az ellenfél nem látja a golemet: sem a helyét, sem a bélyegét, sem a lépését – csak a koronáját, ha van. A golem attól még a táblán van, és leüthető, ha az ellenfél a mezőjére lép; az ellenfél lépésjelei elárulják, ha az útjukban áll (lásd 5.1). |
+| **Pajzs** (uncapturable) | A golem pajzsot kap, amely felfogja az első ütést vagy robbanást (lásd 6.3 és 6.4). Nincs órája: addig tart, amíg össze nem törik, vagy a golem el nem veszíti a bélyegét. Egy bélyeg csak egyszer ad pajzsot, akkor is, ha a kiváltója újra bekövetkezik. |
 | **+1 saját időtartam** (increase_own_durations) | Minden bélyeges golemed időtartama 1-gyel nő. |
 | **+1 ellenséges időtartam** (increase_enemy_durations) | Az ellenfél minden bélyeges golemjének időtartama 1-gyel nő. |
 | **−1 saját időtartam** (decrease_own_durations) | Minden bélyeges golemed időtartama 1-gyel csökken. Ami 0-ra ér, lejár (a Visszatérő visszakerül a kódexbe). |
-| **−1 ellenséges időtartam** (decrease_enemy_durations) | Az ellenfél minden bélyeges golemjének időtartama 1-gyel csökken; ami 0-ra ér, lejár. |
+| **−1 ellenséges időtartam** (decrease_enemy_durations) | Az ellenfél **jelölt mezőkön álló** bélyeges golemjeinek időtartama 1-gyel csökken; ami 0-ra ér, lejár. A bélyegen lefelé mutató nyíl jelöli a mezőket. |
 | **+1 saját bélyeg** (increase_self_duration) | Csak ennek a bélyegnek az időtartama nő 1-gyel. |
 | **+1 saját koronapont** (gain_crown_point) | A koronamérőd 1 ponttal nő, legfeljebb a teli mérőig – akkor is, ha a koronád a táblán van. |
 | **−1 ellenséges koronapont** (remove_enemy_crown_point) | Az ellenfél koronamérője 1 ponttal csökken; 0 alá nem megy. Teljes Se-tenant sorral rendelkező ellenfélnél hatástalan, mert a mérője azonnal újratelik. |
@@ -392,18 +401,18 @@ Az időtartam-módosítók a végtelen (−1) időtartamú bélyegeket nem érin
 
 ### 7.4 Az időzített hatások élettartama
 
-A tiltott és lefagyasztott mezők, valamint a láthatatlan és nem üthető védelem mindig pontosan **3 kör-lépésig** tart, a bélyeg időtartamától függetlenül. A számláló minden kör végén csökken, kivéve a létrehozás körének végét. A hatás tehát érvényes:
+A tiltott és lefagyasztott mezők, valamint a láthatatlanság mindig pontosan **3 kör-lépésig** tart, a bélyeg időtartamától függetlenül. A számláló minden kör végén csökken, kivéve a létrehozás körének végét. A hatás tehát érvényes:
 
 1. a létrehozó játékos aktuális körének hátralévő részében,
 2. az ellenfél következő körében,
 3. a létrehozó játékos következő körében,
 4. az ellenfél azt követő körében,
 
-és a létrehozó játékos harmadik körének kezdetére megszűnik. Ha a golem elveszíti a bélyegét (lejárat, leütés, Overseal-letakarás), a rajta lévő védelem is azonnal megszűnik; a tábla-zónák viszont a létrehozó golem sorsától függetlenül kitartanak.
+és a létrehozó játékos harmadik körének kezdetére megszűnik. A pajzsnak nincs ilyen órája (lásd 7.3). Ha a golem elveszíti a bélyegét (lejárat, leütés, Overseal-letakarás), a láthatatlansága és a pajzsa is azonnal megszűnik; a tábla-zónák viszont a létrehozó golem sorsától függetlenül kitartanak.
 
 ### 7.5 Feloldási sorrend egy lépésnél
 
-Haladó játékosoknak – egy lépés eseményei ebben a sorrendben történnek:
+Haladó játékosoknak – egy lépés eseményei ebben a sorrendben történnek (pajzsra ütésnél csak a 6.4 lépései):
 
 1. A leütendő golem **„ha leütik”** hatása.
 2. A leütött golem Visszatérő bélyege visszakerül a kódexbe.
@@ -498,14 +507,14 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Cat** | Visszatérő | 2 | <code>X...X<br>.X.X.<br>..@..<br>..m..<br>.....</code> | *ha üt:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
 | **Crocodile** | Egység | 2 | <code>.....<br>.cXc.<br>.c@c.<br>..m..<br>.....</code> | *felragasztáskor:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
 | **Dog** | Egység | 2 | <code>m...m<br>.ccc.<br>..@..<br>..m..<br>.....</code> | – |
-| **Dragon** | Egység | 2 | <code>.....<br>.X.X.<br>.X@X.<br>.X.X.<br>.....</code> | *ha üt:* Nem üthető: ezt a golemet 3 kör-lépésig nem lehet leütni |
+| **Dragon** | Egység | 2 | <code>.....<br>.X.X.<br>.X@X.<br>.X.X.<br>.....</code> | *első ütésekor:* Pajzs: ezt a golemet pajzs védi, amely felfogja a következő ütést |
 | **Dragonhorse** | Egység | 2 | <code>.m.m.<br>mc.cm<br>.c@c.<br>mc.cm<br>.m.m.</code> | – |
 | **Duck** | Megosztott | 2 | <code>mmmmm<br>mmmmm<br>mm@mm<br>mmmmm<br>mmmmm</code> | – |
 | **Elephant** | Egység | 3 | <code>X...X<br>.....<br>..@..<br>.....<br>m...m</code> | – |
 | **Fox** | Egység | 2 | <code>.X.X.<br>.....<br>..@..<br>.....<br>.X.X.</code> | *lépéskor:* Láthatatlan: az ellenfél 3 kör-lépésig nem látja ezt a golemet |
-| **Goat** | Egység | 2 | <code>...m.<br>m....<br>..@.m<br>.m...<br>.....</code> | *ha megkoronázzák:* Nem üthető: ezt a golemet 3 kör-lépésig nem lehet leütni |
+| **Goat** | Egység | 2 | <code>...m.<br>m....<br>..@.m<br>.m...<br>.....</code> | *ha megkoronázzák:* Pajzs: ezt a golemet pajzs védi, amely felfogja a következő ütést |
 | **Heron** | Egység | 2 | <code>.X.X.<br>..m..<br>.m@m.<br>..m..<br>.m.m.</code> | – |
-| **Horse** | Egység | 1 | <code>.X.X.<br>m...m<br>..@..<br>m...m<br>.m.m.</code> | *felragasztáskor:* Nem üthető: ezt a golemet 3 kör-lépésig nem lehet leütni |
+| **Horse** | Egység | 1 | <code>.X.X.<br>m...m<br>..@..<br>m...m<br>.m.m.</code> | *felragasztáskor:* Pajzs: ezt a golemet pajzs védi, amely felfogja az első ütést |
 | **Rhinoceros** | Egység | 2 | <code>.ccc.<br>.XXX.<br>.m@m.<br>.mmm.<br>.....</code> | – |
 | **Turtle** | Egység | 2 | <code>.....<br>.mXm.<br>.m@m.<br>.m.m.<br>.....</code> | – |
 
@@ -525,7 +534,7 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Olive tree** | Egység | 3 | <code>.....<br>.mXm.<br>.m@m.<br>.mmm.<br>.....</code> | *lejáratkor:* Bélyeglopás: egy véletlen bélyeg az ellenfél nyitott oldaláról a tiédre kerül |
 | **Orchid** | Egység | 3 | <code>..X..<br>.mXm.<br>..@..<br>.mXm.<br>..X..</code> | *lépéskor:* −1 koronapont az ellenfélnek |
 | **Puffball** | Overseal | 2 | <code>.....<br>.mmm.<br>..@..<br>.m.m.<br>.....</code> | *ha leütik:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.....<br>.###.<br>.###.<br>.###.<br>.....</code> |
-| **Rose** | Egység | 4 | <code>.....<br>.XmX.<br>.m@m.<br>.XmX.<br>.....</code> | *lépéskor:* Nem üthető: ezt a golemet 3 kör-lépésig nem lehet leütni |
+| **Rose** | Egység | 4 | <code>.....<br>.XmX.<br>.m@m.<br>.XmX.<br>.....</code> | *első sima lépésekor:* Pajzs: ezt a golemet pajzs védi, amely felfogja a következő ütést |
 | **Shaggy mane** | Overseal | 3 | <code>.....<br>.X.X.<br>..@..<br>.m.m.<br>.....</code> | – |
 | **Yellow coral** | Overseal | 3 | <code>.....<br>.X.X.<br>..@..<br>.X.X.<br>.....</code> | – |
 
@@ -534,17 +543,17 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | Bélyeg | Szerep | Időtartam | Mozgásminta | Hatás |
 |---|---|:---:|---|---|
 | **Black Hole** | Overseal | 8 | <code>.....<br>.XXX.<br>.X@X.<br>.XXX.<br>.....</code> | *lépéskor:* −1 időtartam minden bélyeges golemedre |
-| **Comet** | Megosztott | 1 | <code>.XXX.<br>..m..<br>..@..<br>..m..<br>.XXX.</code> | *lejáratkor:* −1 időtartam minden ellenséges bélyeges golemre |
+| **Comet** | Megosztott | 1 | <code>.XXX.<br>..m..<br>..@..<br>..m..<br>.XXX.</code> | *lejáratkor:* −1 időtartam a jelölt mezőkön álló ellenséges bélyeges golemekre <code>.....<br>.###.<br>.#@#.<br>.###.<br>.....</code> |
 | **Earth** | Se-tenant | 3 | <code>.....<br>..X..<br>.m@m.<br>m...m<br>.....</code> | – |
-| **Jupiter** | Egység | 2 | <code>..m..<br>.....<br>m.@.m<br>.....<br>..m..</code> | *felragasztáskor:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.....<br>.###.<br>.#@#.<br>.###.<br>.....</code> |
+| **Jupiter** | Egység | 2 | <code>..m..<br>.....<br>m.@.m<br>.....<br>..m..</code> | *ha megkoronázzák:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.....<br>.###.<br>.#@#.<br>.###.<br>.....</code> |
 | **Mars** | Egység | 3 | <code>.....<br>.cXc.<br>.X@X.<br>.cXc.<br>.....</code> | – |
 | **Mercury** | Egység | 4 | <code>..X..<br>.....<br>m.@.m<br>.....<br>..m..</code> | *ha megkoronázzák:* Lefagyasztás: a jelölt mezőkön álló golemek 3 kör-lépésig nem léphetnek <code>.....<br>.###.<br>.#@#.<br>.###.<br>.....</code> |
 | **Moon** | Se-tenant | 3 | <code>.....<br>X...X<br>.m@m.<br>..m..<br>.....</code> | – |
 | **Nebula** | Egység | 4 | <code>.....<br>..m..<br>.X@X.<br>..m..<br>.....</code> | – |
 | **Neptune** | Egység | 3 | <code>.mmm.<br>..m..<br>..@..<br>..m..<br>.mmm.</code> | *felragasztáskor:* Lefagyasztás: a jelölt mezőkön álló golemek 3 kör-lépésig nem léphetnek <code>.....<br>.###.<br>..@..<br>.....<br>.....</code> |
 | **North Star** | Egység | 4 | <code>.ccc.<br>.....<br>c.@.c<br>.....<br>..c..</code> | *ha üt:* −1 koronapont az ellenfélnek |
-| **Nova** | Egység | 2 | <code>..m..<br>.....<br>m.@.m<br>.....<br>..m..</code> | *felragasztáskor:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.###.<br>#####<br>##@##<br>#####<br>.###.</code> |
-| **Saturn** | Egység | 3 | <code>..X..<br>.....<br>X.@.X<br>.....<br>..m..</code> | *felragasztáskor:* −1 időtartam minden ellenséges bélyeges golemre |
+| **Nova** | Egység | 2 | <code>..m..<br>.....<br>m.@.m<br>.....<br>..m..</code> | *lejáratkor:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.###.<br>#####<br>##@##<br>#####<br>.###.</code> |
+| **Saturn** | Egység | 3 | <code>..X..<br>.....<br>X.@.X<br>.....<br>..m..</code> | *felragasztáskor:* −1 időtartam a jelölt mezőkön álló ellenséges bélyeges golemekre <code>#####<br>#...#<br>#.@.#<br>#...#<br>#####</code> |
 | **Sun** | Se-tenant | 3 | <code>.....<br>.X.X.<br>m.@.m<br>.m.m.<br>.....</code> | *felragasztáskor:* +1 koronapont |
 | **Uranus** | Egység | 2 | <code>.....<br>..m..<br>Xm@mX<br>..m..<br>.....</code> | – |
 | **Venus** | Egység | 2 | <code>.X.X.<br>.....<br>X.@.X<br>.....<br>.X.X.</code> | *ha üt:* +1 időtartam minden ellenséges bélyeges golemre |
@@ -559,7 +568,7 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Bombard** | Egység | 3 | <code>.....<br>.XcX.<br>.m@m.<br>.....<br>.....</code> | *lépéskor:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.###.<br>.#.#.<br>..@..<br>.....<br>.....</code> |
 | **Castle** | Egység | 2 | <code>.....<br>.XXX.<br>.X@X.<br>.mmm.<br>.....</code> | – |
 | **Citadel** | Overseal | 2 | <code>.....<br>.m.m.<br>.m@m.<br>.m.m.<br>.....</code> | – |
-| **Fortress** | Egység | 2 | <code>.....<br>..c..<br>.m@m.<br>..c..<br>.....</code> | *felragasztáskor:* Nem üthető: ezt a golemet 3 kör-lépésig nem lehet leütni |
+| **Fortress** | Egység | 2 | <code>.....<br>..c..<br>.m@m.<br>..c..<br>.....</code> | *felragasztáskor:* Pajzs: ezt a golemet pajzs védi, amely felfogja az első ütést |
 | **Gate** | Egység | 3 | <code>.....<br>.cXc.<br>..@..<br>..m..<br>.....</code> | – |
 | **Mantlet** | Egység | 3 | <code>.....<br>..m..<br>.m@m.<br>..m..<br>.....</code> | *lépéskor:* Tiltott mezők: a jelölt mezőkre 3 kör-lépésig nem lehet lépni <code>.....<br>#####<br>..@..<br>.....<br>.....</code> |
 | **Shrine** | Egység | 3 | <code>.....<br>.cXc.<br>.m@m.<br>..m..<br>.....</code> | – |
@@ -579,7 +588,7 @@ Jelmagyarázat – mozgás: `X` lépés vagy ütés · `m` csak lépés (üres m
 | **Campaigner** | Egység | 2 | <code>.....<br>.cmm.<br>.c@m.<br>.ccm.<br>.....</code> | *lépéskor:* −1 koronapont az ellenfélnek |
 | **Commander** | Egység | 1 | <code>.....<br>.mmm.<br>.m@c.<br>.ccc.<br>.....</code> | – |
 | **Consul** | Egység | 2 | <code>.....<br>.mmc.<br>.c@m.<br>.mcc.<br>.....</code> | *felragasztáskor:* Előhívás: egy új **Moon** bélyeget ragaszt a kódexed legközelebbi üres helyére |
-| **Defender** | Egység | 2 | <code>.....<br>.mcc.<br>.c@m.<br>.mmc.<br>.....</code> | *felragasztáskor:* Nem üthető: ezt a golemet 3 kör-lépésig nem lehet leütni |
+| **Defender** | Egység | 2 | <code>.....<br>.mcc.<br>.c@m.<br>.mmc.<br>.....</code> | *felragasztáskor:* Pajzs: ezt a golemet pajzs védi, amely felfogja az első ütést |
 | **Entertainer** | Egység | 2 | <code>.....<br>.cmc.<br>.c@m.<br>.mcm.<br>.....</code> | *ha üt:* Bélyeglopás: egy véletlen bélyeg az ellenfél nyitott oldaláról a tiédre kerül |
 | **Entrepreneur** | Egység | 1 | <code>.....<br>.cmc.<br>.m@c.<br>.mcm.<br>.....</code> | *lejáratkor:* +1 időtartam minden bélyeges golemedre |
 | **Executive** | Egység | 4 | <code>.....<br>.mmc.<br>.m@c.<br>.mcc.<br>.....</code> | *ha üt:* Bomba: a jelölt mezőkön álló minden golem (saját is!) leütöttnek számít <code>.#...<br>.##..<br>.#@..<br>.#...<br>.....</code> |

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StampSetLooks" format=3 uid="uid://d3ey3x6etu0oo"]
+
+[ext_resource type="Script" uid="uid://dqj47fcj0u41d" path="res://Scripts/StampSetLooks.gd" id="1_script"]
+[ext_resource type="FontVariation" path="res://Fonts/NotoSerif-CondensedSemiBold.tres" id="2_structures_name"]
+
+[resource]
+script = ExtResource("1_script")
+name_fonts = Dictionary[String, Font]({
+"Structures": ExtResource("2_structures_name")
+})
+name_font_sizes = Dictionary[String, int]({
+"Structures": 17
+})

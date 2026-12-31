@@ -165,6 +165,8 @@ func _show_next_line() -> void:
 			# Nothing more to say, but the centrepiece is still playing: keep
 			# the last line up and stop offering Continue until it is done.
 			dialogue_panel.set_interactive(false)
+		if _presenter != null:
+			_presenter.on_dialogue_done()
 		_try_finish()
 		return
 
@@ -174,6 +176,17 @@ func _show_next_line() -> void:
 		_introduce_speaker(line)
 		return
 	_say(line, false)
+
+## The speaker and the words go, for a presenter that takes the whole screen.
+func fade_out_dialogue(seconds: float) -> void:
+	if dialogue_panel == null or !dialogue_panel.visible:
+		return
+	var tween := create_tween()
+	tween.tween_property(dialogue_panel, "modulate:a", 0.0, seconds)
+	if _portrait_frame_line != null:
+		# Its ink never reads modulate.
+		tween.parallel().tween_method(_portrait_frame_line.set_line_alpha, 1.0, 0.0, seconds)
+	tween.tween_callback(dialogue_panel.hide)
 
 func _say(line: Dictionary, keep_portrait: bool) -> void:
 	dialogue_panel.show_line(

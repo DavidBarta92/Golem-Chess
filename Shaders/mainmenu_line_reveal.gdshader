@@ -7,8 +7,15 @@ shader_type canvas_item;
 //
 // The ink gets the scene lines' ink blot (ink_blot.gdshaderinc): blotchy
 // density and a wandering edge.
+//
+// Line art in a colour of its own rather than in black ink can be painted as
+// watercolour on top of that (watercolour.gdshaderinc), the way
+// ink_blot_art.gdshader paints the fills. Off unless a material turns it on:
+// the watercolour leaves black ink alone anyway. The title card's brushed
+// lettering has it (watercolour_title_brush.tres).
 
 #include "res://Shaders/ink_blot.gdshaderinc"
+#include "res://Shaders/watercolour.gdshaderinc"
 
 uniform float time = 0.0;
 uniform float base_duration : hint_range(0.1, 6.0) = 1.6;
@@ -22,6 +29,20 @@ uniform vec4 line_color : source_color = vec4(0.06, 0.06, 0.08, 1.0);
 // 1.0 leaves the mask as it is.
 uniform float ink_alpha_scale = 1.0;
 
+group_uniforms watercolour;
+// The same values as in ink_blot_art.gdshader, in the item's units; see there.
+uniform float watercolour : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_darkening : hint_range(0.0, 1.5) = 0.5;
+uniform float edge_width : hint_range(0.5, 20.0) = 2.0;
+uniform float flow : hint_range(0.0, 3.0) = 0.25;
+uniform float flow_size : hint_range(2.0, 200.0) = 26.0;
+uniform float flow_detail : hint_range(0.0, 1.0) = 0.3;
+uniform float flow_softness : hint_range(0.05, 0.5) = 0.2;
+uniform float granulation : hint_range(0.0, 1.5) = 0.35;
+uniform float grain_size : hint_range(0.3, 8.0) = 1.2;
+uniform float interior_width : hint_range(2.0, 80.0) = 14.0;
+group_uniforms;
+
 varying vec2 local_position;
 
 void vertex() {
@@ -30,12 +51,40 @@ void vertex() {
 
 void fragment() {
 	vec2 shift = ink_blot_wander(ink_blot_lines, local_position, 0.0);
-	vec4 mask = texture(TEXTURE, UV + ink_blot_uv_shift(shift, UV, local_position));
+	vec2 uv = UV + ink_blot_uv_shift(shift, UV, local_position);
+	// One item unit as a step in UV. From derivatives, so outside any branch.
+	vec2 unit_x = wc_units_to_uv(vec2(1.0, 0.0), UV, local_position);
+	vec2 unit_y = wc_units_to_uv(vec2(0.0, 1.0), UV, local_position);
+	vec4 mask = texture(TEXTURE, uv);
 	float progress = mask.r;
 	float delay = mask.g * max_delay;
 	float duration = base_duration * mix(min_duration_frac, 1.0, mask.b);
 	float t = min((time - delay) / max(duration, 0.001), 1.0);
 	float reveal = 1.0 - smoothstep(t, t + feather, progress);
-	float ink = clamp(mask.a * ink_alpha_scale, 0.0, 1.0) * ink_blot_density(ink_blot_lines, local_position, 0.0);
-	COLOR = vec4(line_color.rgb, line_color.a * ink * reveal);
+	float laid = clamp(mask.a * ink_alpha_scale, 0.0, 1.0);
+	float ink = laid * ink_blot_density(ink_blot_lines, local_position, 0.0);
+	vec3 paint = line_color.rgb;
+
+	if (watercolour > 0.0 && laid > 0.0) {
+		// The whole stroke's pigment, drawn yet or not, so the paint does not
+		// change under the moving tip.
+		float full = wc_pigment(vec4(line_color.rgb, 1.0));
+		float around = 0.0;
+		float wide_around = 0.0;
+		float turn = wc_hash(floor(local_position)) * 0.785;
+		for (int i = 0; i < 8; i++) {
+			vec2 offset = wc_ring_offset(i, turn, edge_width);
+			around += clamp(texture(TEXTURE, uv + unit_x * offset.x + unit_y * offset.y).a * ink_alpha_scale, 0.0, 1.0);
+		}
+		for (int i = 0; i < 4; i++) {
+			vec2 offset = wc_ring_offset(i * 2, turn, interior_width);
+			wide_around += clamp(texture(TEXTURE, uv + unit_x * offset.x + unit_y * offset.y).a * ink_alpha_scale, 0.0, 1.0);
+		}
+		float interior = wc_interior(laid, wide_around / 4.0);
+		float deepen = edge_darkening * wc_rim(laid, around / 8.0)
+			+ flow * wc_flow_weight(full) * wc_flow(local_position, flow_size, flow_detail, flow_softness)
+			+ granulation * wc_grains(local_position, grain_size, paint) * mix(1.0, 0.25, interior);
+		paint = wc_deepen(paint, deepen * wc_paintable(full) * watercolour);
+	}
+	COLOR = vec4(paint, line_color.a * ink * reveal);
 }

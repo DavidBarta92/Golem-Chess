@@ -12,6 +12,7 @@ extends RefCounted
 ## kept out of it by their own silhouettes - see
 ## Shaders/board_halftone_keep.gdshader and PieceDisplayController.
 const BOARD_PRINT_SHADER: Shader = preload("res://Shaders/board_halftone.gdshader")
+const ARROW_SHADER: Shader = preload("res://Shaders/soft_arrow.gdshader")
 ## Above BoardEnvironmentController.BOARD_SHADER_OVERLAY_Z_INDEX (220), which
 ## is the paint pass, and below the pieces' keep-out copies (223).
 const BOARD_PRINT_BACK_BUFFER_Z_INDEX: int = 221
@@ -159,22 +160,8 @@ func create_square_fill(board_markers_node: Node2D, board_pos: Vector2, marker_c
 	board_markers_node.add_child(marker)
 	return marker
 
-func add_line(board_markers_node: Node2D, points: Array, line_color: Color, line_width: float) -> Line2D:
-	if board_markers_node == null or !is_instance_valid(board_markers_node):
-		return null
-
-	var line := Line2D.new()
-	line.default_color = line_color
-	line.width = line_width
-	line.joint_mode = Line2D.LINE_JOINT_ROUND
-	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	line.end_cap_mode = Line2D.LINE_CAP_ROUND
-	enable_canvas_item_antialiasing(line)
-	for point_value in points:
-		line.add_point(point_value)
-	board_markers_node.add_child(line)
-	return line
-
+## A soft arrow of light from square to square (Shaders/soft_arrow.gdshader).
+## `edge_blur` is how far its edges fade to either side.
 func add_arrow(
 	board_markers_node: Node2D,
 	from_pos: Vector2,
@@ -183,44 +170,52 @@ func add_arrow(
 	line_width: float,
 	endpoint_inset: float,
 	head_length: float,
-	head_half_width: float
+	head_half_width: float,
+	edge_blur: float
 ) -> Polygon2D:
 	if board_markers_node == null or !is_instance_valid(board_markers_node) or geometry == null:
 		return null
 
 	var start_point: Vector2 = geometry.get_position_local(from_pos)
-	var end_point: Vector2 = geometry.get_position_local(to_pos)
-	var direction: Vector2 = end_point - start_point
+	var direction: Vector2 = geometry.get_position_local(to_pos) - start_point
 	if direction.length() <= 0.0:
 		return null
+	# A single step on the far ranks is shorter than the two insets and the
+	# head: the arrow starts further back there and keeps its whole head.
+	var tail_distance: float = minf(endpoint_inset, direction.length() - endpoint_inset - head_length)
+	var arrow_length: float = direction.length() - endpoint_inset - tail_distance
 
-	var normalized_direction: Vector2 = direction.normalized()
-	var perpendicular: Vector2 = Vector2(-normalized_direction.y, normalized_direction.x)
-	start_point += normalized_direction * endpoint_inset
-	end_point -= normalized_direction * endpoint_inset
+	var arrow_material := ShaderMaterial.new()
+	arrow_material.shader = ARROW_SHADER
+	arrow_material.set_shader_parameter("color", arrow_color)
+	arrow_material.set_shader_parameter("arrow_length", arrow_length)
+	arrow_material.set_shader_parameter("shaft_half_width", line_width * 0.5)
+	arrow_material.set_shader_parameter("head_length", head_length)
+	arrow_material.set_shader_parameter("head_half_width", head_half_width)
+	arrow_material.set_shader_parameter("edge_blur", edge_blur)
 
+	var arrow := Polygon2D.new()
+	arrow.name = "LastMoveArrow"
+	arrow.material = arrow_material
+	arrow.position = start_point + direction.normalized() * tail_distance
+	arrow.rotation = direction.angle()
+	var half_width: float = maxf(head_half_width, line_width * 0.5) + edge_blur
+	var tail: float = -line_width * 0.5 - edge_blur
+	var tip: float = arrow_length + edge_blur
+	arrow.polygon = PackedVector2Array([
+		Vector2(tail, -half_width),
+		Vector2(tip, -half_width),
+		Vector2(tip, half_width),
+		Vector2(tail, half_width),
+	])
 	# The arrow points at a square, so it has to be read against the drawn grid
 	# rather than under it - unlike the tints and fills its sibling markers put
 	# on the board. One above the grid puts it back where it has always been:
 	# over the lines, still behind every piece.
-	var arrow_root := Node2D.new()
-	arrow_root.name = "LastMoveArrow"
-	arrow_root.z_as_relative = false
-	arrow_root.z_index = BoardGridOverlay.Z_INDEX + 1
-	board_markers_node.add_child(arrow_root)
-
-	var arrow_head := Polygon2D.new()
-	var head_base: Vector2 = end_point - normalized_direction * head_length
-	add_line(arrow_root, [start_point, head_base], arrow_color, line_width)
-	arrow_head.color = arrow_color
-	arrow_head.polygon = PackedVector2Array([
-		end_point,
-		head_base + perpendicular * head_half_width,
-		head_base - perpendicular * head_half_width,
-	])
-	enable_canvas_item_antialiasing(arrow_head)
-	arrow_root.add_child(arrow_head)
-	return arrow_head
+	arrow.z_as_relative = false
+	arrow.z_index = BoardGridOverlay.Z_INDEX + 1
+	board_markers_node.add_child(arrow)
+	return arrow
 
 func get_cell_polygon_uvs(points: PackedVector2Array) -> PackedVector2Array:
 	if points.size() == 4:

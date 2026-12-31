@@ -14,6 +14,7 @@ white_piece_texture = ExtResource("3_q8kfs")
 black_piece_texture = ExtResource("1_5vru1")
 description = "Setup (early)"
 effect_type = "decrease_enemy_durations"
+effect_params = Array[Array]([[1, 1, 1, 1, 1], [1, 0, 0, 0, 1], [1, 0, 0, 0, 1], [1, 0, 0, 0, 1], [1, 1, 1, 1, 1]])
 square_color_a = Color(0.39215687, 0.3137255, 0.27450982, 1)
 square_color_b = Color(0.39215687, 0.3137255, 0.27450982, 1)
 movement_pattern = Array[Array]([[0, 0, 1, 0, 0], [0, 0, 0, 0, 0], [1, 0, 0, 0, 1], [0, 0, 0, 0, 0], [0, 0, 2, 0, 0]])

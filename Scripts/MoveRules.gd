@@ -65,16 +65,27 @@ static func is_target_allowed_by_movement_type(target_piece: Piece, piece_color:
 		StampEffect.MOVEMENT_MOVE_ONLY:
 			return target_piece == null
 		StampEffect.MOVEMENT_CAPTURE_ONLY:
-			return can_capture_target_piece(target_piece, piece_color)
+			return can_strike_target_piece(target_piece, piece_color)
 		StampEffect.MOVEMENT_MOVE_AND_CAPTURE:
-			return target_piece == null || can_capture_target_piece(target_piece, piece_color)
+			return target_piece == null || can_strike_target_piece(target_piece, piece_color)
 		_:
 			return false
 
+## Whether a golem moving for `piece_color` may strike `target_piece`: any
+## enemy golem. Behind a shield the strike only breaks the shield
+## (is_shield_strike_target); otherwise it captures.
+static func can_strike_target_piece(target_piece: Piece, piece_color: int) -> bool:
+	return target_piece != null and target_piece.color != piece_color
+
+## Whether striking `target_piece` takes it off the board: an enemy golem with
+## no shield up.
 static func can_capture_target_piece(target_piece: Piece, piece_color: int) -> bool:
-	if target_piece == null or target_piece.color == piece_color:
-		return false
-	return !StampEffectResolver.piece_has_affixed_effect(target_piece, StampEffect.TYPE_UNCAPTURABLE)
+	return can_strike_target_piece(target_piece, piece_color) and !target_piece.has_shield()
+
+## A strike on a shielded enemy golem: the striker flies at it, the shield
+## breaks, and the striker goes back to its own square.
+static func is_shield_strike_target(target_piece: Piece, piece_color: int) -> bool:
+	return can_strike_target_piece(target_piece, piece_color) and target_piece.has_shield()
 
 static func get_piece_moves(pieces: Dictionary, piece_position: Vector2, board_size: int = DEFAULT_BOARD_SIZE, board_effects: Array = []) -> Array[Vector2]:
 	var piece: Piece = get_piece_at(pieces, piece_position)

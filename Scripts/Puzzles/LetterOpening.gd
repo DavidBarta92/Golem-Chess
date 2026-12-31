@@ -94,6 +94,7 @@ func _build() -> void:
 	_dim.modulate.a = 0.0
 	add_child(_dim)
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	MouseHints.set_hint(_dim, "PUZZLE_CLOSE_LETTER")
 	_dim.gui_input.connect(func(event: InputEvent) -> void:
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:

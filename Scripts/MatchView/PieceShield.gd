@@ -1,10 +1,10 @@
 extends Node2D
 
-## The ward over an uncapturable piece (StampEffect.TYPE_UNCAPTURABLE, while
-## its protection lasts): a ring of runes drawn on its square and a red bubble
-## standing on it. The rules say when (StampEffectResolver.
-## piece_has_affixed_effect); PieceDisplayController puts it on and takes it
-## off, and tells it when to grow, tremble or go.
+## The ward over a shielded piece (StampEffect.TYPE_UNCAPTURABLE, until the
+## first blow breaks it): a ring of runes drawn on its square and a red bubble
+## standing on it. The rules say when (Piece.has_shield);
+## PieceDisplayController puts it on and takes it off, and tells it when to
+## grow, tremble or go.
 ##
 ## The ring is always there; the bubble only shows for a while: as the ward
 ## comes on, while the cursor is over the piece's square, while it trembles,
@@ -44,8 +44,6 @@ const SHOW_FADE_OUT_SECONDS: float = 0.7
 ## How long it shows for a tremble, and before it pops.
 const TREMBLE_SHOW_SECONDS: float = 1.4
 const POP_SHOW_SECONDS: float = 0.35
-## On its last turn: how strong it still is.
-const LAST_TURN_STRENGTH: float = 0.75
 ## The tremble when a piece that could otherwise take this one is picked up.
 const TREMBLE_SECONDS: float = 0.75
 ## Going, as a soap bubble goes: it swells a little with a last wobble, then
@@ -183,11 +181,6 @@ func grow() -> void:
 	var tween: Tween = create_tween()
 	tween.tween_method(func(amount: float): _set_ring(&"draw", amount), 0.0, 1.0, GROW_RING_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tween.tween_method(func(amount: float): _set_dome(&"rise", amount), 0.0, 1.0, GROW_DOME_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-
-## Its last turn: thinner, broken and flickering.
-func set_last_turn(last_turn: bool) -> void:
-	_set_both(&"strength", LAST_TURN_STRENGTH if last_turn else 1.0)
-	_set_both(&"flicker", 1.0 if last_turn else 0.0)
 
 ## A ripple runs round it: the piece just picked up could take this one but
 ## for the ward.

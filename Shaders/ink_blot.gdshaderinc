@@ -37,17 +37,22 @@ vec2 ink_blot_seed_offset(float seed) {
 	return vec2(fract(seed * 0.6180339), fract(seed * 0.7548777));
 }
 
+// The blotches themselves, of this size in units: 0 at the palest, 1 where the
+// ink is whole.
+float ink_blot_blotches(float blotch_size, vec2 position, float seed) {
+	float texels = float(textureSize(ink_blot_noise, 0).x);
+	vec2 uv = position / max(blotch_size, 1.0) * (INK_BLOT_NOISE_BLOTCH / texels) + ink_blot_seed_offset(seed);
+	float blotch = texture(ink_blot_noise, uv).r;
+	float softness = max(1.0 - ink_blot_contrast, 0.02);
+	return clamp((blotch - 0.5) / softness + 0.5, 0.0, 1.0);
+}
+
 // The share of the ink kept at a point, given in the item's own units.
 float ink_blot_density(vec4 group, vec2 position, float seed) {
 	if (group.x <= 0.0) {
 		return 1.0;
 	}
-	float texels = float(textureSize(ink_blot_noise, 0).x);
-	vec2 uv = position / max(group.z, 1.0) * (INK_BLOT_NOISE_BLOTCH / texels) + ink_blot_seed_offset(seed);
-	float blotch = texture(ink_blot_noise, uv).r;
-	float softness = max(1.0 - ink_blot_contrast, 0.02);
-	blotch = clamp((blotch - 0.5) / softness + 0.5, 0.0, 1.0);
-	return 1.0 - group.x * (1.0 - blotch);
+	return 1.0 - group.x * (1.0 - ink_blot_blotches(group.z, position, seed));
 }
 
 // How far the edge is pushed at a point, in the item's own units.

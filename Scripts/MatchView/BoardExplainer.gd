@@ -66,13 +66,13 @@ func _find_subject() -> Variant:
 		if hovered == codex.page_marks and codex.count_non_empty_pages(codex.get_display_color()) == 0:
 			return null
 		if hovered in [codex.page_marks, crowns.own_meter, crowns.opponent_meter]:
-			return hovered if _is_in_sight(hovered) else null
+			return hovered if is_in_sight(hovered) else null
 		return null
 	return _find_throne()
 
 ## The intros keep the board and the interface clear rather than hidden until
 ## each is due, and the cursor finds them there all the same.
-func _is_in_sight(item: CanvasItem) -> bool:
+func is_in_sight(item: CanvasItem) -> bool:
 	var alpha: float = 1.0
 	var node := item as Node
 	while node is CanvasItem:
@@ -89,7 +89,7 @@ func _find_throne() -> Variant:
 	var board_pos: Vector2 = match_board.get_mouse_board_position()
 	if !match_board.current_player_thrones.values().has(board_pos) or !match_board.is_empty(board_pos):
 		return null
-	return board_pos if _is_in_sight(match_board.board_tiles_node) else null
+	return board_pos if is_in_sight(match_board.board_tiles_node) else null
 
 func _explain(subject: Variant) -> Dictionary:
 	if subject is Vector2:

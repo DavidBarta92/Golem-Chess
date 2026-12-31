@@ -149,7 +149,8 @@ then one is a bargain.
 The sellers and the buyers are made like the random story opponents
 (`RandomOpponentFactory.create_person`). Their names are kept as parts and
 ordered by the game's language: "Kovács Anna" in Hungarian, "Anna Kovács" in
-English. The face comes from `portrait_seed`.
+English. The face is kept by its parts
+(`portrait`), so it stays when new ones are drawn.
 
 ## Time and saves
 

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FoilStyle" format=3]
+
+[ext_resource type="Script" uid="uid://deakwdl2ids6c" path="res://Scripts/FoilStyle.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Assets/FoilPatterns/rose_window.png" id="2_pattern"]
+
+[sub_resource type="Gradient" id="Gradient_colors"]
+offsets = PackedFloat32Array(0, 0.45, 0.75, 1)
+colors = PackedColorArray(0.4, 0.44, 0.53, 1, 0.72, 0.78, 0.88, 1, 0.96, 0.98, 1, 1, 0.74, 0.85, 1, 1)
+
+[resource]
+script = ExtResource("1_script")
+area = 0
+gradient = SubResource("Gradient_colors")
+gradient_mirrored = true
+height_map = ExtResource("2_pattern")
+pattern_scale = 1.0
+pattern_bend = 0.6
+band_density = 0.6
+band_angle = 60.0
+speed = 0.45
+tint_strength = 0.4
+shine_strength = 0.15
+sparkle_amount = 0.04
+sparkle_size = 7.0

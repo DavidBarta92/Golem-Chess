@@ -52,6 +52,7 @@ UIButtonSoundHook="*res://Scripts/Audio/UIButtonSoundHook.gd"
 InkStampTitles="*res://Scripts/InkStamp/InkStampTitles.gd"
 InkHoverFill="*res://Scripts/InkStamp/InkHoverFill.gd"
 InkBlot="*res://Scripts/InkBlot/InkBlot.gd"
+MouseHints="*res://Scripts/MouseHints/MouseHints.gd"
 
 [display]
 

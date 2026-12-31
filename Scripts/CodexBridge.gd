@@ -142,6 +142,7 @@ func serialize_pieces(game_state: GameStateData) -> Array:
 			"exhausted_this_turn": piece.exhausted_this_turn,
 			"respawn_cooldown_turns": piece.respawn_cooldown_turns,
 			"protection_turns_remaining": piece.protection_turns_remaining,
+			"shield_up": piece.has_shield(),
 		})
 	return pieces
 

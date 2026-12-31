@@ -356,6 +356,9 @@ func maybe_play_singleplayer_ai_turn():
 	call_deferred("_play_singleplayer_ai_turn", current_player_id)
 
 func _play_singleplayer_ai_turn(player_id: int):
+	# Called deferred: the match may have been left since.
+	if !is_inside_tree():
+		return
 	if !GameConfig.should_skip_ai_vs_ai_delays():
 		await get_tree().create_timer(0.45).timeout
 	var ai_player = ai_players.get(player_id, null)

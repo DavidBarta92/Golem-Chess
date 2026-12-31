@@ -119,6 +119,8 @@ func begin(result_label: Label, coins_awarded: int, draw_awarded: int, rating_de
 	var overlay := get_parent() as Control
 	if overlay != null:
 		overlay.gui_input.connect(_on_overlay_input)
+		MouseHints.set_hint_source(overlay, func() -> PackedStringArray:
+			return MouseHints.hint("" if _finished else "MOUSE_HINT_SKIP"))
 	_build_line(result_label)
 	_run_token += 1
 	var token: int = _run_token

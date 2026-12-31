@@ -165,17 +165,6 @@ layout_mode = 2
 tooltip_text = "F"
 text = "Teljes nézet"
 
-[node name="Hints" type="Label" parent="Margin/Rows/Main/Tools"]
-layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "Bal gomb: tinta
-Jobb gomb: papír
-Görgő: nagyítás
-Középső gomb vagy
-Szóköz + húzás: mozgatás
-Shift: egyenes, négyzet, kör"
-autowrap_mode = 2
-
 [node name="Canvas" type="Control" parent="Margin/Rows/Main"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -290,6 +279,14 @@ min_value = 0.15
 max_value = 0.95
 step = 0.05
 value = 0.6
+
+[node name="Hints" type="Label" parent="Margin/Rows/Main/Side"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "Görgő: nagyítás
+Középső gomb vagy Szóköz + húzás: mozgatás
+Shift: egyenes, négyzet, kör"
+autowrap_mode = 2
 
 [node name="Status" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true

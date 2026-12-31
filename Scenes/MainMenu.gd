@@ -131,6 +131,7 @@ func _ready():
 	input_rebind_dialog.controls_section = controls_section
 	_connect_once(rebind_keys_button.pressed, Callable(self, "_on_rebind_keys_button_pressed"))
 	_bind_top_bar()
+	_set_mouse_hints()
 	_announce_quest_to_claim()
 	_build_next_boss_stakes_label()
 	add_child(BourseSaleNotice.new())
@@ -165,6 +166,14 @@ func _process(delta: float) -> void:
 	if background_lines_elapsed >= background_lines_total_duration:
 		background_lines_animating = false
 		set_process(false)
+
+## The buttons drawn into the room have neither text nor tooltip.
+func _set_mouse_hints() -> void:
+	MouseHints.set_hint($CollectionButton, "Collection")
+	MouseHints.set_hint($PuzzlesButton, "PUZZLES_BUTTON")
+	MouseHints.set_hint($BourseButton, "TRADE_BUTTON")
+	MouseHints.set_hint($MultiplayerButton, "Multiplayer")
+	MouseHints.set_hint($DrawButton, "MOUSE_HINT_DRAW_STAMP")
 
 func _start_background_line_reveal() -> void:
 	var line_material: ShaderMaterial = background_lines.material as ShaderMaterial

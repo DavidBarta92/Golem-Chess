@@ -19,6 +19,10 @@
 - [Docs/Style/PIECE_BACKLIGHT.md](Docs/Style/PIECE_BACKLIGHT.md) — the light a
   flash throws on the pieces' backs: the lit copies and shape maps, rebuilding
   them after a back view changes, and where to tune it.
+- [Docs/Style/FOIL.md](Docs/Style/FOIL.md) — foil prints: one foil style per
+  set, the foil kept to the printed square, the Structures foil that takes its
+  pattern from each stamp's own art, the height maps, how the colours and the
+  shimmers follow the stamp's tilt there and back, and where to tune them.
 - [Docs/PackOpening/PACK_OPENING.md](Docs/PackOpening/PACK_OPENING.md) — opening a
   pack: the steps, rarity and its odds, where to tune it, the sounds.
 - [Docs/Cutting/CUTTING.md](Docs/Cutting/CUTTING.md) — mouse cuts against a line or
@@ -26,6 +30,13 @@
 - [Docs/Balance/STAMP_VALUE.md](Docs/Balance/STAMP_VALUE.md) — the stamp value
   estimate: the formula, its weights, and the editor plugin that shows it and
   stores it on each stamp.
+- [Docs/Balance/CODEXES.md](Docs/Balance/CODEXES.md) — the ready-made codexes in
+  `Decks/` that the random opponents play: ten for each set, what each is after,
+  how strong it measured, and what the order of the pages does.
+- [Docs/Tutorial/TUTORIAL.md](Docs/Tutorial/TUTORIAL.md) — the tutorial: one
+  whole game against Grandpa that the girl wins, each turn's task, putting a
+  turn back, Grandpa's plan, the underlined words and the yellow light, and the
+  headless and windowed checks.
 - [Docs/Puzzles/PUZZLES.md](Docs/Puzzles/PUZZLES.md) — puzzles: the letters
   screen, opening an envelope, the puzzle resource and how to make one in the
   editor, and how the board plays it.
@@ -42,6 +53,9 @@
   in the descriptions: the list of terms, adding one, how the info in a match
   waits for the cursor, how the pages, crown meters and thrones on the board
   explain themselves, and which word means what.
+- [Docs/MouseHints/MOUSE_HINTS.md](Docs/MouseHints/MOUSE_HINTS.md) — the line in
+  the bottom left corner that says what the mouse buttons do on the thing under
+  the cursor: where its words come from, adding one, and how a screen moves it.
 - [Docs/Networking/NETWORKING.md](Docs/Networking/NETWORKING.md) — networked
   matches: the player profile sent once and the state sent after every action,
   where new per-player or per-stamp data belongs, the RPC and version rules,
@@ -56,6 +70,9 @@
 - [Docs/MainMenu/ANNA.md](Docs/MainMenu/ANNA.md) — Anna on the main menu: her
   drawn layers, rebuilding the rig after a redraw, the bones and what each
   moves, and where to tune her idle motion.
+- [Docs/Portraits/PORTRAITS.md](Docs/Portraits/PORTRAITS.md) — portraits: the
+  letters and who has which, turning a `_temp` template into a finished part, how
+  a random person gets a gender, a name and a face, and the template script.
 - [Docs/DemoBuild/DEMO_BUILD.md](Docs/DemoBuild/DEMO_BUILD.md) — the demo build:
   the Demo export presets, what they leave out past the story lock, and how far
   the demo goes.

@@ -195,12 +195,13 @@ func _collect_activated_keys(recent_effect_activations: Array) -> Dictionary:
 #    not the trigger -- e.g. increase_self_duration-on_capture never has
 #    anything ongoing between captures, while STATEFUL_EFFECT_TYPES
 #    (frozen/invalid squares, invisibility, uncapturable) represent an
-#    actual ongoing state whenever their own separate timer says so --
+#    actual ongoing state whenever their own separate state says so --
 #    squares via current_board_effects
-#    (StampEffectResolver.BOARD_ZONE_EFFECT_TURNS), invisibility/uncapturable
-#    via Piece.protection_turns_remaining
-#    (StampEffectResolver.tick_piece_protection_windows) -- both independent
-#    of the stamp's own (move-based) duration. So e.g. a Numero_5
+#    (StampEffectResolver.BOARD_ZONE_EFFECT_TURNS), invisibility via
+#    Piece.protection_turns_remaining
+#    (StampEffectResolver.tick_piece_protection_windows), uncapturable while
+#    its shield is up (Piece.has_shield) -- all independent of the stamp's
+#    own (move-based) duration. So e.g. a Numero_5
 #    (invalid_squares, on_move) that hasn't moved yet this session, or whose
 #    last zone already expired, still shows its icon (rule 1: on_move keeps
 #    it lingering) but doesn't pulse (rule 2: no zone currently open) --
@@ -247,13 +248,15 @@ func _make_entry(pos, effect_type: String, board_pos: Vector2, continuously_acti
 
 func _is_stateful_effect_currently_active(piece: Piece, board_pos: Vector2, stamp: Stamp) -> bool:
 	match stamp.effect_type:
-		StampEffect.TYPE_INVISIBLE_TO_ENEMY, StampEffect.TYPE_UNCAPTURABLE:
+		StampEffect.TYPE_INVISIBLE_TO_ENEMY:
 			# The local player always sees their own piece (hidden_from_viewer
-			# is only ever true for the *enemy's* view of it), and
-			# uncapturable never hides anything -- protection_turns_remaining
-			# (synced from the server) is what tells the client whether the
-			# protection window is actually still running right now.
+			# is only ever true for the *enemy's* view of it), so
+			# protection_turns_remaining (synced from the server) is what tells
+			# the client whether the window is actually still running right now.
 			return piece.protection_turns_remaining > 0
+		StampEffect.TYPE_UNCAPTURABLE:
+			# Up until the first blow breaks it (synced as shield_up).
+			return piece.has_shield()
 		StampEffect.TYPE_FROZEN_SQUARES, StampEffect.TYPE_INVALID_SQUARES:
 			return _board_effects_has_source(board_pos, stamp.effect_type)
 	return false

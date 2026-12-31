@@ -150,6 +150,7 @@ func _pager_button(icon: Texture2D, step: int) -> Button:
 	button.custom_minimum_size = Vector2(34, 34)
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(_turn_page.bind(step))
+	MouseHints.set_hint(button, "MOUSE_HINT_PREVIOUS_PAGE" if step < 0 else "MOUSE_HINT_NEXT_PAGE")
 	return button
 
 func _draw_page_dots() -> void:
@@ -211,6 +212,7 @@ func _build_cell(puzzle: PuzzleDefinition, tilt: float) -> Control:
 	button.custom_minimum_size = Vector2(0, CELL_HEIGHT)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.tooltip_text = tr("PUZZLE_REWARD_LINE") % PuzzleUi.describe_reward(puzzle)
+	MouseHints.set_hint(button, "MOUSE_HINT_OPEN_LETTER")
 	cell.add_child(button)
 
 	var holder := _EnvelopeHolder.new()

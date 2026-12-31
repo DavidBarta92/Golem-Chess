@@ -293,7 +293,7 @@ func score_effect_value(
 		StampEffect.TYPE_BOMB:
 			score += score_bomb_effect(game_state, player_id, moving_piece, stamp, effect_source_pos, board_size)
 		StampEffect.TYPE_UNCAPTURABLE:
-			score += score_uncapturable_effect(moving_piece)
+			score += score_uncapturable_effect(moving_piece, stamp)
 		StampEffect.TYPE_INCREASE_OWN_DURATIONS:
 			score += score_duration_adjustment_effect(game_state, player_id, player_id, 1)
 		StampEffect.TYPE_INCREASE_ENEMY_DURATIONS:
@@ -464,7 +464,11 @@ func stamp_effect_targets_player(stamp: Stamp, target_player_id: int) -> bool:
 	var effect_target_player_id: int = int(stamp.effect_settings.get("target_player_id", -1))
 	return effect_target_player_id == -1 || effect_target_player_id == target_player_id
 
-func score_uncapturable_effect(piece: Piece) -> float:
+## A shield over the golem until the first blow. A stamp gives one only once:
+## `stamp` still on the golem that has given its shield gives nothing more.
+func score_uncapturable_effect(piece: Piece, stamp: Stamp = null) -> float:
+	if piece != null and piece.shield_given and stamp != null and piece.affixed_stamp == stamp:
+		return 0.0
 	var score: float = 46.0
 	if piece != null and piece.has_crown:
 		score += 120.0

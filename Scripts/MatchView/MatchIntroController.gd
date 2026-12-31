@@ -104,7 +104,6 @@ func begin() -> void:
 	# With a codex to choose, the grid waits until it is chosen.
 	if _grid_overlay != null and !_offers_deck_choice:
 		_lines_pending += 1
-		_grid_overlay.set_view_color(_get_view_color())
 		_grid_overlay.reveal_finished.connect(_on_line_art_finished, CONNECT_ONE_SHOT)
 		_grid_overlay.begin()
 
@@ -248,7 +247,6 @@ func draw_grid(on_finished: Callable) -> void:
 		on_finished.call()
 		return
 	var pen: AudioStreamPlayer = SFXManager.play("mainmenu_drawing")
-	_grid_overlay.set_view_color(_get_view_color())
 	_grid_overlay.reveal_finished.connect(_on_grid_drawn.bind(pen, on_finished), CONNECT_ONE_SHOT)
 	_grid_overlay.begin()
 
@@ -425,8 +423,3 @@ func _set_alpha(nodes: Array[CanvasItem], alpha: float) -> void:
 	for node in nodes:
 		if is_instance_valid(node):
 			node.modulate.a = alpha
-
-func _get_view_color() -> int:
-	if _match_board != null and _match_board.has_method("get_board_view_color"):
-		return int(_match_board.get_board_view_color())
-	return 1

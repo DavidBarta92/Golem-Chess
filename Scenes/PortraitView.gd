@@ -71,12 +71,16 @@ var background_rect: ColorRect
 var canvas_root: Node2D
 var torso_root: Node2D
 var head_root: Node2D
+## Long hair behind the neck and the shoulders: drawn under the torso, moved
+## with the head.
+var hair_back_root: Node2D
 var face_root: Node2D
 var body_layer: Sprite2D
 var neck_layer: Sprite2D
 var torso_layer: Sprite2D
 var head_layer: Sprite2D
 var hair_layer: Sprite2D
+var hair_back_layer: Sprite2D
 var facial_hair_layer: Sprite2D
 var eyebrows_layer: Sprite2D
 var eyelash_layer: Sprite2D
@@ -163,6 +167,13 @@ func build_node_tree() -> void:
 		canvas_root = Node2D.new()
 		canvas_root.name = "PortraitCanvas"
 		picture_group.add_child(canvas_root)
+
+	hair_back_root = canvas_root.get_node_or_null("HairBackRoot") as Node2D
+	if hair_back_root == null:
+		hair_back_root = Node2D.new()
+		hair_back_root.name = "HairBackRoot"
+		canvas_root.add_child(hair_back_root)
+	canvas_root.move_child(hair_back_root, 0)
 
 	torso_root = canvas_root.get_node_or_null("TorsoRoot") as Node2D
 	if torso_root == null:
@@ -264,6 +275,7 @@ func set_turn_focus(enabled: bool) -> void:
 func rebuild_layers() -> void:
 	clear_dynamic_layers(torso_root)
 	clear_dynamic_layers(head_root)
+	clear_dynamic_layers(hair_back_root)
 	layer_base_positions.clear()
 	eye_occlusion_materials.clear()
 	body_layer = null
@@ -271,6 +283,7 @@ func rebuild_layers() -> void:
 	torso_layer = null
 	head_layer = null
 	hair_layer = null
+	hair_back_layer = null
 	facial_hair_layer = null
 	eyebrows_layer = null
 	eyelash_layer = null
@@ -286,6 +299,7 @@ func rebuild_layers() -> void:
 	head_root.position = get_head_pivot()
 	head_root.rotation_degrees = 0.0
 	head_root.scale = Vector2.ONE
+	hair_back_root.transform = head_root.transform
 	torso_root.position = Vector2.ZERO
 	torso_root.scale = Vector2.ONE
 
@@ -325,6 +339,10 @@ func rebuild_png_layers() -> void:
 			get_layer_local_offset(category, parent)
 		)
 		assign_png_layer(category, layer)
+
+	var hair_id: String = str(parts.get("hair", ""))
+	if PortraitLibrary.has_hair_back(hair_id):
+		hair_back_layer = add_layer(hair_back_root, PortraitLibrary.HAIR_BACK_CATEGORY, hair_id, Color.WHITE, get_layer_local_offset("hair", hair_back_root))
 
 	eyes_layer = eyelash_layer
 	brows_layer = eyebrows_layer
@@ -552,7 +570,7 @@ func get_layer_category(layer: Sprite2D) -> String:
 		return str(layer.get_meta("category"))
 	if layer != null:
 		var node_name := str(layer.name).to_lower()
-		for category in PortraitLibrary.REQUIRED_PNG_CATEGORIES:
+		for category in PortraitLibrary.PNG_LAYER_ORDER:
 			if node_name.begins_with(category):
 				return category
 	return ""
@@ -725,12 +743,15 @@ func apply_head_transform() -> void:
 	head_root.position = get_head_pivot() + head_current_offset + get_look_down_head_offset() * turn_focus_amount
 	head_root.rotation_degrees = head_current_rotation * (1.0 - turn_focus_amount * 0.35)
 	head_root.scale = Vector2.ONE.lerp(get_look_down_head_scale(), turn_focus_amount)
+	hair_back_root.transform = head_root.transform
 
 func apply_current_pose() -> void:
 	apply_head_transform()
 	for layer in [head_layer, hair_layer, facial_hair_layer, eyebrows_layer, eyelash_layer, closed_eyes_layer, mouth_layer, mustache_layer, nose_layer]:
 		if layer != null and is_instance_valid(layer):
 			layer.position = get_layer_base_position(layer)
+	if hair_back_layer != null:
+		hair_back_layer.position = get_layer_rest_position(hair_back_layer) + get_layer_pose_offset("hair")
 	apply_expression()
 	apply_pupil_position()
 	apply_blink_pose()

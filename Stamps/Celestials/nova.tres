@@ -15,6 +15,7 @@ white_piece_texture = ExtResource("3_p5ufl")
 black_piece_texture = ExtResource("1_npwcp")
 description = "Setup (early)"
 effect_type = "bomb"
+effect_trigger = "on_expire"
 square_color_a = Color(0.44313726, 0.18039216, 0.1764706, 1)
 square_color_b = Color(0.44313726, 0.18039216, 0.1764706, 1)
 effect_params = Array[Array]([[0, 1, 1, 1, 0], [1, 1, 1, 1, 1], [1, 1, 0, 1, 1], [1, 1, 1, 1, 1], [0, 1, 1, 1, 0]])

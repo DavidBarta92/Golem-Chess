@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/ink_blot_art.gdshader" id="1_art"]
+
+; The title card's star (3_5C, on ch00_bridge_p01's Panel6). No ink blot: its
+; wandering edge pushed the star out from under its own glow, which is drawn
+; from the same picture without it, and slivers of orange showed at the tips.
+; The star is 60 units across, so its patches are small. Page units.
+
+[resource]
+shader = ExtResource("1_art")
+shader_parameter/ink_blot = 0.0
+shader_parameter/edge_darkening = 0.5
+shader_parameter/edge_width = 2.6
+shader_parameter/flow = 0.32
+shader_parameter/flow_size = 13.0
+shader_parameter/flow_softness = 0.3
+shader_parameter/granulation = 0.3

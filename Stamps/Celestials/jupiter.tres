@@ -15,6 +15,7 @@ white_piece_texture = ExtResource("3_gyv4s")
 black_piece_texture = ExtResource("1_vi0sm")
 description = "Setup (early)"
 effect_type = "bomb"
+effect_trigger = "crown_condition"
 square_color_a = Color(0.4509804, 0.21176471, 0.16470589, 1)
 square_color_b = Color(0.4509804, 0.21176471, 0.16470589, 1)
 effect_params = Array[Array]([[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 0, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]])

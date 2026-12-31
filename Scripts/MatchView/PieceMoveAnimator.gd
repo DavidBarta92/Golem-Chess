@@ -112,8 +112,11 @@ func play_move_sequence(
 	end_offset: Vector2,
 	capture_impact_callback: Callable = Callable(),
 	landed_callback: Callable = Callable(),
-	pace: float = 1.0
+	pace: float = 1.0,
+	return_after_impact: bool = false
 ) -> bool:
+	# `return_after_impact`: a strike on a shield - in, the blow, and back out
+	# along the way it came, to come down on `from_pos` again.
 	if holder == null or !is_instance_valid(holder) or !MoveRules.is_valid_position(from_pos) or !MoveRules.is_valid_position(to_pos):
 		return false
 	if !can_create_tween():
@@ -205,11 +208,56 @@ func play_move_sequence(
 			movement_shadow,
 			resting_rotation,
 			capture_impact_callback,
-			pace
+			pace,
+			!return_after_impact
 		)
 		if !capture_result:
 			cleanup_movement_shadow(movement_shadow)
 			return false
+
+	# Where it comes down: the square it went to, or, back from a strike, its own.
+	var landing_pos: Vector2 = to_pos
+	var landing_ground_pos: Vector2 = end_ground_pos
+	var landing_scale: Vector2 = end_scale
+	if return_after_impact:
+		var back_route: Array[Vector2] = travel_route_points.duplicate()
+		back_route.reverse()
+		if back_route.size() < 2:
+			back_route = [capture_approach_ground_pos, start_ground_pos]
+		var back_scale: Vector2 = holder.scale
+		var back_offset: Vector2 = holder.offset
+		var back_tween: Tween = create_animation_tween()
+		if back_tween == null:
+			cleanup_movement_shadow(movement_shadow)
+			return false
+		# Out of the recoil's lean first: the way back leans as it goes.
+		back_tween.tween_property(holder, "rotation", resting_rotation, capture_center_settle_duration * pace).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		back_tween.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_LINEAR)
+		back_tween.tween_method(
+			func(progress: float): update_holder_travel(
+				holder,
+				back_route,
+				from_pos,
+				back_scale,
+				start_scale,
+				back_offset,
+				start_offset,
+				lift_height,
+				movement_shadow,
+				resting_rotation,
+				get_arrival_progress(progress, back_route, to_pos, from_pos)
+			),
+			0.0,
+			1.0,
+			get_animation_duration(back_route, to_pos, from_pos) * pace
+		)
+		await back_tween.finished
+		if !is_move_holder_active(holder):
+			cleanup_movement_shadow(movement_shadow)
+			return false
+		landing_pos = from_pos
+		landing_ground_pos = start_ground_pos
+		landing_scale = start_scale
 
 	var drop_tween: Tween = create_animation_tween()
 	if drop_tween == null:
@@ -219,7 +267,7 @@ func play_move_sequence(
 	var drop_duration_paced: float = drop_duration * pace
 	if piece_visuals != null:
 		piece_visuals.land_shadow(holder, shadow_side, drop_duration_paced, lift_height)
-	drop_tween.tween_property(holder, "position:y", end_ground_pos.y, drop_duration_paced)
+	drop_tween.tween_property(holder, "position:y", landing_ground_pos.y, drop_duration_paced)
 	drop_tween.parallel().tween_property(holder, "rotation", resting_rotation, drop_duration_paced)
 	if shadow_material != null:
 		drop_tween.parallel().tween_property(movement_shadow, "scale", shadow_ground_scale, drop_duration_paced)
@@ -230,8 +278,8 @@ func play_move_sequence(
 		cleanup_movement_shadow(movement_shadow)
 		return false
 
-	holder.position = end_ground_pos
-	holder.z_index = get_depth_z_index(to_pos)
+	holder.position = landing_ground_pos
+	holder.z_index = get_depth_z_index(landing_pos)
 	var wobble_variant: Dictionary = get_random_wobble_variant()
 	var wobble_angles: Array = wobble_variant.get("angles", [])
 	var wobble_durations: Array = wobble_variant.get("durations", [])
@@ -246,7 +294,7 @@ func play_move_sequence(
 		for seconds in wobble_seconds:
 			settle_seconds += seconds
 		landed_callback.call(settle_seconds)
-	play_landing_squash(holder, end_scale, end_ground_pos, pace)
+	play_landing_squash(holder, landing_scale, landing_ground_pos, pace)
 	var wobble_tween: Tween = create_animation_tween()
 	if wobble_tween == null:
 		holder.rotation = resting_rotation
@@ -275,8 +323,11 @@ func play_capture_impact_sequence(
 	movement_shadow: Sprite2D,
 	resting_rotation: float,
 	capture_impact_callback: Callable,
-	pace: float = 1.0
+	pace: float = 1.0,
+	settle_on_target: bool = true
 ) -> bool:
+	# Without `settle_on_target` it stays where the recoil left it, at the
+	# approach: a strike on a shield goes back from there.
 	if !is_move_holder_active(holder):
 		return false
 
@@ -356,6 +407,8 @@ func play_capture_impact_sequence(
 	await recoil_tween.finished
 	if !is_move_holder_active(holder):
 		return false
+	if !settle_on_target:
+		return true
 
 	var recoil_rotation: float = holder.rotation
 	var settle_tween: Tween = create_animation_tween()

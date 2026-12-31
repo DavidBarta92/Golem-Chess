@@ -35,6 +35,9 @@ var stamp_hand_provider: Callable
 var stamp_home_position_provider: Callable
 var piece_holder_provider: Callable
 var stamp_visual_index_provider: Callable
+## Told of a stamp let go on a golem of the board it cannot go on:
+## (kind "affix", {"pos", "stamp_name"}), as MatchBoard.player_action_refused.
+var refused_callback: Callable
 
 var stamp_affix_target_marker: Node2D
 var stamp_affix_target_position: Vector2 = INVALID_BOARD_POS
@@ -64,6 +67,7 @@ func configure(config: Dictionary) -> void:
 	stamp_home_position_provider = config.get("stamp_home_position_provider", stamp_home_position_provider)
 	piece_holder_provider = config.get("piece_holder_provider", piece_holder_provider)
 	stamp_visual_index_provider = config.get("stamp_visual_index_provider", stamp_visual_index_provider)
+	refused_callback = config.get("refused_callback", refused_callback)
 
 func connect_stamp_visual_signals(stamp_visual: StampVisual) -> void:
 	if stamp_visual == null or !is_instance_valid(stamp_visual):
@@ -106,7 +110,19 @@ func on_stamp_drag_released(stamp_visual: StampVisual) -> void:
 		# anywhere else, it simply goes back.
 		if !get_bool(is_mouse_out_provider, true):
 			SFXManager.play(DENY_SOUND)
+			_tell_refused_drop(stamp_visual)
 		stamp_visual.fly_home()
+
+## A stamp of the player's let go in their own turn on a square with a golem.
+func _tell_refused_drop(stamp_visual: StampVisual) -> void:
+	if !refused_callback.is_valid() or stamp_visual == null or stamp_visual.stamp == null:
+		return
+	if !get_bool(can_control_current_turn_provider, false) or stamp_visual.owner_color != get_int(controllable_color_provider, 0):
+		return
+	var board_pos: Vector2 = get_vector2(mouse_board_position_provider, INVALID_BOARD_POS)
+	if !MoveRules.is_valid_position(board_pos) or get_piece_holder_at(board_pos) == null:
+		return
+	refused_callback.call("affix", {"pos": board_pos, "stamp_name": stamp_visual.stamp.stamp_name})
 
 func start_stamp_moves_sound() -> void:
 	if tween_owner == null or !is_instance_valid(tween_owner) or !tween_owner.is_inside_tree():

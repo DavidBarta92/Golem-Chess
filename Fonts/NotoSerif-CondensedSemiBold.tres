@@ -1,0 +1,10 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" uid="uid://dvb4bf5qn6wwx" path="res://Fonts/NotoSerif-Variable.ttf" id="1_ut1e1"]
+
+[resource]
+base_font = ExtResource("1_ut1e1")
+variation_opentype = {
+2003072104: 75.0,
+2003265652: 600.0
+}

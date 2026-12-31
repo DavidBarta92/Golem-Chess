@@ -51,6 +51,9 @@ const GLOW_FILL_STRENGTH: float = 0.30
 ## fall back to its resting level.
 const GLOW_FLASH_RATIO: float = 4.0
 const GLOW_FLASH_SECONDS: float = 0.08
+## How long the light takes to draw back from over the thing once it is there
+## (start_pulse's `inside`).
+const GLOW_INSIDE_SECONDS: float = 0.6
 
 ## The arrival: rays gather onto `centre` while the glow flashes, then both
 ## settle - the glow down to `floor_strength`, where its breathing starts.
@@ -126,8 +129,12 @@ static func _rays_gradient() -> GradientTexture1D:
 ## match hangs it on an overlay sprite over the piece instead of on the piece.
 ## Set on the drawing itself it would paint over it, and a gold star would come
 ## out a flat pale yellow.
+##
+## `inside` is how much of the glow stays over the thing once it has arrived. At
+## 1 it fills it with light; the title's star takes less, so its watercolour
+## shows. The arrival's flash is always whole.
 static func start_pulse(source: TextureRect, color: Color, strength: float, period: float,
-		delay: float = 0.0, floor_strength: float = 0.0) -> CanvasItem:
+		delay: float = 0.0, floor_strength: float = 0.0, inside: float = 1.0) -> CanvasItem:
 	if source == null or !is_instance_valid(source) or strength <= 0.0:
 		return null
 	if source.texture == null:
@@ -147,6 +154,7 @@ static func start_pulse(source: TextureRect, color: Color, strength: float, peri
 	material.set_shader_parameter("glow_size", GLOW_SIZE)
 	material.set_shader_parameter("fill_strength", GLOW_FILL_STRENGTH)
 	material.set_shader_parameter("glow_strength", 0.0)
+	material.set_shader_parameter("inside", 1.0)
 	overlay.material = material
 	source.add_child(overlay)
 
@@ -168,6 +176,9 @@ static func start_pulse(source: TextureRect, color: Color, strength: float, peri
 			return
 		var breathing: Tween = overlay.create_tween().set_loops()
 		breathing.tween_method(breathe, 0.0, 1.0, breath_seconds)
+		if inside < 1.0:
+			overlay.create_tween().tween_property(
+				material, "shader_parameter/inside", inside, GLOW_INSIDE_SECONDS)
 	if delay > 0.0:
 		var wait: Tween = overlay.create_tween()
 		wait.tween_interval(delay)

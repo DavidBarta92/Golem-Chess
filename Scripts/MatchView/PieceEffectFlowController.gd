@@ -37,6 +37,17 @@ const CAPTURE_LOSS_FEEL: Dictionary = {
 	"jolt_duration": 0.42,
 	"jolt_swings": 2.0,
 }
+# A blow on a shield: a lighter knock than a capture's - a higher, quieter
+# sound, a shorter hold, a smaller jolt (screen pixels) - and the shield is in
+# sight for this long from the moment the striker sets off.
+const SHIELD_STRIKE_PITCH_MIN: float = 1.3
+const SHIELD_STRIKE_PITCH_MAX: float = 1.4
+const SHIELD_STRIKE_VOLUME_DB: float = -6.0
+const SHIELD_STRIKE_HITSTOP_SCALE: float = 0.7
+const SHIELD_STRIKE_JOLT_DISTANCE: float = 2.0
+const SHIELD_STRIKE_JOLT_DURATION: float = 0.18
+const SHIELD_STRIKE_JOLT_SWINGS: float = 2.0
+const SHIELD_STRIKE_SHOW_SECONDS: float = 2.0
 const CAPTURE_LOSS_WASH_COLOR: Color = Color(0.55, 0.12, 0.1, 0.3)
 const CAPTURE_LOSS_WASH_RISE_DURATION: float = 0.07
 const CAPTURE_LOSS_WASH_FADE_DURATION: float = 0.65
@@ -185,6 +196,12 @@ func play_state_piece_move_animation(state_piece_move_animation: Dictionary, sta
 
 	var move_to_pos: Vector2 = BoardConfig.value_to_vector2(state_piece_move_animation.get("to", invalid_board_pos), invalid_board_pos)
 	var move_from_pos: Vector2 = BoardConfig.value_to_vector2(state_piece_move_animation.get("from", invalid_board_pos), invalid_board_pos)
+	if bool(state_piece_move_animation.get("shield_strike", false)):
+		await play_state_shield_strike_animation(state_piece_move_animation, move_from_pos, move_to_pos)
+		return
+	if bool(state_piece_move_animation.get("crown_only", false)):
+		await match_board.get_crown_controller().play_unseen_crown_travel(move_from_pos, move_to_pos)
+		return
 	var move_piece_color: int = int(state_piece_move_animation.get("piece_color", 0))
 	var captured_texture: Texture2D = state_piece_move_animation.get("captured_texture", null) as Texture2D
 	var capture_placeholder: Sprite2D = create_piece_move_capture_placeholder(move_to_pos, captured_texture)
@@ -259,6 +276,61 @@ func play_state_piece_move_animation(state_piece_move_animation: Dictionary, sta
 			# turn back and the count is where it was.
 			match_board.get_piece_duration_change_animator().play_move_change(move_to_pos, old_duration, new_duration)
 
+## A strike on a shield: the striker flies at the shielded golem, swings, the
+## shield pops under the blow, and it flies back to its own square. Its move
+## is spent - the count it used is shown when it is down again.
+func play_state_shield_strike_animation(state_piece_move_animation: Dictionary, from_pos: Vector2, to_pos: Vector2) -> void:
+	var display = match_board.get_piece_display_controller()
+	var start_texture: Texture2D = state_piece_move_animation.get("start_texture", null) as Texture2D
+	var hide_after_move: bool = bool(state_piece_move_animation.get("hide_after_move", false))
+	# The shield comes into sight to meet the blow.
+	display.show_held_shield(to_pos, SHIELD_STRIKE_SHOW_SECONDS)
+	var impact_callback: Callable = func() -> float:
+		return play_shield_strike_contact(from_pos, to_pos)
+	await play_piece_move_animation(
+		from_pos,
+		to_pos,
+		start_texture,
+		bool(state_piece_move_animation.get("visible_to_enemy", true)),
+		impact_callback,
+		hide_after_move,
+		0,
+		true
+	)
+	# Not played after all (skipped, or the board was redrawn meanwhile): the
+	# shield goes all the same.
+	display.release_held_shields()
+	if hide_after_move:
+		await play_hidden_piece_vanish(from_pos, start_texture)
+	if state_piece_move_animation.has("old_duration"):
+		var striker: Piece = match_board.piece_objects.get(from_pos, null) as Piece
+		if striker != null and striker.affixed_stamp != null:
+			match_board.get_piece_duration_change_animator().play_move_change(from_pos, int(state_piece_move_animation["old_duration"]), int(state_piece_move_animation["new_duration"]))
+
+## The blow landing on a shield: it pops, the golem under it is jolted along
+## the blow and the board with it, a lighter knock than a capture's. Answers the
+## hitstop.
+func play_shield_strike_contact(from_pos: Vector2, to_pos: Vector2) -> float:
+	match_board.get_piece_display_controller().break_held_shield(to_pos)
+	var geometry = match_board.get_board_geometry()
+	var blow: Vector2 = (geometry.get_position_local(to_pos) - geometry.get_position_local(from_pos)).normalized()
+	SFXManager.play_pitched("piece_captured", randf_range(SHIELD_STRIKE_PITCH_MIN, SHIELD_STRIKE_PITCH_MAX), SHIELD_STRIKE_VOLUME_DB)
+	var hitstop_duration: float = match_board.piece_move_capture_hitstop_duration * SHIELD_STRIKE_HITSTOP_SCALE
+	if SettingsDataManager.is_screen_shake_enabled():
+		var camera: MatchCamera = match_board.get_viewport().get_camera_2d() as MatchCamera
+		if camera != null:
+			camera.jolt(blow, SHIELD_STRIKE_JOLT_DISTANCE, SHIELD_STRIKE_JOLT_DURATION, SHIELD_STRIKE_JOLT_SWINGS)
+	var target: Sprite2D = match_board.get_piece_holder_at(to_pos)
+	if target != null and is_instance_valid(target) and hitstop_duration > 0.0 and match_board.is_inside_tree():
+		var rest_position: Vector2 = target.position
+		var tween: Tween = match_board.create_tween()
+		tween.tween_method(func(progress: float): update_capture_hit_jolt(target, rest_position, blow, progress), 0.0, 1.0, hitstop_duration * 2.0)
+		tween.tween_callback(func() -> void:
+			if is_instance_valid(target):
+				target.position = rest_position
+		)
+	return hitstop_duration
+
 func should_play_piece_move_animation(from_pos: Vector2, to_pos: Vector2, visible_to_enemy: bool = true) -> bool:
 	if match_board == null:
 		return false
@@ -272,7 +344,8 @@ func should_play_piece_move_animation(from_pos: Vector2, to_pos: Vector2, visibl
 ## square's holder has nothing to draw, so the move is drawn with
 ## `start_texture` and the holder is left empty again when it is over.
 ## `decisive_winner_color` is set for the step that ends the match: the colour
-## that wins by it.
+## that wins by it. `strike_back` is a strike on a shield: the piece is still
+## on `from_pos`, goes at `to_pos` for the blow and comes back.
 func play_piece_move_animation(
 	from_pos: Vector2,
 	to_pos: Vector2,
@@ -280,13 +353,16 @@ func play_piece_move_animation(
 	visible_to_enemy: bool = true,
 	capture_impact_callback: Callable = Callable(),
 	hidden_at_end: bool = false,
-	decisive_winner_color: int = 0
+	decisive_winner_color: int = 0,
+	strike_back: bool = false
 ) -> void:
 	var decisive: bool = decisive_winner_color != 0
 	if !should_play_piece_move_animation(from_pos, to_pos, visible_to_enemy):
 		return
 
-	var holder: Sprite2D = match_board.get_piece_holder_at(to_pos)
+	# The square whose holder makes the move, and where it comes down.
+	var rest_pos: Vector2 = from_pos if strike_back else to_pos
+	var holder: Sprite2D = match_board.get_piece_holder_at(rest_pos)
 	if holder == null or !is_instance_valid(holder):
 		return
 	if holder.texture == null and !(hidden_at_end and start_texture != null):
@@ -324,7 +400,7 @@ func play_piece_move_animation(
 			match_board.get_game_result_controller().land_won_intro(settle_seconds)
 		else:
 			SFXManager.play("piece_placed")
-			play_landing_feel(to_pos, display_texture)
+			play_landing_feel(rest_pos, display_texture)
 	await match_board.get_piece_move_animator().play_move_sequence(
 		holder,
 		from_pos,
@@ -335,12 +411,13 @@ func play_piece_move_animation(
 		end_offset,
 		capture_impact_callback,
 		landed_callback,
-		DECISIVE_MOVE_PACE if decisive else 1.0
+		DECISIVE_MOVE_PACE if decisive else 1.0,
+		strike_back
 	)
 
 	if is_instance_valid(holder):
 		holder.texture = end_texture
-		match_board.get_piece_display_controller().refresh_piece_holder_visual(holder, to_pos)
+		match_board.get_piece_display_controller().refresh_piece_holder_visual(holder, rest_pos)
 	match_board.get_visual_process_tracker().finish(match_board.VISUAL_PROCESS_PIECE_MOVE)
 
 ## A puff of ink at the feet of a piece coming down, and for a heavy one - a

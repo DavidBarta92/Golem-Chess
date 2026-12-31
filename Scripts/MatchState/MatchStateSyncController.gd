@@ -126,6 +126,9 @@ func parse_last_move(last_move: Dictionary) -> Dictionary:
 		"captured_stamp_name": str(last_move.get("captured_stamp_name", "")),
 		"hidden_after_capture": bool(last_move.get("hidden_after_capture", false)),
 		"piece_stamp_name": str(last_move.get("piece_stamp_name", "")),
+		"shield_strike": bool(last_move.get("shield_strike", false)),
+		"crown_only": bool(last_move.get("crown_only", false)),
+		"move_id": int(last_move.get("move_id", -1)),
 	}
 
 func build_piece_state_from_server(pieces_data: Dictionary) -> Dictionary:
@@ -146,6 +149,8 @@ func build_piece_state_from_server(pieces_data: Dictionary) -> Dictionary:
 				piece.affix_stamp(stamp)
 				piece.turns_remaining = int(data.turns_remaining)
 				piece.protection_turns_remaining = int(data.get("protection_turns_remaining", -1))
+				piece.shield_up = bool(data.get("shield_up", false))
+				piece.shield_given = piece.shield_up
 		# For every golem, not just stamped ones: a bare golem crowned this turn
 		# waits it out too, and that is what lets the turn end on it.
 		piece.exhausted_this_turn = bool(data.get("exhausted_this_turn", false))
@@ -395,6 +400,11 @@ func collect_state_piece_move_animation(previous_snapshot: Dictionary, piece_obj
 	var hidden_after_capture: bool = bool(current_last_move.get("hidden_after_capture", false))
 	if !MoveRules.is_valid_position(from_pos) or !MoveRules.is_valid_position(to_pos) or from_pos == to_pos:
 		return {}
+	if bool(current_last_move.get("shield_strike", false)):
+		return collect_shield_strike_animation(previous_snapshot, piece_objects, current_last_move, from_pos, to_pos)
+	# A crowned golem out of sight: only its crown is seen going.
+	if bool(current_last_move.get("crown_only", false)):
+		return {"from": from_pos, "to": to_pos, "crown_only": true}
 	if !piece_objects.has(to_pos):
 		return {}
 	if hidden_after_capture:
@@ -438,6 +448,37 @@ func collect_state_piece_move_animation(previous_snapshot: Dictionary, piece_obj
 			move_animation["captured_texture"] = hidden_captured_texture
 			move_animation["captured_reveal_from_invisibility"] = true
 	return move_animation
+
+## A strike on a shield: the striker, still on `from_pos`, flies at the
+## shielded golem on `to_pos` and back. One the viewer cannot see is drawn for
+## the blow from the stamp the host names, and goes out of sight again after.
+func collect_shield_strike_animation(previous_snapshot: Dictionary, piece_objects: Dictionary, current_last_move: Dictionary, from_pos: Vector2, to_pos: Vector2) -> Dictionary:
+	var striker: Piece = piece_objects.get(from_pos, null) as Piece
+	if striker == null:
+		return {}
+	var hidden_striker: bool = bool(current_last_move.get("hidden_after_capture", false))
+	var previous_state: Dictionary = previous_snapshot.get(from_pos, {})
+	if previous_state.is_empty() and !hidden_striker:
+		return {}
+	if !previous_state.is_empty() and int(previous_state.get("color", 0)) != striker.color:
+		return {}
+	var start_texture: Texture2D = get_previous_state_texture(previous_state, striker.color)
+	if previous_state.is_empty():
+		start_texture = get_piece_texture_for_stamp_name(str(current_last_move.get("piece_stamp_name", "")), striker.color)
+	var strike_animation := {
+		"from": from_pos,
+		"to": to_pos,
+		"shield_strike": true,
+		"start_texture": start_texture,
+		"hide_after_move": hidden_striker and striker.hidden_from_viewer,
+		"visible_to_enemy": bool(current_last_move.get("visible_to_enemy", true)),
+		"piece_color": striker.color,
+		"target_color": int((previous_snapshot.get(to_pos, {}) as Dictionary).get("color", 0)),
+	}
+	if previous_state.has("turns_remaining") and striker.affixed_stamp != null:
+		strike_animation["old_duration"] = int(previous_state["turns_remaining"])
+		strike_animation["new_duration"] = striker.turns_remaining
+	return strike_animation
 
 func get_hidden_captured_piece_texture(current_last_move: Dictionary) -> Texture2D:
 	var captured_color: int = int(current_last_move.get("captured_piece_color", 0))
@@ -602,7 +643,9 @@ func collect_bomb_warning_animations(recent_bomb_effects: Array, previous_snapsh
 			continue
 
 		var effect: Dictionary = effect_value
-		var affected_positions: Array = effect.get("affected_positions", [])
+		# A shielded golem the blast reached is warned as well: its shield
+		# takes the blast and pops once the warning is over.
+		var affected_positions: Array = effect.get("affected_positions", []) + effect.get("shielded_positions", [])
 		for position_value in affected_positions:
 			var target_pos: Vector2 = BoardConfig.value_to_vector2(position_value, invalid_board_pos)
 			if !MoveRules.is_valid_position(target_pos) or used_positions.has(target_pos):

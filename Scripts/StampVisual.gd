@@ -15,6 +15,9 @@ const FOIL_SHINE_SHADER = preload("res://Shaders/stamp_foil_shine.gdshader")
 const STAMP_LAYER_SHADER = preload("res://Shaders/stamp_layer.gdshader")
 const DEFAULT_STAMP_SQUARE_COLOR: Color = Color(0.867, 0.561, 0.016, 1.0)
 const STAMP_FRONT_TEXTURE = preload("res://Assets/stamp_base.svg")
+## What a whole set's stamps share where neither the stamp nor its print sets its own: the
+## names' font (Scripts/StampSetLooks.gd).
+const STAMP_SET_LOOKS = preload("res://Data/stamp_set_looks.tres")
 const STAMP_BACK_TEXTURE = preload("res://Assets/stamp_back.svg")
 const BASIC_TYPE_FRAME_TEXTURE = preload("res://Assets/basic_frame.svg")
 const SHARED_TYPE_FRAME_TEXTURE = preload("res://Assets/shared_frame.svg")
@@ -47,6 +50,21 @@ const AMBIENT_MOTION_SIDE_PIXELS: float = 2.0
 const AMBIENT_MOTION_ROTATION_DEGREES: float = 2.0
 const AMBIENT_MOTION_X_TILT: float = 5.0
 const AMBIENT_MOTION_Y_TILT: float = 6.0
+## The foil and the shimmers take their colours from how the stamp faces the light
+## (_get_sheen_view), never from how long it has moved, so a stamp tilted back shows
+## the colours it had. A hover's full tilt to one side, in degrees, counts as 1.
+const SHEEN_FULL_TILT_DEGREES: float = 13.0
+## Past a hover's tilt a quick drag's steeper ones count less and less, up to about
+## this, so a fast drag does not race through the colours.
+const SHEEN_TILT_SOFT_LIMIT: float = 2.5
+## How much the stamp's place turns it to the light, per screen height it is away from
+## the middle: one flying across the board changes colour a little on the way.
+const SHEEN_SCREEN_SHIFT: float = 0.6
+## Where the turns' mark sits after the number, as on a stamp's price, both
+## between the glyphs' ink, so any font or digit lines up: the space after the
+## number, and how far below the number's top the mark's top lies.
+const DURATION_UNIT_GAP: float = 1.5
+const DURATION_UNIT_DROP: float = 0.0
 ## Sounds as a stamp starts to burn away (play_burn_away_and_free): it catches
 ## at once, flares about halfway, as the burn runs fastest, and crackles on
 ## a little after the stamp is gone. The file is loud; this brings it under
@@ -79,6 +97,8 @@ signal burn_finished(stamp_visual: StampVisual)
 @onready var foil_tint: ColorRect = $FoilTint
 @onready var foil_shine: ColorRect = $FoilShine
 @onready var duration_label: Label = $DurationLabel
+## The turns' mark after the number, raised like the currency on a stamp's price.
+@onready var duration_unit_label: Label = $DurationLabel/UnitLabel
 @onready var returner_icon_label: Label = $ReturnerIconLabel
 @onready var effect_art: TextureRect = $EffectArt
 @onready var trigger_art: TextureRect = $TriggerArt
@@ -108,12 +128,10 @@ var tween_reset: Tween
 var tween_move: Tween
 var tween_burn: Tween
 var normal_shadow_alpha: float = 0.0
-var shimmer_time: float = 0.0
-var last_position: Vector2 = Vector2.ZERO
-var last_scale: Vector2 = Vector2.ONE
-var last_rotation: float = 0.0
-var last_x_rot: float = 0.0
-var last_y_rot: float = 0.0
+# How the stamp faces the light (_get_sheen_view), as its foil and shimmers last showed it.
+var sheen_view: Vector2 = Vector2.ZERO
+# A snapshot of a stamp keeps the view it was taken at (hold_sheen_view).
+var sheen_view_held: bool = false
 var home_position: Vector2 = Vector2.ZERO
 var hand_index: int = -1
 var owner_color: int = 0
@@ -140,6 +158,7 @@ var default_name_font_size: int
 var default_duration_color: Color
 var default_duration_outline_color: Color
 var default_duration_outline_size: int
+var default_duration_unit_font: Font
 
 func _ready() -> void:
 	set_meta("sfx_click", "")
@@ -161,23 +180,21 @@ func _ready() -> void:
 	shimmer.visible = _is_stamp_shimmer_enabled() && !face_down
 	foil_tint_material = ShaderMaterial.new()
 	foil_tint_material.shader = FOIL_TINT_SHADER
-	foil_tint_material.set_shader_parameter("surface_mask_texture", STAMP_FRONT_TEXTURE)
+	foil_tint_material.set_shader_parameter("print_area_texture", stamp_square.texture)
 	foil_tint.material = foil_tint_material
 	foil_shine_material = ShaderMaterial.new()
 	foil_shine_material.shader = FOIL_SHINE_SHADER
-	foil_shine_material.set_shader_parameter("surface_mask_texture", STAMP_FRONT_TEXTURE)
+	foil_shine_material.set_shader_parameter("print_area_texture", stamp_square.texture)
 	foil_shine.material = foil_shine_material
-	for layer: CanvasItem in [name_label, duration_label, effect_art, trigger_art, type_frame]:
+	for layer: CanvasItem in [name_label, duration_label, duration_unit_label, effect_art, trigger_art, type_frame]:
 		var layer_material := ShaderMaterial.new()
 		layer_material.shader = STAMP_LAYER_SHADER
 		layer_materials[layer] = layer_material
 		layer.material = layer_material
+	# The effect's postmark was stamped on after the printing.
+	for postmark: CanvasItem in [effect_art, trigger_art]:
+		layer_materials[postmark].set_shader_parameter(&"printed_through_screen", false)
 	_update_ink_blot_frames()
-	last_position = position
-	last_scale = scale
-	last_rotation = rotation
-	last_x_rot = float(face_material.get_shader_parameter("x_rot"))
-	last_y_rot = float(face_material.get_shader_parameter("y_rot"))
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 	gui_input.connect(_on_gui_input)
@@ -221,8 +238,22 @@ func _update_ink_blot_frames() -> void:
 	var layers: Dictionary = layer_materials.duplicate()
 	layers[stamp_square] = stamp_square_material
 	layers[stamp_art] = stamp_art_material
+	# The foil overlays end where the square does, so they follow its wandering edge.
+	layers[foil_tint] = foil_tint_material
+	layers[foil_shine] = foil_shine_material
 	for layer: Control in layers:
-		layers[layer].set_shader_parameter(&"stamp_blot_frame", Vector4(layer.position.x, layer.position.y, units, seed_value))
+		var place: Vector2 = _position_in_stamp(layer)
+		layers[layer].set_shader_parameter(&"stamp_blot_frame", Vector4(place.x, place.y, units, seed_value))
+
+## A layer's place in the stamp, through the layers it sits in (the turns' letter
+## sits in the number).
+func _position_in_stamp(layer: Control) -> Vector2:
+	var place: Vector2 = layer.position
+	var parent: Control = layer.get_parent() as Control
+	while parent != null && parent != self:
+		place += parent.position
+		parent = parent.get_parent() as Control
+	return place
 
 ## The blot's pattern comes from which print the stamp is, never from this
 ## node: a stamp keeps its worn look wherever it shows and however often it is
@@ -239,9 +270,9 @@ func _apply_foil_state(content_visible: bool = true) -> void:
 	var style: FoilStyle = stamp_print.foil_style if stamp_print != null else null
 	var can_show: bool = content_visible && !face_down && collection_owned && style != null
 	foil_style = style if can_show else null
-	var whole_stamp: bool = foil_style != null && foil_style.area == FoilStyle.Area.WHOLE_STAMP
-	foil_tint.visible = whole_stamp && foil_style.tint_strength > 0.0
-	foil_shine.visible = whole_stamp && (foil_style.shine_strength > 0.0 || foil_style.sparkle_amount > 0.0)
+	var on_square: bool = foil_style != null && foil_style.area == FoilStyle.Area.PRINTED_SQUARE
+	foil_tint.visible = on_square && foil_style.tint_strength > 0.0
+	foil_shine.visible = on_square && (foil_style.shine_strength > 0.0 || foil_style.sparkle_amount > 0.0)
 	_set_foil_on_white_enabled(foil_style != null && foil_style.area == FoilStyle.Area.WHITE_PARTS)
 	_update_foil_parameters()
 
@@ -256,11 +287,16 @@ func _get_foil_on_white_layers() -> Dictionary:
 	return layers
 
 func _update_foil_parameters() -> void:
-	if foil_style != null && foil_style.area == FoilStyle.Area.WHOLE_STAMP:
+	if foil_style != null && foil_style.area == FoilStyle.Area.PRINTED_SQUARE:
 		for layer_material: ShaderMaterial in [foil_tint_material, foil_shine_material]:
 			foil_style.apply_to(layer_material)
 			layer_material.set_shader_parameter("foil_stamp_size", size)
-			layer_material.set_shader_parameter("foil_flow_time", shimmer_time)
+			layer_material.set_shader_parameter("foil_view", sheen_view)
+			_apply_foil_art_pattern(layer_material)
+			# The foil covers the print: the square, and the art's window where it reaches
+			# past the square.
+			layer_material.set_shader_parameter("has_art_area", stamp_art.visible && stamp_art.texture != null && _uses_masked_stamp_art())
+			layer_material.set_shader_parameter("art_area_texture", _get_type_mask_texture())
 
 	var layers: Dictionary = _get_foil_on_white_layers()
 	for layer: Control in layers:
@@ -272,17 +308,103 @@ func _update_foil_parameters() -> void:
 			continue
 		foil_style.apply_to(layer_material)
 		# Each layer's place in the stamp, so the foil runs across them as one.
-		layer_material.set_shader_parameter("foil_layer_origin", layer.position)
+		layer_material.set_shader_parameter("foil_layer_origin", _position_in_stamp(layer))
 		layer_material.set_shader_parameter("foil_stamp_size", size)
-		layer_material.set_shader_parameter("foil_flow_time", shimmer_time)
+		layer_material.set_shader_parameter("foil_view", sheen_view)
+		_apply_foil_art_pattern(layer_material)
 
-func _update_foil_flow_time() -> void:
+# A style with pattern_from_art takes its pattern from this stamp's art, laid where the art
+# layer lays it (the same cover fit as stamp_art_mask.gdshader), so the foil's pattern
+# lines up with the picture. Without art the style's height map is used.
+func _apply_foil_art_pattern(layer_material: ShaderMaterial) -> void:
+	var art_texture: Texture2D = stamp_art.texture
+	var uses_art: bool = foil_style.pattern_from_art && art_texture != null
+	layer_material.set_shader_parameter("foil_has_art_pattern", uses_art)
+	if !uses_art:
+		return
+	layer_material.set_shader_parameter("foil_art_texture", art_texture)
+	var texture_size: Vector2 = art_texture.get_size()
+	var target_size: Vector2 = stamp_art.size if stamp_art.size.x > 0.0 && stamp_art.size.y > 0.0 else size
+	var texture_aspect: float = texture_size.x / maxf(texture_size.y, 1.0)
+	var target_aspect: float = target_size.x / maxf(target_size.y, 1.0)
+	var art_scale := Vector2.ONE
+	if texture_aspect > target_aspect:
+		art_scale.x = target_aspect / texture_aspect
+	elif texture_aspect < target_aspect:
+		art_scale.y = texture_aspect / target_aspect
+	var art_offset: Vector2 = (Vector2.ONE - art_scale) * 0.5
+	layer_material.set_shader_parameter("foil_art_uv_transform", Vector4(art_offset.x, art_offset.y, art_scale.x, art_scale.y))
+	layer_material.set_shader_parameter("foil_art_height_axis", _get_art_height_axis(art_texture))
+
+# For each art, the colour direction its pixels differ most in, scaled so its colours spread
+# from 0 to 1 (2nd to 98th percentile): dot(colour, xyz) + w. A picture in two colours of
+# about the same lightness (cyan and green) still gets two heights, so its pattern shows.
+# Lighter is higher wherever the direction allows it. Worked out once per texture.
+static var _art_height_axes: Dictionary = {}
+
+static func _get_art_height_axis(art_texture: Texture2D) -> Vector4:
+	if _art_height_axes.has(art_texture):
+		return _art_height_axes[art_texture]
+	var luminance := Vector3(0.2126, 0.7152, 0.0722)
+	var axis_value := Vector4(luminance.x, luminance.y, luminance.z, 0.0)
+	var image: Image = art_texture.get_image()
+	if image != null && !image.is_empty():
+		image = image.duplicate() as Image
+		if image.is_compressed():
+			image.decompress()
+		# Nearest keeps a pixel picture's flat colours, with no blends between them.
+		image.resize(48, 60, Image.INTERPOLATE_NEAREST)
+		var colors: Array[Vector3] = []
+		var mean := Vector3.ZERO
+		for y in range(image.get_height()):
+			for x in range(image.get_width()):
+				var pixel: Color = image.get_pixel(x, y)
+				if pixel.a >= 0.5:
+					var color := Vector3(pixel.r, pixel.g, pixel.b)
+					colors.append(color)
+					mean += color
+		if colors.size() >= 16:
+			mean /= float(colors.size())
+			# The colours' covariance, and its main direction by power iteration.
+			var c := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+			for color: Vector3 in colors:
+				var d: Vector3 = color - mean
+				c[0] += d.x * d.x
+				c[1] += d.x * d.y
+				c[2] += d.x * d.z
+				c[3] += d.y * d.y
+				c[4] += d.y * d.z
+				c[5] += d.z * d.z
+			var direction: Vector3 = luminance.normalized()
+			for i in range(24):
+				var next := Vector3(
+					c[0] * direction.x + c[1] * direction.y + c[2] * direction.z,
+					c[1] * direction.x + c[3] * direction.y + c[4] * direction.z,
+					c[2] * direction.x + c[4] * direction.y + c[5] * direction.z)
+				if next.length() <= 0.000001:
+					break
+				direction = next.normalized()
+			if direction.dot(luminance) < 0.0:
+				direction = -direction
+			var heights := PackedFloat32Array()
+			for color: Vector3 in colors:
+				heights.append(color.dot(direction))
+			heights.sort()
+			var low: float = heights[int(heights.size() * 0.02)]
+			var high: float = heights[int(heights.size() * 0.98) - 1]
+			if high - low > 0.03:
+				var spread: float = 1.0 / (high - low)
+				axis_value = Vector4(direction.x * spread, direction.y * spread, direction.z * spread, -low * spread)
+	_art_height_axes[art_texture] = axis_value
+	return axis_value
+
+func _update_foil_view() -> void:
 	if foil_style == null:
 		return
 	var materials: Array = _get_foil_on_white_layers().values() if foil_on_white_enabled else [foil_tint_material, foil_shine_material]
 	for layer_material in materials:
 		if layer_material != null:
-			layer_material.set_shader_parameter("foil_flow_time", shimmer_time)
+			layer_material.set_shader_parameter("foil_view", sheen_view)
 
 func _update_stamp_art_sampling_uniforms(art_texture: Texture2D) -> void:
 	if stamp_art_material == null:
@@ -312,30 +434,40 @@ func _process(_delta: float) -> void:
 	elif ambient_motion_enabled:
 		update_ambient_motion(_delta)
 
-	update_shimmer_time(_delta)
+	update_sheen_view()
 
-func update_shimmer_time(delta: float) -> void:
-	if shimmer_material == null:
+func update_sheen_view() -> void:
+	if shimmer_material == null or face_down or !visible or sheen_view_held:
 		return
+	var view: Vector2 = _get_sheen_view()
+	if !view.is_equal_approx(sheen_view):
+		_set_sheen_view(view)
 
-	var moved: bool = !position.is_equal_approx(last_position)
-	var scaled: bool = !scale.is_equal_approx(last_scale)
-	var rotated: bool = !is_equal_approx(rotation, last_rotation)
-	var current_x_rot: float = float(face_material.get_shader_parameter("x_rot"))
-	var current_y_rot: float = float(face_material.get_shader_parameter("y_rot"))
-	var tilted: bool = !is_equal_approx(current_x_rot, last_x_rot) || !is_equal_approx(current_y_rot, last_y_rot)
-	if !face_down && visible && (moved || scaled || rotated || tilted):
-		shimmer_time += delta
-		shimmer_material.set_shader_parameter("shimmer_time", shimmer_time)
-		_update_foil_flow_time()
-		_update_pattern_shimmer_space()
-		pattern_view.set_shimmer_time(shimmer_time)
+# How the stamp faces the light: its tilt, the hover's or the drag's or the sway's, about 1
+# at a hover's full tilt to one side (right and down positive, the way the mouse leans it),
+# plus a little for where it is on the screen, as if under one lamp. The same tilt and
+# place always give the same view, so the colours come and go back with the stamp.
+func _get_sheen_view() -> Vector2:
+	var tilt := Vector2(float(face_material.get_shader_parameter("y_rot")), -float(face_material.get_shader_parameter("x_rot"))) / SHEEN_FULL_TILT_DEGREES
+	tilt /= sqrt(1.0 + tilt.length_squared() / (SHEEN_TILT_SOFT_LIMIT * SHEEN_TILT_SOFT_LIMIT))
+	var viewport_size: Vector2 = get_viewport_rect().size
+	var centre: Vector2 = get_global_transform_with_canvas() * (size * 0.5)
+	var place: Vector2 = (centre - viewport_size * 0.5) / maxf(viewport_size.y, 1.0)
+	return tilt + place * SHEEN_SCREEN_SHIFT
 
-	last_position = position
-	last_scale = scale
-	last_rotation = rotation
-	last_x_rot = current_x_rot
-	last_y_rot = current_y_rot
+func _set_sheen_view(view: Vector2) -> void:
+	sheen_view = view
+	shimmer_material.set_shader_parameter("sheen_view", view)
+	_update_foil_view()
+	_update_pattern_shimmer_space()
+	pattern_view.set_sheen_view(view)
+
+# Keeps the foil and the shimmers at `view` from now on: a snapshot of a stamp shows them
+# as the stamp did when it was taken, wherever the snapshot is drawn.
+func hold_sheen_view(view: Vector2) -> void:
+	sheen_view_held = true
+	if shimmer_material != null:
+		_set_sheen_view(view)
 
 func _update_pattern_shimmer_space() -> void:
 	var canvas_transform: Transform2D = get_global_transform_with_canvas()
@@ -721,6 +853,8 @@ func prepare_stamp_snapshot_source(snapshot_source: StampVisual) -> void:
 	if snapshot_source.face_material != null:
 		snapshot_source.face_material.set_shader_parameter("x_rot", 0.0)
 		snapshot_source.face_material.set_shader_parameter("y_rot", 0.0)
+	# The foil as this stamp shows it now, not as the snapshot's own place would.
+	snapshot_source.hold_sheen_view(sheen_view)
 
 func reset_snapshot_source_alpha(node: Node) -> void:
 	if node is CanvasItem:
@@ -749,11 +883,13 @@ func _apply_stamp() -> void:
 	if stamp == null:
 		name_label.text = ""
 		duration_label.text = ""
+		duration_unit_label.visible = false
 		returner_icon_label.visible = false
 		pattern_view.set_stamp(null)
 	else:
 		name_label.text = stamp.stamp_name
 		duration_label.text = tr("INF") if stamp.duration < 0 else str(stamp.duration)
+		duration_unit_label.visible = stamp.duration >= 0
 		pattern_view.set_stamp(stamp)
 
 	_apply_look_overrides()
@@ -802,6 +938,10 @@ func _apply_art_state() -> void:
 	var effect_art_texture: Texture2D = _get_effect_art_texture()
 	effect_art.texture = effect_art_texture
 	effect_art.visible = !face_down && effect_art_texture != null
+	# One of the blot's pale blotches lies under the effect's postmark, so it reads.
+	for print_material: ShaderMaterial in [stamp_square_material, stamp_art_material]:
+		if print_material != null:
+			print_material.set_shader_parameter(&"stamp_corner_blotch", 1.0 if effect_art_texture != null else 0.0)
 
 	var trigger_art_texture: Texture2D = _get_trigger_art_texture()
 	trigger_art.texture = trigger_art_texture
@@ -815,6 +955,7 @@ func _capture_default_text_style() -> void:
 	default_duration_color = duration_label.get_theme_color("font_color")
 	default_duration_outline_color = duration_label.get_theme_color("font_outline_color")
 	default_duration_outline_size = duration_label.get_theme_constant("outline_size")
+	default_duration_unit_font = duration_unit_label.get_theme_font("font")
 
 func _apply_look_overrides() -> void:
 	name_label.add_theme_color_override("font_color", _get_look_color(&"name_color", default_name_color))
@@ -823,9 +964,86 @@ func _apply_look_overrides() -> void:
 	duration_label.add_theme_color_override("font_color", _get_look_color(&"duration_color", default_duration_color))
 	duration_label.add_theme_color_override("font_outline_color", _get_look_color(&"duration_outline_color", default_duration_outline_color))
 	duration_label.add_theme_constant_override("outline_size", _get_look_size(&"duration_outline_size", default_duration_outline_size, 0))
+	_apply_duration_unit_look()
 	pattern_view.set_marker_color_override(_get_look_color(&"marker_color", Color(0, 0, 0, 0)))
 
-# A print's own look wins over its stamp's, and the stamp's over the scene default.
+## The turns' mark: the text set on DurationLabel/UnitLabel in StampVisual.tscn, the
+## same in every language, as stamp names are. It is the number's ink at its own,
+## smaller size, raised after the number like the currency on a stamp's price.
+func _apply_duration_unit_look() -> void:
+	var font: Font = duration_label.get_theme_font(&"font")
+	var font_size: int = duration_label.get_theme_font_size(&"font_size")
+	var unit_font: Font = _get_duration_unit_font(font)
+	var unit_size: int = duration_unit_label.get_theme_font_size(&"font_size")
+	duration_unit_label.add_theme_font_override(&"font", unit_font)
+	duration_unit_label.add_theme_color_override(&"font_color", duration_label.get_theme_color(&"font_color"))
+	duration_unit_label.add_theme_color_override(&"font_outline_color", duration_label.get_theme_color(&"font_outline_color"))
+	var outline: int = duration_label.get_theme_constant(&"outline_size")
+	var unit_outline: int = maxi(roundi(outline * float(unit_size) / float(font_size)), 1) if outline > 0 else 0
+	duration_unit_label.add_theme_constant_override(&"outline_size", unit_outline)
+	duration_unit_label.size = Vector2.ZERO
+	if duration_label.text.is_empty() || duration_unit_label.text.is_empty():
+		return
+	# Where each line of text starts, inside its label's margins: the number is
+	# centred in its label, the mark's line starts at its label's top.
+	var number_style: StyleBox = duration_label.get_theme_stylebox(&"normal")
+	var unit_style: StyleBox = duration_unit_label.get_theme_stylebox(&"normal")
+	var number_line := Vector2(
+		number_style.get_margin(SIDE_LEFT),
+		number_style.get_margin(SIDE_TOP) + (duration_label.size.y - number_style.get_minimum_size().y - font.get_height(font_size)) * 0.5)
+	var unit_line := Vector2(unit_style.get_margin(SIDE_LEFT), unit_style.get_margin(SIDE_TOP))
+	var number_ink: Rect2 = _get_ink_box(duration_label.text, font, font_size)
+	var unit_ink: Rect2 = _get_ink_box(duration_unit_label.text, unit_font, unit_size)
+	duration_unit_label.position = number_line - unit_line + Vector2(
+		number_ink.end.x + DURATION_UNIT_GAP - unit_ink.position.x,
+		number_ink.position.y + DURATION_UNIT_DROP - unit_ink.position.y)
+
+## The mark comes from its own font, set on DurationLabel/UnitLabel (StampMarks, the
+## stamps' signs); what that font lacks, such as letters, comes in the number's face.
+## One font for each pair, shared.
+static var _duration_unit_fonts: Dictionary = {}
+
+func _get_duration_unit_font(number_font: Font) -> Font:
+	if default_duration_unit_font == null || default_duration_unit_font == number_font:
+		return number_font
+	var key: Array = [default_duration_unit_font, number_font]
+	if !_duration_unit_fonts.has(key):
+		var unit_font := FontVariation.new()
+		unit_font.base_font = default_duration_unit_font
+		var fallbacks: Array[Font] = [number_font]
+		unit_font.fallbacks = fallbacks
+		_duration_unit_fonts[key] = unit_font
+	return _duration_unit_fonts[key]
+
+## Where a line of text puts ink, from the line's top left: digits of one width and
+## glyphs with room around them still meet where they look like they do, and a line
+## whose glyph comes from a fallback font has that font's ascent.
+static func _get_ink_box(line_text: String, font: Font, font_size: int) -> Rect2:
+	var text_server: TextServer = TextServerManager.get_primary_interface()
+	var line := TextLine.new()
+	line.add_string(line_text, font, font_size)
+	var baseline := Vector2(0.0, text_server.shaped_text_get_ascent(line.get_rid()))
+	var pen: float = 0.0
+	var box := Rect2()
+	var has_ink: bool = false
+	for glyph: Dictionary in text_server.shaped_text_get_glyphs(line.get_rid()):
+		var glyph_font: RID = glyph["font_rid"]
+		var glyph_size := Vector2i(int(glyph["font_size"]), 0)
+		var index: int = int(glyph["index"])
+		var ink := Rect2(
+			baseline + Vector2(pen, 0.0) + glyph["offset"] + text_server.font_get_glyph_offset(glyph_font, glyph_size, index),
+			text_server.font_get_glyph_size(glyph_font, glyph_size, index))
+		pen += float(glyph["advance"])
+		if ink.size.x <= 0.0 || ink.size.y <= 0.0:
+			continue
+		box = box.merge(ink) if has_ink else ink
+		has_ink = true
+	if !has_ink:
+		return Rect2(0.0, 0.0, pen, baseline.y)
+	return box
+
+# A print's own look wins over its stamp's, the stamp's over its set's (STAMP_SET_LOOKS),
+# and that over the scene default.
 # Unset means a transparent color, no font or a size of 0.
 func _get_look_color(property: StringName, default_color: Color) -> Color:
 	for source: Resource in [stamp_print, stamp]:
@@ -839,6 +1057,10 @@ func _get_look_font(property: StringName, default_font: Font) -> Font:
 	for source: Resource in [stamp_print, stamp]:
 		if source != null && source.get(property) != null:
 			return source.get(property)
+	if property == &"name_font" && stamp != null:
+		var set_font: Font = STAMP_SET_LOOKS.get_name_font(stamp.Set)
+		if set_font != null:
+			return set_font
 	return default_font
 
 # A size counts as set from min_set_size up: 1 for a font size, 0 for the duration
@@ -847,6 +1069,10 @@ func _get_look_size(property: StringName, default_size: int, min_set_size: int =
 	for source: Resource in [stamp_print, stamp]:
 		if source != null && int(source.get(property)) >= min_set_size:
 			return int(source.get(property))
+	if property == &"name_font_size" && stamp != null:
+		var set_font_size: int = STAMP_SET_LOOKS.get_name_font_size(stamp.Set)
+		if set_font_size >= min_set_size:
+			return set_font_size
 	return default_size
 
 func _get_square_color_a() -> Color:

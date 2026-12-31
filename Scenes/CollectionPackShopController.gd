@@ -518,6 +518,7 @@ func _create_buy_pack_card(pack_definition: PackDefinition) -> Button:
 	card.text = ""
 	card.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	card.theme_type_variation = &"PackCardButton"
+	MouseHints.set_hint(card, "MOUSE_HINT_CHOOSE")
 
 	var root := VBoxContainer.new()
 	card.add_child(root)

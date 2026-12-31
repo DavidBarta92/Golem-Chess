@@ -104,6 +104,7 @@ func create_saved_deck_row(deck_data: Dictionary) -> Control:
 	row_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row_frame.clip_contents = false
 	row_frame.tooltip_text = tr("Edit codex")
+	MouseHints.set_hint(row_frame, "Edit codex")
 	row_frame.set_meta("deck_id", str(deck_data.get("deck_id", "")))
 	if edit_deck_callback.is_valid():
 		row_frame.open_callback = edit_deck_callback.bind(deck_data.duplicate(true))

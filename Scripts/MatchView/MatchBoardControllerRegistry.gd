@@ -122,9 +122,14 @@ func settle() -> void:
 func reconfigure_all() -> void:
 	_configured.clear()
 
-## Pushes the side the board is seen from to the controllers that draw by it.
+## Pushes the side the board is seen from to the controllers that draw by it,
+## and to the drawn grid. In a networked match the side comes once the opponent
+## has joined, with the grid long since drawn.
 func apply_view() -> void:
 	var view_color: int = match_board.get_board_view_color()
+	var grid_overlay := match_board.get_node_or_null("BoardGridOverlay") as BoardGridOverlay
+	if grid_overlay != null:
+		grid_overlay.set_view_color(view_color)
 	if board_geometry != null:
 		board_geometry.set_view_color(view_color)
 	for controller in [piece_visuals, piece_move_animator, piece_shatter_animator]:
@@ -947,6 +952,7 @@ func sync_stamp_interaction_controller() -> void:
 		"stamp_home_position_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_home_position"),
 		"piece_holder_provider": Callable(match_board, "get_piece_holder_at"),
 		"stamp_visual_index_provider": Callable(_created("stamp_hand_state_controller", STAMP_HAND_STATE_CONTROLLER_SCRIPT), "get_stamp_visual_index"),
+		"refused_callback": func(kind: String, context: Dictionary) -> void: match_board.player_action_refused.emit(kind, context),
 	})
 
 func get_stamp_interaction_controller():

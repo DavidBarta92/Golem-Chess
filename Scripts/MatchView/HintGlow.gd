@@ -2,11 +2,12 @@ extends TextureRect
 class_name HintGlow
 
 ## A soft yellow glow pulsing behind a control the player is being asked to
-## press - the tutorial's way of saying "this one".
+## press, or behind what a word of the tutorial means - "this one".
 ##
 ## It is put behind the control as its child (show_behind_parent), so it
 ## follows the control wherever it moves - a tab sliding up from the bottom
-## edge takes its glow with it.
+## edge takes its glow with it. A part of something drawn in layers (the number
+## on a stamp) gets it between the layers instead (attach_under).
 
 const GLOW_COLOR: Color = Color(1.0, 0.78, 0.22, 1.0)
 const FADE_SECONDS: float = 0.4
@@ -17,20 +18,44 @@ var _arrive: Tween
 var _pulse: Tween
 
 ## `centre` and `glow_size` are in the target's own pixels: where the middle
-## of the glow sits on it, and how far the glow spreads.
-static func attach(target: Control, centre: Vector2, glow_size: Vector2) -> HintGlow:
+## of the glow sits on it, and how far the glow spreads. `strength` below 1 is
+## for a glow with something under it that has to stay visible.
+static func attach(target: CanvasItem, centre: Vector2, glow_size: Vector2, strength: float = 1.0) -> HintGlow:
 	if target == null or !is_instance_valid(target):
 		return null
+	var glow := _make(centre, glow_size, strength)
+	glow.show_behind_parent = true
+	target.add_child(glow)
+	return glow
+
+## A glow right under `layer`, over whatever its parent draws before it: light
+## behind the number of a stamp, on the stamp's paper. `centre` and `glow_size`
+## are in the pixels of `layer`'s parent.
+static func attach_under(layer: CanvasItem, centre: Vector2, glow_size: Vector2, strength: float = 1.0) -> HintGlow:
+	if layer == null or !is_instance_valid(layer) or layer.get_parent() == null:
+		return null
+	var glow := _make(centre, glow_size, strength)
+	layer.get_parent().add_child(glow)
+	layer.get_parent().move_child(glow, layer.get_index())
+	return glow
+
+static func _make(centre: Vector2, glow_size: Vector2, strength: float) -> HintGlow:
 	var glow := HintGlow.new()
 	glow.name = "HintGlow"
-	glow.show_behind_parent = true
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.self_modulate.a = strength
 	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
 	glow.texture = make_texture()
 	glow.place(centre, glow_size)
-	target.add_child(glow)
 	return glow
+
+## Bright whatever light falls on it: for a glow on the match board, which has
+## lights of its own.
+func ignore_lights() -> void:
+	var unshaded := CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = unshaded
 
 ## Moves the glow on its target, in the same terms as attach - for a target
 ## that changes size after the glow went up.

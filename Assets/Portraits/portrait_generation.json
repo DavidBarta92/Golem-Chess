@@ -1,3 +1,21 @@
 {
-	"portrait_sets": ["A", "B"]
+	"_comment": "The letters random people are drawn from (Docs/Portraits/PORTRAITS.md). weight: how often a letter comes up against the others; the chance of a woman is the women's share of the weights of the letters that are ready. boss: the letter's number 1 is a boss's own face, so its hair, beard and clothes are never given to a random person. beard: how many of the letter's men have a beard or a moustache, 0 to 1 (0.5 without it), once it has one to give.",
+	"portrait_sets": {
+		"A": { "gender": "male", "weight": 30, "beard": 0.6, "about": "men" },
+		"B": { "gender": "male", "weight": 8, "about": "men; raise the weight once it has more parts" },
+		"C": { "gender": "male", "weight": 8, "boss": true, "beard": 0.7, "about": "Grandpa: old men" },
+		"D": { "gender": "male", "weight": 10, "boss": true, "about": "Gabi" },
+		"E": { "gender": "male", "weight": 10, "boss": true, "about": "Edmund: older men" },
+		"F": { "gender": "male", "weight": 10, "boss": true, "about": "Jakub" },
+		"G": { "gender": "male", "weight": 7, "boss": true, "about": "Arjun" },
+		"H": { "gender": "male", "weight": 2, "boss": true, "about": "Darnell: Black men" },
+		"I": { "gender": "female", "weight": 2, "boss": true, "about": "Wei: Asian women" },
+		"J": { "gender": "female", "weight": 6, "boss": true, "about": "Meera: girls" },
+		"K": { "gender": "male", "weight": 10, "boss": true, "beard": 0.6, "about": "Aleksej" },
+		"L": { "gender": "male", "weight": 5, "about": "boys" },
+		"M": { "gender": "female", "weight": 28, "about": "women, slim" },
+		"N": { "gender": "female", "weight": 28, "about": "women, medium" },
+		"O": { "gender": "female", "weight": 22, "about": "women, full" },
+		"P": { "gender": "female", "weight": 14, "about": "old women" }
+	}
 }

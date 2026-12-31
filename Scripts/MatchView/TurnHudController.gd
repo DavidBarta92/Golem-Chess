@@ -88,7 +88,8 @@ const RESULT_RAYS_ALPHA: float = 0.6
 const RESULT_RAYS_BURST_SECONDS: float = 0.8
 const RESULT_RAYS_TURN_SECONDS: float = 40.0
 ## The result's tunes (Audio/Jingles), as the words go up: a win's is the
-## story's own in a story match, the tutorial included.
+## story's own in a story match. The tutorial and the puzzles play none
+## (MatchBoard.plays_result_sound).
 const RESULT_WON_STORY_SOUND: String = "story_match_won"
 const RESULT_WON_SOUND: String = "random_match_won"
 const RESULT_LOST_SOUND: String = "match_lost"

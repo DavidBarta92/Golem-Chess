@@ -393,6 +393,7 @@ func _ready() -> void:
 	_populate_saved_decks_list()
 	_show_page(0)
 	_play_deck_panel_slide_in()
+	add_to_group(MouseHints.SOURCE_GROUP)
 
 func _process(delta: float) -> void:
 	_update_drag_lamp()
@@ -425,6 +426,24 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	_set_magnifier_by_hand(false)
+
+## What the mouse buttons do here (MouseHints), where that is more than the
+## control under the cursor knows: on the stamps, with the magnifier out and in
+## the close-up.
+func get_mouse_hint(hovered: Control, control_hint: PackedStringArray) -> PackedStringArray:
+	if stamp_closeup != null:
+		return MouseHints.hint(control_hint[0], "Close")
+	if magnifier_enabled:
+		var shop_open: bool = pack_controller != null and pack_controller.is_buy_packs_modal_open()
+		var on_stamp: bool = !shop_open and _get_stamp_visual_at(get_viewport().get_mouse_position()) != null
+		return MouseHints.hint("MOUSE_HINT_CLOSER" if on_stamp else control_hint[0], "MOUSE_HINT_LENS_AWAY")
+	var stamp_visual := hovered as StampVisual
+	if stamp_visual == null or !(_is_album_stamp_visual(stamp_visual) or deck_stamp_list.is_ancestor_of(stamp_visual)):
+		return control_hint
+	var left: String = ""
+	if stamp_visual.draggable:
+		left = "MOUSE_HINT_INTO_CODEX" if _is_album_stamp_visual(stamp_visual) else "MOUSE_HINT_DRAG"
+	return MouseHints.hint(left, "MOUSE_HINT_INSPECT")
 
 ## The left and right arrows turn the album's pages as its arrows do, with the
 ## same press and sound. Before the GUI, so a focused button does not take
@@ -889,6 +908,7 @@ func _bind_set_tags() -> void:
 		tag.material = tag_material
 		tag.focus_mode = Control.FOCUS_NONE
 		tag.tooltip_text = tr(set_id)
+		MouseHints.set_hint(tag, set_id)
 		_build_set_tag_click_mask(tag)
 		_connect_once(tag.pressed, Callable(self, "_on_set_tag_pressed").bind(set_id))
 	_hide_empty_set_tags()
@@ -1072,6 +1092,8 @@ func _bind_scene_ui() -> void:
 	previous_button = $Pager/PreviousButton
 	page_label = $Pager/PageLabel
 	next_button = $Pager/NextButton
+	MouseHints.set_hint(previous_button, "MOUSE_HINT_PREVIOUS_PAGE")
+	MouseHints.set_hint(next_button, "MOUSE_HINT_NEXT_PAGE")
 	deck_header = $DeckPanelFrame/RightColumn/DeckHeader
 	_setup_deck_header_place()
 	new_deck_button = $DeckPanelFrame/RightColumn/DeckHeader/NewDeckButton
@@ -1764,6 +1786,8 @@ func _configure_deck_name_display() -> void:
 	deck_name_display.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	deck_name_display.clip_text = true
 	deck_name_display.tooltip_text = tr("CODEX_RENAME_TOOLTIP")
+	MouseHints.set_hint_source(deck_name_display, func() -> PackedStringArray:
+		return MouseHints.hint("MOUSE_HINT_RENAME" if is_creating_deck else ""))
 	if deck_name_pencil == null:
 		deck_name_pencil = TOP_BAR_ICON_SCRIPT.new("pencil", RENAME_PENCIL_SIZE, UiPalette.INK, true)
 		deck_name_pencil.name = "RenamePencil"
@@ -2977,6 +3001,7 @@ func _get_stamp_visual_draw_top_left(stamp_visual: StampVisual) -> Vector2:
 func _create_deck_slot_remove_button(deck_stamp_index: int) -> Control:
 	var root := Control.new()
 	root.tooltip_text = tr("Remove stamp")
+	MouseHints.set_hint(root, "Remove stamp")
 	root.custom_minimum_size = DECK_SLOT_REMOVE_BUTTON_SIZE
 	root.size = DECK_SLOT_REMOVE_BUTTON_SIZE
 	root.mouse_filter = Control.MOUSE_FILTER_STOP

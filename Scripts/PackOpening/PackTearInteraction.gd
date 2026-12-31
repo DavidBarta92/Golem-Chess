@@ -70,6 +70,7 @@ func bind(new_pack_view: Pack3DView, pack_area: Rect2, cut_y: float) -> void:
 	cut_area.tolerance = INF
 	cut_area.guide = CutGuide.line(guide_start - pack_area.position, guide_end - pack_area.position)
 	add_child(cut_area)
+	MouseHints.set_hint(cut_area, "MOUSE_HINT_TEAR")
 	cut_area.cut_started.connect(_on_cut_started)
 	cut_area.cut_moved.connect(_on_cut_moved)
 	cut_area.cut_ended.connect(_on_cut_ended)

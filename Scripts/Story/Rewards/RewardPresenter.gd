@@ -28,6 +28,7 @@ var _has_begun: bool = false
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	gui_input.connect(_on_gui_input)
+	MouseHints.set_hint_source(self, func() -> PackedStringArray: return MouseHints.hint(_get_click_hint()))
 
 ## Starts the show. `granted_now` is false when the player has seen this
 ## reward before - the payout has already happened, so counters must not move
@@ -43,6 +44,15 @@ func begin(scene: RewardSceneBase, was_granted_now: bool) -> void:
 ## Override point.
 func _start() -> void:
 	finish()
+
+## Override point: the dialogue has been read to its end. For a presenter that
+## lets the words finish before its own part (CardFlipPresenter).
+func on_dialogue_done() -> void:
+	pass
+
+## Override point: what a click does now (MouseHints), empty for nothing.
+func _get_click_hint() -> String:
+	return ""
 
 func finish() -> void:
 	if is_finished:

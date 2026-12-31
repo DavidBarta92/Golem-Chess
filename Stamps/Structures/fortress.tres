@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://bgvpj6vuqpe0i" path="res://Assets/black_knight.png" id="1_0ut6e"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="2_xjcdi"]
 [ext_resource type="Texture2D" uid="uid://5kvvotqdusmh" path="res://Assets/white_knight.png" id="3_4bkmw"]
+[ext_resource type="Texture2D" uid="uid://cg4nj6qq2b4nn" path="res://Assets/Stamps/Structures/fortress.png" id="4_4bkmw"]
 [ext_resource type="Resource" uid="uid://crp3fpdrsnhly" path="res://PieceVisualSets/Structures/fortress.tres" id="4_pvis"]
 
 [resource]
@@ -12,11 +13,15 @@ stamp_code = "fortress"
 Set = "Structures"
 duration = 2
 estimated_value = 11.4
+stamp_art = ExtResource("4_4bkmw")
 piece_visuals = ExtResource("4_pvis")
 white_piece_texture = ExtResource("3_4bkmw")
 black_piece_texture = ExtResource("1_0ut6e")
 description = "No special effect."
 effect_type = "uncapturable"
-square_color_a = Color(0.2784314, 0.17254902, 0.14117648, 1)
-square_color_b = Color(0.2784314, 0.17254902, 0.14117648, 1)
+square_color_a = Color(0.5529412, 0.69411767, 0.7647059, 1)
+square_color_b = Color(0.5647059, 0.6862745, 0.8117647, 1)
+name_color = Color(0.90588236, 0.27450982, 0.14117648, 1)
+duration_color = Color(0.7647059, 0.9607843, 0.050980393, 1)
+marker_color = Color(0.90588236, 0.27450982, 0.14117648, 1)
 movement_pattern = Array[Array]([[0, 0, 0, 0, 0], [0, 0, 3, 0, 0], [0, 2, 0, 2, 0], [0, 0, 3, 0, 0], [0, 0, 0, 0, 0]])

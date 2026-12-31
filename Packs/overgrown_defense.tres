@@ -33,6 +33,21 @@
 [ext_resource type="Resource" path="res://Stamps/Flora/rose.tres" id="36_rose"]
 [ext_resource type="Resource" path="res://Stamps/Flora/shaggy_mane.tres" id="37_shaggy_mane"]
 [ext_resource type="Resource" path="res://Stamps/Flora/yellow_coral.tres" id="38_yellow_coral"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/ballista_foil.tres" id="foil_ballista"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/bastion_foil.tres" id="foil_bastion"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/bicycle_foil.tres" id="foil_bicycle"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/bombard_foil.tres" id="foil_bombard"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/castle_foil.tres" id="foil_castle"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/citadel_foil.tres" id="foil_citadel"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/fortress_foil.tres" id="foil_fortress"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/gate_foil.tres" id="foil_gate"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/mantlet_foil.tres" id="foil_mantlet"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/shrine_foil.tres" id="foil_shrine"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/temple_foil.tres" id="foil_temple"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/tortoise_foil.tres" id="foil_tortoise"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/tower_foil.tres" id="foil_tower"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/trebuchet_foil.tres" id="foil_trebuchet"]
+[ext_resource type="Resource" path="res://StampPrints/Structures/war_chariot_foil.tres" id="foil_war_chariot"]
 
 [resource]
 script = ExtResource("1")
@@ -46,5 +61,6 @@ pack_normal_texture_path = "res://Assets/booster_normal.png"
 pack_roughness_texture_path = "res://Assets/booster_roughness.png"
 pack_foil_mask_texture_path = "res://Assets/booster_foil_mask.png"
 possible_stamps = Array[ExtResource("8_tjx8l")]([ExtResource("9_ballista"), ExtResource("10_bastion"), ExtResource("11_bicycle"), ExtResource("12_bombard"), ExtResource("13_castle"), ExtResource("14_citadel"), ExtResource("15_fortress"), ExtResource("16_gate"), ExtResource("17_mantlet"), ExtResource("18_shrine"), ExtResource("19_temple"), ExtResource("20_tortoise"), ExtResource("21_tower"), ExtResource("22_trebuchet"), ExtResource("23_war_chariot"), ExtResource("24_baobab"), ExtResource("25_cactus"), ExtResource("26_chanterelle"), ExtResource("27_cherry_tree"), ExtResource("28_fly_agaric"), ExtResource("29_larch"), ExtResource("30_lotus"), ExtResource("31_magnolia"), ExtResource("32_oak"), ExtResource("33_olive_tree"), ExtResource("34_orchid"), ExtResource("35_puffball"), ExtResource("36_rose"), ExtResource("37_shaggy_mane"), ExtResource("38_yellow_coral")])
+possible_stamp_prints = Array[ExtResource("7_8ifqb")]([ExtResource("foil_ballista"), ExtResource("foil_bastion"), ExtResource("foil_bicycle"), ExtResource("foil_bombard"), ExtResource("foil_castle"), ExtResource("foil_citadel"), ExtResource("foil_fortress"), ExtResource("foil_gate"), ExtResource("foil_mantlet"), ExtResource("foil_shrine"), ExtResource("foil_temple"), ExtResource("foil_tortoise"), ExtResource("foil_tower"), ExtResource("foil_trebuchet"), ExtResource("foil_war_chariot")])
 include_all_standard_prints = false
 price = 150

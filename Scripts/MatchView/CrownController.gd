@@ -61,6 +61,7 @@ func create_ui() -> void:
 	for meter in [own_meter, opponent_meter]:
 		meter.visible = false
 		match_board.canvas_layer.add_child(meter)
+		MouseHints.set_hint_source(meter, meter.get_mouse_hint)
 	opponent_meter.mouse_filter = Control.MOUSE_FILTER_PASS
 	own_meter.crown_drag_moved.connect(_on_crown_drag_moved)
 	own_meter.crown_drag_released.connect(_on_crown_drag_released)
@@ -252,13 +253,18 @@ func _on_crown_drag_released() -> void:
 	crown_placed.emit(target, owner_color)
 
 ## Puts the crown on a crowned golem's head, or takes it off one that lost it.
-## Called whenever a holder is drawn or redrawn.
+## Called whenever a holder is drawn or redrawn. The crown shows over a golem
+## the viewer cannot see as well, where a bare golem's head would be.
 func apply_crown_mark(holder: Sprite2D, board_pos: Vector2) -> void:
 	if holder == null or !is_instance_valid(holder):
 		return
 	var existing: Node = holder.get_node_or_null(CROWN_MARK_NAME)
 	var piece: Piece = match_board.piece_objects.get(board_pos, null) as Piece
-	var crowned: bool = piece != null and piece.has_crown and holder.texture != null
+	var crowned: bool = piece != null and piece.has_crown
+	var reference: Texture2D = null
+	if crowned and holder.texture == null:
+		reference = match_board.get_piece_texture_resolver().get_default_piece_texture(piece.color) if piece.hidden_from_viewer else null
+		crowned = reference != null
 	if !crowned:
 		if existing != null:
 			existing.queue_free()
@@ -267,4 +273,26 @@ func apply_crown_mark(holder: Sprite2D, board_pos: Vector2) -> void:
 	if existing == null:
 		mark.name = CROWN_MARK_NAME
 		holder.add_child(mark)
-	mark.fit_to_holder(holder)
+	if reference != null:
+		var reference_transform: Dictionary = match_board.get_piece_visuals().get_visual_transform_for_texture(reference, board_pos)
+		mark.fit_to_reference(reference, reference_transform.get("scale", Vector2.ONE), reference_transform.get("offset", Vector2.ZERO))
+	else:
+		mark.fit_to_holder(holder)
+
+## A crowned golem the viewer cannot see has moved from `from_pos` to
+## `to_pos`: its crown, which always shows, glides over. That is all of the
+## move there is to see.
+func play_unseen_crown_travel(from_pos: Vector2, to_pos: Vector2) -> void:
+	if match_board == null or match_board.should_skip_visual_animations() or !match_board.is_inside_tree():
+		return
+	var holder: Sprite2D = match_board.get_piece_holder_at(to_pos)
+	if holder == null or !is_instance_valid(holder):
+		return
+	var mark = holder.get_node_or_null(CROWN_MARK_NAME)
+	if mark == null:
+		return
+	var geometry = match_board.get_board_geometry()
+	var holder_scale: Vector2 = holder.scale if holder.scale.x != 0.0 and holder.scale.y != 0.0 else Vector2.ONE
+	var start_offset: Vector2 = (geometry.get_position_local(from_pos) - geometry.get_position_local(to_pos)) / holder_scale
+	var steps: float = maxf(absf(to_pos.x - from_pos.x), absf(to_pos.y - from_pos.y))
+	await mark.play_travel_from(start_offset, CrownMark.TRAVEL_STEP_SECONDS * maxf(steps, 1.0))

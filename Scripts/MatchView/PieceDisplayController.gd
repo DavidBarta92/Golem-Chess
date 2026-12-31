@@ -44,6 +44,11 @@ var _redrawing_shields: bool = false
 ## During a redraw: how much longer each square's bubble was still to show,
 ## so the new shield goes on showing it.
 var _shield_show_left: Dictionary = {}
+## A shield a strike broke stays up until the blow lands on it: the squares
+## whose broken shield is to wait (hold_shield_for_strike), and the shields
+## waiting, by square, for break_held_shield.
+var _held_shield_squares: Dictionary = {}
+var _held_shields: Dictionary = {}
 ## The square whose selection the rim and the lean were last put on for, so
 ## a redraw keeps them rather than bringing them on again.
 var _rim_selection: Vector2 = Vector2(-1, -1)
@@ -237,9 +242,11 @@ func update_selected_piece_glow() -> void:
 	if match_board.state and _rim_selection != selected_before:
 		tremble_shields_in_reach(match_board.selected_piece)
 
-## The ward over an uncapturable piece (PieceShield), while the rules say it
-## is one. A new one waits to grow until the move or the stamp that brought it
-## has played (reveal_new_shields); one that lapsed under its piece pops.
+## The ward over a shielded piece (PieceShield), while the rules say it has
+## one (Piece.has_shield). A new one waits to grow until the move or the stamp
+## that brought it has played (reveal_new_shields); one that broke under its
+## piece pops - at once, or, broken by a strike, when the blow lands
+## (break_held_shield).
 func apply_piece_shield(holder: Sprite2D, board_pos: Vector2) -> void:
 	if holder == null or !is_instance_valid(holder):
 		return
@@ -248,14 +255,21 @@ func apply_piece_shield(holder: Sprite2D, board_pos: Vector2) -> void:
 	var had: String = str(before.get(board_pos, ""))
 	var piece: Piece = match_board.piece_objects.get(board_pos, null) as Piece
 	var piece_shown: bool = piece != null and holder.texture != null and !piece.hidden_from_viewer
-	if !piece_shown or !StampEffectResolver.piece_has_affixed_effect(piece, StampEffect.TYPE_UNCAPTURABLE):
+	if !piece_shown or !piece.has_shield():
 		if existing != null:
 			existing.free()
 		_shield_squares.erase(board_pos)
 		_pending_shield_squares.erase(board_pos)
-		# Lapsed under its piece, which is still there: it pops.
+		# Broke under its piece, which is still there: it pops.
 		if piece_shown and had.begins_with("%d:" % piece.color) and _can_animate_shields():
-			PIECE_SHIELD_SCRIPT.add_to(match_board, holder, board_pos, true).pop_and_free()
+			var broken = PIECE_SHIELD_SCRIPT.add_to(match_board, holder, board_pos, true)
+			if _held_shield_squares.has(board_pos):
+				_held_shield_squares.erase(board_pos)
+				# Out of get_on's way: the square has no shield by the rules.
+				broken.name = PIECE_SHIELD_SCRIPT.NODE_NAME + "Held"
+				_held_shields[board_pos] = broken
+			else:
+				broken.pop_and_free()
 		return
 
 	var signature: String = "%d:%s" % [piece.color, piece.affixed_stamp.stamp_name]
@@ -268,7 +282,31 @@ func apply_piece_shield(holder: Sprite2D, board_pos: Vector2) -> void:
 			_pending_shield_squares[board_pos] = true
 		elif float(_shield_show_left.get(board_pos, 0.0)) > 0.0:
 			shield.show_for(float(_shield_show_left[board_pos]), false)
-	shield.set_last_turn(piece.protection_turns_remaining == 1)
+
+## The next redraw finds the shield on `board_pos` broken by a strike: it is to
+## stay up until the blow lands (break_held_shield).
+func hold_shield_for_strike(board_pos: Vector2) -> void:
+	_held_shield_squares[board_pos] = true
+
+## The striker is coming: the held shield on `board_pos` comes into sight.
+func show_held_shield(board_pos: Vector2, seconds: float) -> void:
+	var shield = _held_shields.get(board_pos, null)
+	if shield != null and is_instance_valid(shield):
+		shield.show_for(seconds)
+
+## The blow has landed on `board_pos`: its held shield pops.
+func break_held_shield(board_pos: Vector2) -> void:
+	_held_shield_squares.erase(board_pos)
+	var shield = _held_shields.get(board_pos, null)
+	_held_shields.erase(board_pos)
+	if shield != null and is_instance_valid(shield):
+		shield.pop_and_free()
+
+## Whatever is still held pops: the strike that was to break it did not play.
+func release_held_shields() -> void:
+	for board_pos: Vector2 in _held_shields.keys():
+		break_held_shield(board_pos)
+	_held_shield_squares.clear()
 
 ## The move or the stamp that brought the new shields has played: they grow.
 func reveal_new_shields() -> void:
@@ -279,23 +317,19 @@ func reveal_new_shields() -> void:
 	_pending_shield_squares.clear()
 
 ## The piece on `selected_pos` has just been picked up: the shields over the
-## pieces it could take but for them tremble.
+## pieces it could strike tremble - a strike there only breaks the shield.
 func tremble_shields_in_reach(selected_pos: Vector2) -> void:
 	var mover: Piece = match_board.piece_objects.get(selected_pos, null) as Piece
 	if mover == null or _shield_squares.is_empty():
 		return
-	# Each shielded piece stood in for by a bare one, which can be taken.
-	var stand_ins: Dictionary = match_board.piece_objects.duplicate()
 	var shielded: Array[Vector2] = []
 	for board_pos: Vector2 in _shield_squares:
-		var piece: Piece = stand_ins.get(board_pos, null) as Piece
-		if piece == null or piece.color == mover.color:
-			continue
-		stand_ins[board_pos] = Piece.new(board_pos, piece.color)
-		shielded.append(board_pos)
+		var piece: Piece = match_board.piece_objects.get(board_pos, null) as Piece
+		if piece != null and piece.color != mover.color:
+			shielded.append(board_pos)
 	if shielded.is_empty():
 		return
-	var reach: Array[Vector2] = MoveRules.get_piece_moves_for_player(stand_ins, selected_pos, BoardConfig.get_player_id_for_color(mover.color), board_size, match_board.current_board_effects)
+	var reach: Array[Vector2] = MoveRules.get_piece_moves_for_player(match_board.piece_objects, selected_pos, BoardConfig.get_player_id_for_color(mover.color), board_size, match_board.current_board_effects)
 	for board_pos: Vector2 in shielded:
 		if reach.has(board_pos):
 			var shield = PIECE_SHIELD_SCRIPT.get_on(match_board.get_piece_holder_at(board_pos))
@@ -312,11 +346,12 @@ func _begin_shield_redraw() -> void:
 		var old_shield = PIECE_SHIELD_SCRIPT.get_on(child as Sprite2D)
 		if old_shield != null and old_shield.get_show_left() > 0.0:
 			_shield_show_left[BoardConfig.value_to_vector2(child.get_meta("board_pos", invalid_board_pos), invalid_board_pos)] = old_shield.get_show_left()
-	# A shielded piece that has moved takes its shield along.
+	# A shielded piece that has moved takes its shield along. One that struck a
+	# shield went nowhere.
 	var last_move: Dictionary = match_board.current_last_move
 	var from_pos: Vector2 = BoardConfig.value_to_vector2(last_move.get("from", invalid_board_pos), invalid_board_pos)
 	var to_pos: Vector2 = BoardConfig.value_to_vector2(last_move.get("to", invalid_board_pos), invalid_board_pos)
-	if _shield_squares_before.has(from_pos) and !_shield_squares_before.has(to_pos):
+	if !bool(last_move.get("shield_strike", false)) and _shield_squares_before.has(from_pos) and !_shield_squares_before.has(to_pos):
 		_shield_squares_before[to_pos] = _shield_squares_before[from_pos]
 		_shield_squares_before.erase(from_pos)
 		if _pending_shield_squares.has(from_pos):

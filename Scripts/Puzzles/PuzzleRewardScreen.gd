@@ -267,6 +267,7 @@ func _play_draw_point() -> void:
 	appear.tween_callback(func() -> void:
 		_float(_draw_point)
 		_show_hint("PUZZLE_REWARD_COLLECT_DRAW")
+		MouseHints.set_hint(_draw_point, "BOURSE_COLLECT")
 		_draw_point.gui_input.connect(_on_draw_point_input))
 
 func _on_draw_point_input(event: InputEvent) -> void:
@@ -414,6 +415,7 @@ func _play_stamp_cut() -> void:
 	_cut_area.tolerance = CUT_TOLERANCE
 	_cut_area.mouse_default_cursor_shape = Control.CURSOR_CROSS
 	stage.add_child(_cut_area)
+	MouseHints.set_hint(_cut_area, "MOUSE_HINT_CUT_OUT")
 	_cut_area.cut_started.connect(_on_cut_moved)
 	_cut_area.cut_moved.connect(_on_cut_moved)
 	_cut_area.cut_ended.connect(_on_cut_ended)

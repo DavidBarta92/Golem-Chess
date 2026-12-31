@@ -41,6 +41,24 @@ const PACK_REWARD_MAX_SCALE: float = 1.1
 const PACK_REWARD_MIN_SCALE: float = 0.3
 const PACK_REWARD_ROW_GAP: float = 12.0
 const PACK_REWARD_SIDE_MARGIN: float = 36.0
+## A pile of stamps someone puts down (drop_pile): each falls onto it from a
+## little above, askew. Their plain backs would run together into one blot, so
+## each has a paper a shade of its own, and lighter shadows, which add up.
+const PILE_DROP_SECONDS: float = 0.2
+const PILE_DROP_STAGGER: float = 0.07
+const PILE_DROP_HEIGHT: float = 34.0
+const PILE_DROP_GROW: float = 0.18
+const PILE_SCATTER: Vector2 = Vector2(38.0, 26.0)
+const PILE_DEGREES: float = 17.0
+const PILE_PAPER_SHADES: Vector2 = Vector2(0.98, 1.1)
+const PILE_SHADOW_ALPHA: float = 0.6
+## The light on the stamp to turn (inviting), against the stamp's size, and how
+## long the player has to do nothing before it comes back.
+const INVITE_SPREAD: Vector2 = Vector2(2.1, 1.85)
+const INVITE_IDLE_SECONDS: float = 4.0
+## The description beside a table turned by hand (_get_side_description_width),
+## and the narrowest it can be read at.
+const SIDE_DESCRIPTION_MIN_WIDTH: float = 190.0
 
 ## The overlay's reward layer: everything the table shows is built in it.
 var layer: Control
@@ -70,6 +88,12 @@ var batch_flip_waiting: bool = false
 var turning: bool = false
 ## They are on their way into the album.
 var leaving: bool = false
+## A yellow light behind the next stamp shows that it wants a click: at once when
+## the stamps are dealt, and again when the player stops turning them.
+var inviting: bool = false
+var invite_glow: HintGlow
+var invited_stamp: int = -1
+var invite_tween: Tween
 ## Changes whenever the table is thrown away, so that work spread over frames can
 ## tell it has been left behind.
 var build_id: int = 0
@@ -162,6 +186,47 @@ func assign_prints(rewards: Array[StampPrint]) -> void:
 	for i in range(rewards.size()):
 		stamps[i].set_stamp_print(rewards[i])
 
+## Puts the stamps built by prepare() down in a pile around `centre`, one after
+## another. They lie there until gather_pile() and arrange() deal them.
+func drop_pile(centre: Vector2) -> void:
+	for i in range(stamps.size()):
+		var stamp_visual: StampVisual = stamps[i]
+		var scatter := Vector2(randf_range(-PILE_SCATTER.x, PILE_SCATTER.x), randf_range(-PILE_SCATTER.y, PILE_SCATTER.y))
+		var rest: Vector2 = get_position_for_center(centre + scatter)
+		var rest_scale: Vector2 = stamp_visual.rest_scale
+		stamp_visual.home_position = rest
+		stamp_visual.position = rest - Vector2(0.0, PILE_DROP_HEIGHT)
+		stamp_visual.scale = rest_scale * (1.0 + PILE_DROP_GROW)
+		stamp_visual.rotation = deg_to_rad(randf_range(-PILE_DEGREES, PILE_DEGREES))
+		var paper: float = randf_range(PILE_PAPER_SHADES.x, PILE_PAPER_SHADES.y)
+		stamp_visual.modulate = Color(paper, paper * 0.985, paper * 0.94, 0.0)
+		_set_shadow_alpha(PILE_SHADOW_ALPHA, stamp_visual)
+		var tween := stamp_visual.create_tween()
+		tween.tween_interval(float(i) * PILE_DROP_STAGGER)
+		tween.tween_callback(func() -> void: SFXManager.play_pitched("field_slips", randf_range(0.92, 1.08), 0.0))
+		tween.tween_property(stamp_visual, "modulate:a", 1.0, PILE_DROP_SECONDS * 0.5)
+		tween.parallel().tween_property(stamp_visual, "position", rest, PILE_DROP_SECONDS).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tween.parallel().tween_property(stamp_visual, "scale", rest_scale, PILE_DROP_SECONDS).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+func get_pile_seconds() -> float:
+	return PILE_DROP_SECONDS + float(stamps.size() - 1) * PILE_DROP_STAGGER
+
+## The pile is pushed together in the middle of the screen, ready to be dealt.
+func gather_pile(seconds: float) -> void:
+	var middle: Vector2 = get_position_for_center(_get_viewport_size() * 0.5)
+	for stamp_visual in stamps:
+		var tween: Tween = opening_tween.call()
+		tween.tween_property(stamp_visual, "position", middle + Vector2(randf_range(-3.0, 3.0), randf_range(-1.5, 1.5)), seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
+		tween.parallel().tween_property(stamp_visual, "rotation", deg_to_rad(randf_range(-1.6, 1.6)), seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		tween.parallel().tween_property(stamp_visual, "modulate", Color.WHITE, seconds)
+		tween.parallel().tween_method(Callable(self, "_set_shadow_alpha").bind(stamp_visual), PILE_SHADOW_ALPHA, 1.0, seconds)
+
+## The shadow's strength against the one PackRevealFx gives it.
+func _set_shadow_alpha(alpha: float, stamp_visual: StampVisual) -> void:
+	var shadow := stamp_visual.get_node_or_null("StampShadow") as CanvasItem
+	if shadow != null:
+		shadow.self_modulate.a = alpha
+
 func add_auras() -> void:
 	for stamp_visual in stamps:
 		var rarity: int = get_rarity(stamp_visual)
@@ -211,7 +276,7 @@ func arrange(animated: bool) -> void:
 
 func _get_spread_stagger() -> float:
 	# A big deal has to stay short as a whole.
-	return PACK_REWARD_SPREAD_STAGGER if stamps.size() <= PACK_REWARD_STAMP_COUNT else 0.012
+	return 0.012 if batch else PACK_REWARD_SPREAD_STAGGER
 
 func get_spread_seconds() -> float:
 	return PACK_REWARD_SPREAD_SECONDS + float(stamps.size() - 1) * _get_spread_stagger()
@@ -232,6 +297,42 @@ func start_turning() -> void:
 	_sync_hitboxes()
 	if batch:
 		_flip_next_batch_stamp()
+	_invite_after(0.0)
+
+## Lights up the next stamp to turn after this long, if the player has not
+## turned one by then; a light already on goes out.
+func _invite_after(seconds: float) -> void:
+	_end_invite()
+	if !inviting or !turning or _get_next_unflipped_stamp() < 0:
+		return
+	invite_tween = layer.create_tween()
+	invite_tween.tween_interval(seconds)
+	invite_tween.tween_callback(Callable(self, "_show_invite"))
+
+func _show_invite() -> void:
+	invited_stamp = _get_next_unflipped_stamp()
+	if invited_stamp < 0 or leaving:
+		return
+	var stamp_visual: StampVisual = stamps[invited_stamp]
+	# Under the others, so that its light falls between them and not on them.
+	stamp_visual.z_index = -1
+	invite_glow = HintGlow.attach(stamp_visual, StampVisual.STAMP_SIZE * 0.5, StampVisual.STAMP_SIZE * INVITE_SPREAD)
+
+func _end_invite() -> void:
+	if invite_tween != null and invite_tween.is_valid():
+		invite_tween.kill()
+	invite_tween = null
+	if invite_glow != null and is_instance_valid(invite_glow):
+		invite_glow.dismiss()
+		if !flipped[invited_stamp]:
+			stamps[invited_stamp].z_index = invited_stamp
+	invite_glow = null
+	invited_stamp = -1
+
+## A pack's few stamps have their names under them. A bigger table has no room
+## for that: there the name comes with the description.
+func _has_captions() -> bool:
+	return !batch and stamps.size() <= PACK_REWARD_STAMP_COUNT
 
 func _sync_hitboxes() -> void:
 	if layer == null or !is_instance_valid(layer):
@@ -246,6 +347,7 @@ func _sync_hitboxes() -> void:
 		hitbox.clip_contents = false
 		layer.add_child(hitbox)
 		hitbox.gui_input.connect(Callable(self, "_on_hitbox_gui_input").bind(hitboxes.size()))
+		MouseHints.set_hint_source(hitbox, func() -> PackedStringArray: return MouseHints.hint(get_click_hint()))
 		hitbox.mouse_entered.connect(Callable(self, "_on_stamp_mouse_entered").bind(hitboxes.size()))
 		hitbox.mouse_exited.connect(Callable(self, "_on_stamp_mouse_exited").bind(hitboxes.size()))
 		hitboxes.append(hitbox)
@@ -310,7 +412,7 @@ func _show_description() -> void:
 	var font_size: int = description_label.get_theme_font_size("normal_font_size")
 	var text: String = DescriptionMarkup.to_bbcode(description, font_size)
 	# On a big table the stamps have no captions, and are too small to read.
-	description_label.text = "[b]%s[/b]\n%s" % [stamp.stamp_name, text] if batch else text
+	description_label.text = text if _has_captions() else "[b]%s[/b]\n%s" % [stamp.stamp_name, text]
 	description_panel.visible = true
 	_layout_description()
 
@@ -325,7 +427,10 @@ func _ensure_description() -> void:
 	description_panel.name = "RewardDescription"
 	description_panel.theme_type_variation = &"ShopWindowPanel"
 	description_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	description_panel.custom_minimum_size = Vector2(PACK_REWARD_DESCRIPTION_WIDTH, 0.0)
+	var width: float = _get_side_description_width()
+	if width <= 0.0:
+		width = PACK_REWARD_DESCRIPTION_WIDTH
+	description_panel.custom_minimum_size = Vector2(width, 0.0)
 	description_panel.z_index = 700
 	layer.add_child(description_panel)
 	description_panel.minimum_size_changed.connect(Callable(self, "_layout_description"))
@@ -344,12 +449,23 @@ func _ensure_description() -> void:
 	description_label.scroll_active = false
 	description_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description_label.custom_minimum_size = Vector2(PACK_REWARD_DESCRIPTION_WIDTH - 28.0, 0.0)
+	description_label.custom_minimum_size = Vector2(width - 28.0, 0.0)
 	description_label.theme_type_variation = &"StampDescriptionText"
 	margin.add_child(description_label)
 
+## How wide the description can be beside the table, or 0 where it goes by the
+## stamp instead. A table turned by hand is full of stamps still face down, and a
+## description over them would hide the ones to click next.
+func _get_side_description_width() -> float:
+	if batch or _has_captions():
+		return 0.0
+	var free: float = stamps[0].home_position.x + StampVisual.STAMP_SIZE.x * (1.0 - stamps[0].rest_scale.x) * 0.5
+	var width: float = minf(PACK_REWARD_DESCRIPTION_WIDTH, free - PACK_REWARD_DESCRIPTION_MARGIN * 2.0)
+	return width if width >= SIDE_DESCRIPTION_MIN_WIDTH else 0.0
+
 ## Under the stamp and its caption, or over the stamp when there is no room left
-## below it, as on the bottom rows of a big table.
+## below it, as on the bottom rows of a big table. Beside a table turned by hand:
+## level with the stamp, on the side it is nearer to.
 func _layout_description() -> void:
 	if description_panel == null or !is_instance_valid(description_panel) or !description_panel.visible:
 		return
@@ -361,11 +477,18 @@ func _layout_description() -> void:
 	description_panel.size = panel_size
 	var centre: Vector2 = stamp_visual.home_position + StampVisual.STAMP_SIZE * 0.5
 	var half_height: float = StampVisual.STAMP_SIZE.y * stamp_visual.rest_scale.y * 0.5
-	var caption_height: float = 0.0 if batch else PACK_REWARD_CAPTION_SIZE.y + PACK_REWARD_CAPTION_GAP
+	var caption_height: float = PACK_REWARD_CAPTION_SIZE.y + PACK_REWARD_CAPTION_GAP if _has_captions() else 0.0
 	var top: float = centre.y + half_height + caption_height + PACK_REWARD_CAPTION_GAP
 	if top + panel_size.y > viewport_size.y - PACK_REWARD_DESCRIPTION_FOOTER:
 		top = centre.y - half_height - PACK_REWARD_CAPTION_GAP - panel_size.y
 	var margin: float = PACK_REWARD_DESCRIPTION_MARGIN
+	if _get_side_description_width() > 0.0:
+		var on_the_left: bool = centre.x < viewport_size.x * 0.5 - 1.0
+		description_panel.position = Vector2(
+			margin if on_the_left else viewport_size.x - panel_size.x - margin,
+			clampf(centre.y - panel_size.y * 0.5, margin, viewport_size.y - panel_size.y - margin)
+		)
+		return
 	description_panel.position = Vector2(
 		clampf(centre.x - panel_size.x * 0.5, margin, viewport_size.x - panel_size.x - margin),
 		clampf(top, margin, viewport_size.y - panel_size.y - margin)
@@ -383,6 +506,7 @@ func _flip_stamp(stamp_index: int) -> void:
 	flipped[stamp_index] = true
 	flips_running += 1
 	_sync_hitboxes()
+	_invite_after(INVITE_IDLE_SECONDS)
 	stamp_visual.set_ambient_motion_enabled(false)
 	stamp_visual.set_hover_raise_enabled(false)
 	stamp_visual.draggable = false
@@ -506,7 +630,7 @@ func _finish_stamp_flip(stamp_index: int) -> void:
 ## The name under a turned stamp, and what is special about it. The stamp's own
 ## small lettering is for the album; here it should read at a glance.
 func _add_caption(stamp_visual: StampVisual) -> void:
-	if batch or layer == null or !is_instance_valid(layer):
+	if !_has_captions() or layer == null or !is_instance_valid(layer):
 		return
 	var caption := VBoxContainer.new()
 	caption.name = "RewardCaption"
@@ -590,6 +714,15 @@ func _get_hitbox_rect(stamp_visual: StampVisual) -> Rect2:
 
 ## A click on the table turns the next stamp. True once all are turned: then the
 ## table is done with, and the overlay moves on.
+func get_click_hint() -> String:
+	if full_art_stage != null and is_instance_valid(full_art_stage):
+		return "Continue"
+	if leaving or full_art_showing:
+		return ""
+	if _get_next_unflipped_stamp() >= 0:
+		return "MOUSE_HINT_TURN_OVER"
+	return "Continue" if flips_running == 0 else ""
+
 func click_table() -> bool:
 	if leaving or full_art_showing:
 		return false
@@ -653,11 +786,12 @@ func _get_stamp_positions(count: int, scale_factor: float) -> Array[Vector2]:
 		positions.append(get_position_for_center(center))
 	return positions
 
-## One row for a pack, and the most square table for a whole heap.
+## One row for a pack, and a table about as wide as the screen for more. The one
+## turned by hand is a little narrower: Grandpa's fifteen make three full rows.
 func _get_columns(count: int) -> int:
 	if count <= PACK_REWARD_STAMP_COUNT:
 		return maxi(1, count)
-	return maxi(PACK_REWARD_STAMP_COUNT, int(ceil(sqrt(float(count) * 1.8))))
+	return maxi(PACK_REWARD_STAMP_COUNT, int(ceil(sqrt(float(count) * (1.8 if batch else 1.5)))))
 
 func _get_stamp_scale(viewport_size: Vector2, count: int) -> float:
 	if count <= 0:
@@ -714,6 +848,7 @@ func _free_stamps() -> void:
 ## children are the overlay's to clear.
 func reset() -> void:
 	build_id += 1
+	_forget_invite()
 	_free_stamps()
 	full_art_stage = null
 	batch = false
@@ -721,9 +856,18 @@ func reset() -> void:
 	turning = false
 	leaving = false
 
+func _forget_invite() -> void:
+	if invite_tween != null and invite_tween.is_valid():
+		invite_tween.kill()
+	invite_tween = null
+	invite_glow = null
+	invited_stamp = -1
+	inviting = false
+
 ## The overlay is closing and takes its layers, and everything on them, with it.
 func forget() -> void:
 	build_id += 1
+	_forget_invite()
 	hovered_stamp = -1
 	description_panel = null
 	description_label = null

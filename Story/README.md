@@ -138,14 +138,17 @@ The node never completes on a loss. What happens next is the boss node's
 
 A random match's opponent comes from `RandomOpponentFactory`: a name from
 `Data/random_opponent_names.json` (surname first, Hungarian order), a
-generated portrait, and a random deck from `Decks/`. The difficulty is the
+portrait of the same gender ([PORTRAITS.md](../Docs/Portraits/PORTRAITS.md)), and a random deck from `Decks/`. The difficulty is the
 level of the last boss beaten.
 
 `Decks/` holds `DeckDefinition` resources (`deck_id`, `set_name`, `stamps`),
-loaded by the `DeckDefinitionLibrary` autoload. The thirty there are
-single-set, 15 stamps, max two copies, two Returners (borrowed `Prince` /
-`Numero_3` for Structures and Celestials, which have none of their own) — the
-same rules as the boss decks. Add more by dropping a `.tres` in the folder.
+loaded by the `DeckDefinitionLibrary` autoload. The sixty there are ten for
+each set: its boss codexes, and others grown from them, each with a plan of its
+own. They are single-set, 15 stamps, max two copies.
+[CODEXES.md](../Docs/Balance/CODEXES.md) lists them, with what each is after and
+how strong it measured. The boss codexes among them are copies: when one changes
+in `Story/Bosses/`, change it in `Decks/` too. Add more by dropping a `.tres` in
+the folder.
 
 ### The player's first deck
 
@@ -184,18 +187,15 @@ is on its way out.
    `PortraitConfig` in the slot, then edit its parts and colours like any other
    portrait. Leave the slot empty and the boss uses a generated face.
 
-   A drawn face of its own is a letter set: `Assets/Portraits/<category>/C1.png`
-   for Grandpa, `D1` for Gabi, `E1` for Edmund, pointed at by a
+   A drawn face of its own is number 1 of a letter: `Assets/Portraits/<category>/C1.png`
+   for Grandpa, `D1` for Gabi, `E1` for Edmund (the other bosses' letters are in
+   [PORTRAITS.md](../Docs/Portraits/PORTRAITS.md)), pointed at by a
    `Portraits/<name>.tres` with `portrait_set_id` and `png_part_ids` set (copy
-   `gabi.tres`). Three things it needs, or the face silently falls back to the
-   generator's set A:
-   - a file in **every one** of the ten categories. A layer the face does not
-     have is an empty, transparent 249x316 png - Edmund's `facial_hair/E1.png`
-     is one.
-   - a line per file in `Scripts/PortraitAssetManifest.gd`. Exported builds
-     find the parts only through it.
-   - nothing in `Assets/Portraits/portrait_generation.json`. That file lists the
-     sets random opponents are drawn from, and a boss's face stays its own.
+   `gabi.tres`). It needs a file in every category but `facial_hair`, or the
+   face silently falls back to set A; leave `facial_hair` out of
+   `png_part_ids` for a boss without a beard. In
+   `portrait_generation.json` the letter is marked `boss`, which keeps the
+   boss's hair, beard and clothes off random people.
 4. Deck: drag `Stamp` resources from `Stamps/` into `deck_stamps`, in draw
    order. Leave it empty and the boss plays `DeckManager.STARTING_DECK`.
    Either way a boss **never** touches the player's saved decks or collection.
@@ -582,12 +582,14 @@ kinds, in `Scripts/Story/Rewards/`:
 
 | Presenter | Shows | Input |
 | --- | --- | --- |
-| `CardFlipPresenter` | every card from `get_presented_stamps()` dealt face down into a grid | click each card to flip it |
+| `CardFlipPresenter` | every stamp from `get_presented_stamps()`: a pile beside the speaker, and once the words are read, dealt onto the dark table packs are opened on ([PACK_OPENING.md](../Docs/PackOpening/PACK_OPENING.md), *Stamps handed over without a pack*) | click each stamp to turn it, then once more to go on |
 | `CoinDropPresenter` | `grant_points` coins (capped at `max_visible_coins`) dropped and bounced onto the table; the top bar shows just its coin counter | one click sends them flying into the counter, which counts up |
 | `StampRevealPresenter` | the first `grant_stamps` entry flying in face down | one click flips it, with the attach glow blooming behind |
 
 `SequencePresenter` runs child presenters one after another (the final reward:
 coins, then the stamp). Timings, sounds and sizes are exports on each node.
+A presenter that wants the words to finish first overrides `on_dialogue_done()`,
+and one that needs the whole screen calls the scene's `fade_out_dialogue()`.
 The coin presenter puts the top bar into `GlobalTopBar.show_points_only()` so
 the coins have a real counter to fly to.
 
