@@ -55,6 +55,7 @@ func ready() -> void:
 	match_board.get_turn_hud_controller().create_end_turn_ui()
 	match_board.get_turn_hud_controller().create_turn_timer_ui()
 	match_board.get_turn_hud_controller().create_turn_banner_ui()
+	match_board.get_match_log_controller().create_ui()
 	match_board.turn_changed.connect(Callable(match_board.get_board_environment_controller(), "follow_turn"))
 	match_board.turn_changed.connect(Callable(match_board.get_crown_controller(), "follow_turn"))
 	match_board.game_finished.connect(Callable(match_board.get_board_environment_controller(), "set_turn_vignette").bind(0.0).unbind(1))

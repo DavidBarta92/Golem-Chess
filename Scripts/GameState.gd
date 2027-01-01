@@ -81,6 +81,9 @@ var game_over: bool = false
 var winner_player: int = -1
 var win_condition: String = ""
 var match_logger: MatchCsvLogger = null
+## What happened so far (MatchRecord). Null in the AI's simulations, which run
+## the same rules, and in the tutorial and the puzzles.
+var match_record: MatchRecord = null
 
 func get_piece(pos: Vector2) -> Piece:
 	return pieces.get(pos)
@@ -102,7 +105,7 @@ func switch_turn():
 	played_stamp_hand_slots_this_turn[current_turn_player] = []
 	crowned_this_turn[current_turn_player] = false
 	reset_turn_page_state(current_turn_player)
-	gain_crown_point(current_turn_player)
+	gain_crown_point(current_turn_player, "turn")
 
 ## Starts both players' crown points: the second player gets their head start,
 ## and the player about to take the first turn gets that turn's point.
@@ -115,17 +118,30 @@ func begin_crown_points(points_required: int, second_player_head_start: int) -> 
 	}
 	crowned_this_turn = {0: false, 1: false}
 	se_tenant_set_whole = {0: false, 1: false}
-	gain_crown_point(first_player)
+	gain_crown_point(first_player, "turn")
 
 ## A point at the start of each of the player's turns, up to what a crown
 ## costs. It keeps coming while the crown is on the board: a full meter then
 ## moves the crown to another golem (place_crown).
-func gain_crown_point(player_id: int) -> void:
-	crown_points[player_id] = mini(crown_points_required, int(crown_points.get(player_id, 0)) + 1)
+func gain_crown_point(player_id: int, reason: String) -> void:
+	set_crown_points(player_id, mini(crown_points_required, int(crown_points.get(player_id, 0)) + 1), reason)
 
 ## Takes a point away (remove_enemy_crown_point), never below zero.
-func remove_crown_point(player_id: int) -> void:
-	crown_points[player_id] = maxi(0, int(crown_points.get(player_id, 0)) - 1)
+func remove_crown_point(player_id: int, reason: String) -> void:
+	set_crown_points(player_id, maxi(0, int(crown_points.get(player_id, 0)) - 1), reason)
+
+## Every change of a crown meter in a match goes through here, so the match's
+## record has it. `reason` is for the record only (MATCH_RECORD.md, "points").
+func set_crown_points(player_id: int, points: int, reason: String) -> void:
+	var points_before: int = int(crown_points.get(player_id, 0))
+	crown_points[player_id] = points
+	if match_record != null and points != points_before:
+		match_record.add("points", {
+			"player": player_id,
+			"from": points_before,
+			"to": points,
+			"by": reason,
+		})
 
 ## With Se-tenant stamps on at least SE_TENANT_SET_SIZE of a player's golems,
 ## their crown meter stays full. When the set breaks - a stamp captured, run
@@ -136,10 +152,10 @@ func refresh_se_tenant_crown_points() -> void:
 	for player_id in [0, 1]:
 		if count_se_tenant_golems(player_id) >= SE_TENANT_SET_SIZE:
 			se_tenant_set_whole[player_id] = true
-			crown_points[player_id] = crown_points_required
+			set_crown_points(player_id, crown_points_required, "se_tenant_whole")
 		elif bool(se_tenant_set_whole.get(player_id, false)):
 			se_tenant_set_whole[player_id] = false
-			crown_points[player_id] = 0
+			set_crown_points(player_id, 0, "se_tenant_broken")
 
 func count_se_tenant_golems(player_id: int) -> int:
 	var player_color: int = BoardConfig.get_color_for_player_id(player_id)
@@ -193,7 +209,16 @@ func place_crown(player_id: int, piece_pos: Vector2) -> bool:
 	var piece: Piece = get_piece(piece_pos)
 	piece.has_crown = true
 	piece.exhausted_this_turn = true
-	crown_points[player_id] = 0
+	if match_record != null:
+		var crowned: Dictionary = MatchRecord.describe_golem(piece_pos, piece)
+		match_record.add("crown", {
+			"player": player_id,
+			"square": crowned["at"],
+			"from": MatchRecord.square_name(previous_pos),
+			"stamp": crowned.get("stamp", ""),
+			"print": crowned.get("print", ""),
+		})
+	set_crown_points(player_id, 0, "crown")
 	crowned_this_turn[player_id] = true
 	return true
 
@@ -250,6 +275,13 @@ func _print_page(player_id: int, page_index: int) -> Array:
 		prints.resize(stamp_count)
 	return prints
 
+## The prints of every page, alongside player_codex_pages.
+func get_codex_print_pages(player_id: int) -> Array:
+	var print_pages: Array = []
+	for page_index in range(DeckManager.CODEX_PAGE_COUNT):
+		print_pages.append(_print_page(player_id, page_index).duplicate())
+	return print_pages
+
 ## The prints of the open page, alongside player_hands.
 func get_hand_print_ids(player_id: int) -> Array:
 	return _print_page(player_id, get_current_page_index(player_id)).duplicate()
@@ -301,10 +333,21 @@ func turn_page(player_id: int) -> bool:
 	var next_page_index: int = find_next_non_empty_page(player_id, get_current_page_index(player_id))
 	if next_page_index == -1:
 		return false
-	current_page_index[player_id] = next_page_index
+	_open_page(player_id, next_page_index, false)
 	has_turned_page_this_turn[player_id] = true
 	sync_player_stamp_zones_from_codex(player_id)
 	return true
+
+## `by_itself`: the open page ran out and the codex turns on as the turn starts.
+func _open_page(player_id: int, page_index: int, by_itself: bool) -> void:
+	if match_record != null:
+		match_record.add("page", {
+			"player": player_id,
+			"from": get_current_page_index(player_id),
+			"to": page_index,
+			"by_itself": by_itself,
+		})
+	current_page_index[player_id] = page_index
 
 func find_next_non_empty_page(player_id: int, start_index: int) -> int:
 	for offset in range(1, DeckManager.CODEX_PAGE_COUNT + 1):
@@ -538,7 +581,7 @@ func reset_turn_page_state(player_id: int) -> void:
 	if !has_stamps_on_page(player_id, get_current_page_index(player_id)):
 		var next_page_index: int = find_next_non_empty_page(player_id, get_current_page_index(player_id))
 		if next_page_index != -1:
-			current_page_index[player_id] = next_page_index
+			_open_page(player_id, next_page_index, true)
 	sync_player_stamp_zones_from_codex(player_id)
 
 func count_non_empty_pages(player_id: int) -> int:

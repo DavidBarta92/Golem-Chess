@@ -1400,6 +1400,13 @@ MOUSE_HINT_CAPTURE,Capture,Ütés
 MOUSE_HINT_SHOW_MOVES,Show its moves,Lépési lehetőségek
 MOUSE_HINT_HIDE_MOVES,Hide its moves,Lépési lehetőségek elrejtése
 MOUSE_HINT_ONTO_GOLEM,Drag onto a golem,Húzd egy gólemre
+LOG_SLEEPING_GOLEM_TITLE,Sleeping golem,Alvó gólem
+LOG_SLEEPING_GOLEM,It had no stamp on it. It cannot move until it gets one.,"Nem volt rajta bélyeg. Amíg nem kap egyet, nem tud lépni."
+LOG_UNSEEN_GOLEM_TITLE,Invisible golem,Láthatatlan gólem
+LOG_UNSEEN_GOLEM,You could not see which of the opponent's golems it was.,"Nem láthattad, az ellenfél melyik góleme volt."
+MOUSE_HINT_OPEN_LOG,Show the moves so far,Lépéslista megnyitása
+MOUSE_HINT_CLOSE_LOG,Hide the moves,Lépéslista elrejtése
+MOUSE_HINT_LOG_SCROLL,Drag to look back,Visszanézés húzással
 MOUSE_HINT_INSPECT,Inspect,Megvizsgálás
 MOUSE_HINT_CLOSER,Look closer,Megnézés közelről
 MOUSE_HINT_LENS_AWAY,Put the magnifier away,Nagyító elrakása

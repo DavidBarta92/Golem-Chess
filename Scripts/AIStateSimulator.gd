@@ -62,6 +62,7 @@ static func clone_game_state(source_state: GameStateData) -> GameStateData:
 	cloned_state.winner_player = source_state.winner_player
 	cloned_state.win_condition = source_state.win_condition
 	cloned_state.match_logger = null
+	cloned_state.match_record = null
 	return cloned_state
 
 ## The match as `viewer_player_id` can know it, for the AI to plan by: as

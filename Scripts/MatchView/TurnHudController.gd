@@ -11,7 +11,9 @@ const TURN_TIMER_OPPONENT_COUNTER_KEY: int = 2
 const CLOCK_FRAME_TEXTURE: Texture2D = preload("res://Assets/clock_frame_double.png")
 const CLOCK_BUTTON_TEXTURE: Texture2D = preload("res://Assets/clock_frame_button.png")
 const CLOCK_BACK_TEXTURE: Texture2D = preload("res://Assets/clock_frame_back.png")
-const TURN_TIMER_GAP: float = 8.0
+## From the top of the screen: clear of the move strip there (MatchLogStrip),
+## open or not, so that the clock never has to move.
+const TURN_TIMER_GAP: float = 41.0
 
 # Under the stamp previews and the flash a played stamp makes, which run from
 # 899 up to 980 - those always read over the clock.

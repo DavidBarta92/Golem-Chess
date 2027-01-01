@@ -2,7 +2,8 @@
 
 The game's own words (Returner, crown point, frozen …) are underlined in a
 description, and hovering one opens a small box that explains it: in a match,
-in the info on the right side, and in Grandpa's lines in the tutorial.
+in the info on the right side and in the one below a mark of the move strip
+(`MatchLogInfo`), and in Grandpa's lines in the tutorial.
 
 | | |
 | --- | --- |

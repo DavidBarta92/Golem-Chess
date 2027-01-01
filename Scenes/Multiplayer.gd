@@ -171,7 +171,8 @@ func ensure_network_status_label() -> void:
 	network_status_label = Label.new()
 	network_status_label.name = "NetworkStatusLabel"
 	network_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	network_status_label.position = Vector2(18, 18)
+	# Under the match's move strip, whose corner is in the way at the very top.
+	network_status_label.position = Vector2(18, 60)
 	network_status_label.size = Vector2(520, 34)
 	network_status_label.theme_type_variation = &"NetworkStatusLabel"
 	canvas_layer.add_child(network_status_label)
@@ -757,6 +758,7 @@ func claim_win_after_host_left() -> void:
 		return
 	set_network_status(tr("Opponent left. You win."))
 	DebugLog.network("Host left an active match; claiming the win locally.")
+	match_board.get_match_log_controller().end_here(MatchRecord.END, {"winner": match_board.get_own_player_id(), "reason": "opponent_left"})
 	match_board.get_game_result_controller().finish_game(match_board.get_own_color())
 
 func close_game_connection():
@@ -764,6 +766,10 @@ func close_game_connection():
 		game_host.detach_multiplayer_node()
 	game_host = null
 	GameController.set_game_host(null)
+	# A board that is told by another machine closes its own log.
+	var match_board = get_node_or_null("MatchBoard")
+	if match_board != null:
+		match_board.get_match_log_controller().end_here(MatchRecord.LEFT)
 	multiplayer_peer.close()
 	if steam_matchmaking != null:
 		steam_matchmaking.leave_lobby()

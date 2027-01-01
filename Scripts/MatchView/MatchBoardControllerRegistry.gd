@@ -32,6 +32,7 @@ const MATCH_STAMP_HUD_SCRIPT = preload("res://Scripts/MatchView/MatchStampHud.gd
 const MATCH_CODEX_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/MatchCodexController.gd")
 const CROWN_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/CrownController.gd")
 const BOARD_EXPLAINER_SCRIPT = preload("res://Scripts/MatchView/BoardExplainer.gd")
+const MATCH_LOG_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/MatchLogController.gd")
 const STAMP_HOVER_PREVIEW_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/StampHoverPreviewController.gd")
 const PIECE_DURATION_CHANGE_ANIMATOR_SCRIPT = preload("res://Scripts/MatchView/PieceDurationChangeAnimator.gd")
 const STAMP_INTERACTION_CONTROLLER_SCRIPT = preload("res://Scripts/MatchView/StampInteractionController.gd")
@@ -74,6 +75,7 @@ var stamp_hud_controller
 var match_codex_controller
 var crown_controller
 var board_explainer
+var match_log_controller
 var stamp_hover_preview_controller
 var piece_duration_change_animator
 var stamp_interaction_controller
@@ -163,6 +165,7 @@ func initialize_startup_controllers() -> void:
 	initialize_match_codex_controller()
 	initialize_crown_controller()
 	initialize_board_explainer()
+	initialize_match_log_controller()
 	initialize_turn_hud_controller()
 	initialize_match_input_controller()
 	initialize_stamp_hand_state_controller()
@@ -863,6 +866,18 @@ func initialize_board_explainer() -> void:
 func get_board_explainer():
 	initialize_board_explainer()
 	return board_explainer
+
+func initialize_match_log_controller() -> void:
+	if match_log_controller == null:
+		match_log_controller = MATCH_LOG_CONTROLLER_SCRIPT.new()
+	if _needs_sync("match_log_controller"):
+		match_log_controller.configure({
+			"match_board": match_board,
+		})
+
+func get_match_log_controller():
+	initialize_match_log_controller()
+	return match_log_controller
 
 func get_match_codex_controller():
 	initialize_match_codex_controller()

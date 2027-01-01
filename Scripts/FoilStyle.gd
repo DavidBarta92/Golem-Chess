@@ -59,6 +59,23 @@ enum Area {
 ## The spacing of the glitter points, in stamp pixels.
 @export var sparkle_size: float = 6.0
 
+@export_group("Glitter Dust")
+## Fine flakes that each flash at their own tilt, in the colour beneath them at full
+## brightness, printed square only. On a print with a foil mask (StampPrint.foil_mask)
+## they coat the mask's lines; line_gloss is a sharp, grainy highlight that crosses those
+## lines as the stamp tilts, twice as dense and quicker than the bands.
+@export_range(0.0, 1.0) var line_gloss: float = 0.0
+## The flakes on the mask's lines, with a few brighter stars among them.
+@export_range(0.0, 1.0) var line_glitter: float = 0.0
+## The spacing of the flakes on the lines, in stamp pixels.
+@export var line_glitter_size: float = 1.5
+## The flakes on the square's own colour, round the art's window.
+@export_range(0.0, 1.0) var square_glitter: float = 0.0
+## The spacing of the flakes on the square, in stamp pixels.
+@export var square_glitter_size: float = 2.5
+## How white the flakes and the gloss flash: 0 in the colour beneath, 1 white.
+@export_range(0.0, 1.0) var glitter_white: float = 0.5
+
 @export_group("White Parts")
 ## On white parts: where white starts and where it is full, by a pixel's darkest channel.
 ## The stamp's paper is 0.82, so it stays below the default start.
@@ -66,6 +83,9 @@ enum Area {
 @export_range(0.0, 1.0) var white_full: float = 0.97
 
 var gradient_texture: GradientTexture1D
+
+func has_glitter_lines() -> bool:
+	return line_gloss > 0.0 || line_glitter > 0.0
 
 func get_gradient_texture() -> GradientTexture1D:
 	if gradient_texture == null:
@@ -90,5 +110,11 @@ func apply_to(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("foil_shine_strength", shine_strength)
 	material.set_shader_parameter("foil_sparkle_amount", sparkle_amount)
 	material.set_shader_parameter("foil_sparkle_size", sparkle_size)
+	material.set_shader_parameter("foil_line_gloss", line_gloss)
+	material.set_shader_parameter("foil_line_glitter", line_glitter)
+	material.set_shader_parameter("foil_line_glitter_size", line_glitter_size)
+	material.set_shader_parameter("foil_square_glitter", square_glitter)
+	material.set_shader_parameter("foil_square_glitter_size", square_glitter_size)
+	material.set_shader_parameter("foil_glitter_white", glitter_white)
 	material.set_shader_parameter("foil_white_start", white_start)
 	material.set_shader_parameter("foil_white_full", white_full)

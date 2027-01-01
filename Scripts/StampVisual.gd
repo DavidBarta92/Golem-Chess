@@ -272,7 +272,7 @@ func _apply_foil_state(content_visible: bool = true) -> void:
 	foil_style = style if can_show else null
 	var on_square: bool = foil_style != null && foil_style.area == FoilStyle.Area.PRINTED_SQUARE
 	foil_tint.visible = on_square && foil_style.tint_strength > 0.0
-	foil_shine.visible = on_square && (foil_style.shine_strength > 0.0 || foil_style.sparkle_amount > 0.0)
+	foil_shine.visible = on_square && (foil_style.shine_strength > 0.0 || foil_style.sparkle_amount > 0.0 || foil_style.square_glitter > 0.0 || _get_foil_mask() != null)
 	_set_foil_on_white_enabled(foil_style != null && foil_style.area == FoilStyle.Area.WHITE_PARTS)
 	_update_foil_parameters()
 
@@ -293,6 +293,10 @@ func _update_foil_parameters() -> void:
 			layer_material.set_shader_parameter("foil_stamp_size", size)
 			layer_material.set_shader_parameter("foil_view", sheen_view)
 			_apply_foil_art_pattern(layer_material)
+			_apply_foil_mask(layer_material)
+			# The square's glitter flashes in the square's own colours.
+			layer_material.set_shader_parameter("foil_square_color_a", _get_square_color_a())
+			layer_material.set_shader_parameter("foil_square_color_b", _get_square_color_b())
 			# The foil covers the print: the square, and the art's window where it reaches
 			# past the square.
 			layer_material.set_shader_parameter("has_art_area", stamp_art.visible && stamp_art.texture != null && _uses_masked_stamp_art())
@@ -323,7 +327,28 @@ func _apply_foil_art_pattern(layer_material: ShaderMaterial) -> void:
 	if !uses_art:
 		return
 	layer_material.set_shader_parameter("foil_art_texture", art_texture)
-	var texture_size: Vector2 = art_texture.get_size()
+	layer_material.set_shader_parameter("foil_art_uv_transform", _get_art_cover_transform(art_texture))
+	layer_material.set_shader_parameter("foil_art_height_axis", _get_art_height_axis(art_texture))
+
+# The print's glitter lines (StampPrint.foil_mask), while its style has them.
+func _get_foil_mask() -> Texture2D:
+	if foil_style == null || !foil_style.has_glitter_lines() || stamp_print == null:
+		return null
+	return stamp_print.foil_mask
+
+# The glitter lines' picture is drawn over the art, so it is laid exactly as the art is.
+func _apply_foil_mask(layer_material: ShaderMaterial) -> void:
+	var mask: Texture2D = _get_foil_mask()
+	layer_material.set_shader_parameter("foil_has_mask", mask != null)
+	if mask == null:
+		return
+	layer_material.set_shader_parameter("foil_mask_texture", mask)
+	layer_material.set_shader_parameter("foil_mask_uv_transform", _get_art_cover_transform(mask))
+
+# Where a picture drawn for the art lies on the stamp, as the art layer lays the art
+# (the cover fit of stamp_art_mask.gdshader): picture uv = stamp uv * zw + xy.
+func _get_art_cover_transform(picture: Texture2D) -> Vector4:
+	var texture_size: Vector2 = picture.get_size()
 	var target_size: Vector2 = stamp_art.size if stamp_art.size.x > 0.0 && stamp_art.size.y > 0.0 else size
 	var texture_aspect: float = texture_size.x / maxf(texture_size.y, 1.0)
 	var target_aspect: float = target_size.x / maxf(target_size.y, 1.0)
@@ -333,8 +358,7 @@ func _apply_foil_art_pattern(layer_material: ShaderMaterial) -> void:
 	elif texture_aspect < target_aspect:
 		art_scale.y = texture_aspect / target_aspect
 	var art_offset: Vector2 = (Vector2.ONE - art_scale) * 0.5
-	layer_material.set_shader_parameter("foil_art_uv_transform", Vector4(art_offset.x, art_offset.y, art_scale.x, art_scale.y))
-	layer_material.set_shader_parameter("foil_art_height_axis", _get_art_height_axis(art_texture))
+	return Vector4(art_offset.x, art_offset.y, art_scale.x, art_scale.y)
 
 # For each art, the colour direction its pixels differ most in, scaled so its colours spread
 # from 0 to 1 (2nd to 98th percentile): dot(colour, xyz) + w. A picture in two colours of
@@ -961,6 +985,7 @@ func _apply_look_overrides() -> void:
 	name_label.add_theme_color_override("font_color", _get_look_color(&"name_color", default_name_color))
 	name_label.add_theme_font_override("font", _get_look_font(&"name_font", default_name_font))
 	name_label.add_theme_font_size_override("font_size", _get_look_size(&"name_font_size", default_name_font_size))
+	name_label.uppercase = stamp != null && STAMP_SET_LOOKS.is_name_uppercase(stamp.Set)
 	duration_label.add_theme_color_override("font_color", _get_look_color(&"duration_color", default_duration_color))
 	duration_label.add_theme_color_override("font_outline_color", _get_look_color(&"duration_outline_color", default_duration_outline_color))
 	duration_label.add_theme_constant_override("outline_size", _get_look_size(&"duration_outline_size", default_duration_outline_size, 0))

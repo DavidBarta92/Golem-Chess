@@ -1,0 +1,7 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" uid="uid://bma8kl2rikp8j" path="res://Fonts/LondrinaSolid-Regular.ttf" id="1_u6t33"]
+
+[resource]
+base_font = ExtResource("1_u6t33")
+spacing_glyph = 1

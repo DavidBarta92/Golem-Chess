@@ -15,6 +15,7 @@ looks like another set's never shows which set it is.
 | --- | --- | --- | --- |
 | Courtyard | `rainbow_white` | white parts | its own art, white lines on black (`<name>_1_foil.png`), black squares, white name and markers; the rainbow runs on the white |
 | Structures | `art_rainbow` | printed square | nothing else: the stamp's own art, square and lettering under a pale rainbow film whose pattern is the stamp's own art |
+| Animals | `animals_glitter` | printed square | nothing else: glitter dust on the square's colour round the art's window, and on the scribbled lines of the print's `foil_mask` (`<code>_foil.png`) |
 
 **Only on the print.** A foil over the stamp (`FoilStyle.Area.PRINTED_SQUARE`)
 covers the printed square, the art and the lettering on it, and the art's round
@@ -50,6 +51,37 @@ purpose: the pack opening's gold belongs to full art.
 Earlier rounds, unused now: `jewel_rose_window` (a rose window over the art's
 circle, one pattern for all), `silver_rose_window` and `silver_ashlar`, with
 their height maps `Assets/FoilPatterns/rose_window.png` and `ashlar.png`.
+
+## Animals
+
+Glitter dust, after the user's brief, in two places: the scribbled lines of each
+stamp's art, and the square's own colour round the art's window. The flakes
+flash in the colour beneath them at full brightness, whitened a little
+(`glitter_white`), so a dark blue glints bright blue and orange glints gold;
+adding plain white light made the lines read as white pencil. Nothing else
+changes: `animals_glitter` has no tint, no shine and no bands of colour.
+
+- **Lines.** A print's `foil_mask` is a picture the size of the art, the art's
+  loose lines on their own (`Assets/Stamps/Animals/<code>_foil.png`, drawn by
+  the user), laid exactly where the art lies and cut to the art's window. Its
+  lines keep their colour between flashes. `line_glitter`: flakes every
+  `line_glitter_size` stamp pixels (2), each flashing as the tilt passes the way
+  it faces, and every seventh cell or so a four-pointed star whose centre sits
+  on a line. `line_gloss`: a narrow highlight, twice as dense as the bands and
+  quicker, caught grain by grain, so it glitters instead of sliding like enamel.
+- **The square.** `square_glitter` (0.7): flakes every `square_glitter_size`
+  stamp pixels (2.5) over the printed square, kept off the art's window, in the
+  square's two colours spread as `stamp_square_gradient.gdshader` spreads them.
+  They fall over the name and the number too.
+- All of it is `Shaders/foil.gdshaderinc` (`foil_line_light`,
+  `foil_square_light`), drawn on the shine overlay.
+- **A new `_foil.png`.** Save it next to the art as `<code>_foil.png`, the same
+  size as the art, lines on transparency; then set it as the Foil Mask of
+  `StampPrints/Animals/<code>_foil.tres`. A foil print without one has glitter
+  on its square only. Bear and fox have theirs.
+- Tried and dropped: a restrained varnish gloss with brush marks in it (a
+  height map of brush strokes bending a soft highlight); the user did not want
+  it.
 
 ## Moving with the tilt
 

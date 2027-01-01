@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FoilStyle" format=3]
+
+[ext_resource type="Script" uid="uid://deakwdl2ids6c" path="res://Scripts/FoilStyle.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+area = 0
+band_density = 1.0
+band_angle = 72.0
+speed = 0.5
+tint_strength = 0.0
+shine_strength = 0.0
+sparkle_amount = 0.0
+line_gloss = 0.8
+line_glitter = 1.0
+line_glitter_size = 2.0
+square_glitter = 0.7
+square_glitter_size = 2.5
+glitter_white = 0.3

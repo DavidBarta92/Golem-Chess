@@ -153,7 +153,7 @@ func fit_to_reference(picture: Texture2D, picture_scale: Vector2, picture_offset
 	_set_base_scale(picture_scale)
 	var picture_size: Vector2 = picture.get_size()
 	_width = maxf(WIDTH_UNITS, picture_size.y * WIDTH_UNITS / PIECE_HEIGHT_UNITS)
-	var head: Vector2 = picture_offset - picture_size * 0.5 + _get_head(picture, picture_size)
+	var head: Vector2 = picture_offset - picture_size * 0.5 + get_head(picture)
 	_rest_position = (head + Vector2(0.0, _width * SIT_SHARE)) * picture_scale
 	queue_redraw()
 	_far_side.queue_redraw()
@@ -187,11 +187,12 @@ static func _get_width(holder: Sprite2D) -> float:
 static func _get_head_position(holder: Sprite2D) -> Vector2:
 	var texture_size: Vector2 = holder.texture.get_size()
 	var picture_corner: Vector2 = holder.offset - (texture_size * 0.5 if holder.centered else Vector2.ZERO)
-	return picture_corner + _get_head(holder.texture, texture_size)
+	return picture_corner + get_head(holder.texture)
 
-static func _get_head(texture: Texture2D, texture_size: Vector2) -> Vector2:
+## Where the top of a golem's head is in its picture, in the picture's pixels.
+static func get_head(texture: Texture2D) -> Vector2:
 	if !_heads.has(texture):
-		_heads[texture] = _measure_head(texture, texture_size)
+		_heads[texture] = _measure_head(texture, texture.get_size())
 	return _heads[texture]
 
 static func _measure_head(texture: Texture2D, texture_size: Vector2) -> Vector2:

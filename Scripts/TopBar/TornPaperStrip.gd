@@ -25,6 +25,10 @@ extends ColorRect
 ## just torn off sits a little high and settles. hold() keeps it out of sight
 ## until then.
 ##
+## Lying behind (lies_behind) it is the other way round: what is below the edge
+## is the sheet on top, torn away to show this one. The light fibres are that
+## sheet's, and its shadow falls on the paper (MatchLogStrip).
+##
 ## Sizes are in the base 1280x720 units, like the rest of the bar
 ## (TopBarStyle). The node keeps its 60-unit rect, which the main menu reads as
 ## the bar's height.
@@ -46,6 +50,8 @@ var scrap_left: float = -1.0:
 		scrap_left = value
 		_redraw_all()
 
+var lies_behind: bool = false
+
 var _noise_wander := FastNoiseLite.new()
 var _noise_jag := FastNoiseLite.new()
 var _noise_fibre := FastNoiseLite.new()
@@ -64,6 +70,10 @@ var _direction: int = 1
 ## Out of sight until the tear starts.
 var _held: bool = false
 var _tear_tween: Tween
+## See get_edge_row(); empty until it is asked for.
+var _edge_row := PackedVector2Array()
+## The corners of the triangles in the longest strip drawn so far.
+static var _strip_corners := PackedInt32Array()
 
 func _init() -> void:
 	_set_up_noise(_noise_wander, 0, FastNoiseLite.TYPE_SIMPLEX, 1, TopBarStyle.TORN_WANDER_LENGTH)
@@ -94,12 +104,13 @@ func _ready() -> void:
 func _on_resized() -> void:
 	if _detail != null:
 		_detail.size = size
+		_detail.rebuild_fibres()
 	_redraw_all()
 
 func _redraw_all() -> void:
+	_edge_row.clear()
 	queue_redraw()
 	if _detail != null:
-		_detail.rebuild_fibres()
 		_detail.queue_redraw()
 
 ## Out of sight until tear_in().
@@ -127,9 +138,12 @@ func tear_in(seconds: float = TopBarStyle.TEAR_SECONDS, direction: int = 1) -> v
 	_tear_tween.tween_callback(func() -> void:
 		_front = INF
 		torn_in.emit())
+	_sound_the_tear(_tear_tween, seconds)
+
+static func _sound_the_tear(tween: Tween, seconds: float) -> void:
 	for index in range(TopBarStyle.TEAR_SOUNDS):
 		var at: float = seconds * float(index) / float(TopBarStyle.TEAR_SOUNDS)
-		_tear_tween.parallel().tween_callback(func() -> void:
+		tween.parallel().tween_callback(func() -> void:
 			SFXManager.play_pitched("pack_tear", randf_range(0.95, 1.2), TopBarStyle.TEAR_VOLUME_DB)).set_delay(at)
 
 ## Held, or still tearing on: torn_in is yet to come.
@@ -208,6 +222,14 @@ func sample_xs() -> PackedFloat32Array:
 	xs.append(end_x)
 	return xs
 
+## The bottom as it shows now, point by point. Worked out once for all that is
+## drawn along it: the whole strip is drawn again every frame while it tears.
+func get_edge_row() -> PackedVector2Array:
+	if _edge_row.is_empty():
+		for x in sample_xs():
+			_edge_row.append(Vector2(x, shown_edge_y(x)))
+	return _edge_row
+
 ## The y positions down a scrap's torn side, once the tear has passed it.
 func side_ys() -> PackedFloat32Array:
 	var ys := PackedFloat32Array()
@@ -227,20 +249,17 @@ func _draw() -> void:
 	var width: float = maxf(size.x, 1.0)
 	var solid := Color.WHITE
 	var clear := Color(1.0, 1.0, 1.0, 0.0)
-	var xs: PackedFloat32Array = sample_xs()
-	if xs.size() >= 2:
+	var lower: PackedVector2Array = get_edge_row()
+	if lower.size() >= 2:
 		var top: float = -TopBarStyle.RIBBON_OVERHANG
 		var upper := PackedVector2Array()
-		var lower := PackedVector2Array()
 		var fringe := PackedVector2Array()
-		for x in xs:
-			var edge: float = shown_edge_y(x)
-			upper.append(Vector2(x, top))
-			lower.append(Vector2(x, edge))
-			fringe.append(Vector2(x, edge + TopBarStyle.TORN_SOFT_EDGE))
+		for point in lower:
+			upper.append(Vector2(point.x, top))
+			fringe.append(Vector2(point.x, point.y + TopBarStyle.TORN_SOFT_EDGE))
 		# The paper, and a one-unit soft fringe so the torn edge does not stair-step.
-		_EdgeDetail.add_strip(get_canvas_item(), upper, lower, solid, solid, width)
-		_EdgeDetail.add_strip(get_canvas_item(), lower, fringe, solid, clear, width)
+		add_strip(get_canvas_item(), upper, lower, solid, solid, width)
+		add_strip(get_canvas_item(), lower, fringe, solid, clear, width)
 	var ys: PackedFloat32Array = side_ys()
 	if ys.size() >= 2:
 		var side := PackedVector2Array()
@@ -251,8 +270,43 @@ func _draw() -> void:
 			side.append(Vector2(x, y))
 			inner.append(Vector2(paper_left(), y))
 			side_fringe.append(Vector2(x - TopBarStyle.TORN_SOFT_EDGE, y))
-		_EdgeDetail.add_strip(get_canvas_item(), side, inner, solid, solid, width)
-		_EdgeDetail.add_strip(get_canvas_item(), side, side_fringe, solid, clear, width)
+		add_strip(get_canvas_item(), side, inner, solid, solid, width)
+		add_strip(get_canvas_item(), side, side_fringe, solid, clear, width)
+
+## Two rows of points as a triangle strip, one colour per row.
+static func add_strip(canvas_item: RID, row_a: PackedVector2Array, row_b: PackedVector2Array, color_a: Color, color_b: Color, width: float) -> void:
+	var colors_a := PackedColorArray()
+	var colors_b := PackedColorArray()
+	colors_a.resize(row_a.size())
+	colors_a.fill(color_a)
+	colors_b.resize(row_b.size())
+	colors_b.fill(color_b)
+	add_strip_colors(canvas_item, row_a, row_b, colors_a, colors_b, width)
+
+## Two rows of points as a triangle strip, a colour per point; u runs across
+## the bar for a shader that reads it.
+static func add_strip_colors(canvas_item: RID, row_a: PackedVector2Array, row_b: PackedVector2Array, colors_a: PackedColorArray, colors_b: PackedColorArray, width: float) -> void:
+	var count: int = mini(row_a.size(), row_b.size())
+	if count < 2:
+		return
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	points.resize(count * 2)
+	colors.resize(count * 2)
+	uvs.resize(count * 2)
+	for index in range(count):
+		points[index * 2] = row_a[index]
+		points[index * 2 + 1] = row_b[index]
+		colors[index * 2] = colors_a[index]
+		colors[index * 2 + 1] = colors_b[index]
+		var u: float = row_a[index].x / width
+		uvs[index * 2] = Vector2(u, 0.0)
+		uvs[index * 2 + 1] = Vector2(u, 1.0)
+	for index in range(_strip_corners.size() / 6, count - 1):
+		var a: int = index * 2
+		_strip_corners.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	RenderingServer.canvas_item_add_triangle_array(canvas_item, _strip_corners.slice(0, (count - 1) * 6), points, colors, uvs)
 
 
 ## What goes along the edges on top of the paper: the shadow, the light band
@@ -291,28 +345,27 @@ class _EdgeDetail:
 		var width: float = maxf(size.x, 1.0)
 		var item: RID = get_canvas_item()
 		var shadow: Color = TopBarStyle.TORN_SHADOW
-		var xs: PackedFloat32Array = strip.sample_xs()
-		if xs.size() >= 2:
-			var edge_row := PackedVector2Array()
+		# Which way is off the sheet that lies on top.
+		var out: float = -1.0 if strip.lies_behind else 1.0
+		var edge_row: PackedVector2Array = strip.get_edge_row()
+		if edge_row.size() >= 2:
 			var shadow_row := PackedVector2Array()
 			var band_row := PackedVector2Array()
 			var band_colors := PackedColorArray()
 			var edge_colors := PackedColorArray()
 			var layer_colors := PackedColorArray()
-			for x in xs:
-				var edge: float = strip.shown_edge_y(x)
-				var peel: float = strip.peel(x)
-				edge_row.append(Vector2(x, edge))
-				shadow_row.append(Vector2(x, edge + TopBarStyle.TORN_SHADOW_DEPTH))
-				band_row.append(Vector2(x, edge - strip.band_width(x)))
+			for point in edge_row:
+				var peel: float = strip.peel(point.x)
+				shadow_row.append(Vector2(point.x, point.y + out * TopBarStyle.TORN_SHADOW_DEPTH))
+				band_row.append(Vector2(point.x, point.y - out * strip.band_width(point.x)))
 				# A plain tear's band fades in from nothing; the split's core is
 				# solid up to the top layer's edge.
 				var light: Color = TopBarStyle.TORN_BAND.lerp(TopBarStyle.TORN_PEEL_CORE, peel)
 				band_colors.append(Color(light, lerpf(0.0, TopBarStyle.TORN_PEEL_CORE.a, peel)))
 				edge_colors.append(Color(light, lerpf(TopBarStyle.TORN_BAND.a, TopBarStyle.TORN_PEEL_CORE.a, peel)))
 				layer_colors.append(Color(TopBarStyle.TORN_PEEL_LINE, TopBarStyle.TORN_PEEL_LINE.a * peel))
-			add_strip(item, edge_row, shadow_row, shadow, Color(shadow, 0.0), width)
-			add_strip_colors(item, band_row, edge_row, band_colors, edge_colors, width)
+			strip.add_strip(item, edge_row, shadow_row, shadow, Color(shadow, 0.0), width)
+			strip.add_strip_colors(item, band_row, edge_row, band_colors, edge_colors, width)
 			# The top layer's own torn edge, where the paper split.
 			draw_polyline_colors(band_row, layer_colors, TopBarStyle.TORN_PEEL_LINE_WIDTH, true)
 			for entry in _fibres:
@@ -320,8 +373,8 @@ class _EdgeDetail:
 				var fibre_edge: float = strip.shown_edge_y(fibre_x)
 				if is_nan(fibre_edge):
 					continue
-				var start := Vector2(fibre_x, fibre_edge - 0.4)
-				var direction := Vector2(sin(entry[2]), cos(entry[2]))
+				var start := Vector2(fibre_x, fibre_edge - out * 0.4)
+				var direction := Vector2(sin(entry[2]), out * cos(entry[2]))
 				draw_line(start, start + direction * float(entry[1]), Color(TopBarStyle.TORN_BAND, float(entry[3])), TopBarStyle.TORN_FIBRE_WIDTH, true)
 
 		# A scrap's torn left side: its band, and a faint shadow to the left.
@@ -335,41 +388,5 @@ class _EdgeDetail:
 				side.append(Vector2(x, y))
 				side_band.append(Vector2(x + strip.band_width(y + 400.0) * 0.8, y))
 				side_shadow.append(Vector2(x - TopBarStyle.SCRAP_SIDE_SHADOW, y))
-			add_strip(item, side_shadow, side, Color(shadow, 0.0), Color(shadow, shadow.a * 0.6), width)
-			add_strip(item, side_band, side, Color(TopBarStyle.TORN_BAND, 0.0), TopBarStyle.TORN_BAND, width)
-
-	## Two rows of points as a triangle strip, one colour per row.
-	static func add_strip(canvas_item: RID, row_a: PackedVector2Array, row_b: PackedVector2Array, color_a: Color, color_b: Color, width: float) -> void:
-		var colors_a := PackedColorArray()
-		var colors_b := PackedColorArray()
-		colors_a.resize(row_a.size())
-		colors_a.fill(color_a)
-		colors_b.resize(row_b.size())
-		colors_b.fill(color_b)
-		add_strip_colors(canvas_item, row_a, row_b, colors_a, colors_b, width)
-
-	## Two rows of points as a triangle strip, a colour per point; u runs across
-	## the bar for a shader that reads it.
-	static func add_strip_colors(canvas_item: RID, row_a: PackedVector2Array, row_b: PackedVector2Array, colors_a: PackedColorArray, colors_b: PackedColorArray, width: float) -> void:
-		var count: int = mini(row_a.size(), row_b.size())
-		if count < 2:
-			return
-		var points := PackedVector2Array()
-		var colors := PackedColorArray()
-		var uvs := PackedVector2Array()
-		var indices := PackedInt32Array()
-		points.resize(count * 2)
-		colors.resize(count * 2)
-		uvs.resize(count * 2)
-		for index in range(count):
-			points[index * 2] = row_a[index]
-			points[index * 2 + 1] = row_b[index]
-			colors[index * 2] = colors_a[index]
-			colors[index * 2 + 1] = colors_b[index]
-			var u: float = row_a[index].x / width
-			uvs[index * 2] = Vector2(u, 0.0)
-			uvs[index * 2 + 1] = Vector2(u, 1.0)
-		for index in range(count - 1):
-			var a: int = index * 2
-			indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
-		RenderingServer.canvas_item_add_triangle_array(canvas_item, indices, points, colors, uvs)
+			strip.add_strip(item, side_shadow, side, Color(shadow, 0.0), Color(shadow, shadow.a * 0.6), width)
+			strip.add_strip(item, side_band, side, Color(TopBarStyle.TORN_BAND, 0.0), TopBarStyle.TORN_BAND, width)

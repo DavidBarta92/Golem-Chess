@@ -77,6 +77,8 @@ func finish(visual_context: Dictionary) -> void:
 		visual_context.get("recent_effect_activations", []),
 		bool(visual_context.get("should_play_post_state_animations", false))
 	)
+	# The log says what happened once it has been seen, not before.
+	match_board.get_match_log_controller().show_events(int(visual_context.get("logged_event_count", 0)))
 
 	if bool(visual_context.get("should_play_post_state_animations", false)):
 		play_post_state_stamp_animations(visual_context)

@@ -12,6 +12,7 @@ that break builds when they are forgotten.
 | `Scripts/Networking/GameStateSerializer.gd` | The state after every action, cut to what each player may know. |
 | `Scripts/Networking/PlayerProfile.gd` | What a player brings to a match: name, codex, the print of each stamp in it, portrait. |
 | `Scripts/Networking/DrawingStore.gd` | The players' own drawings: this player's from the drawings folder, the others' by hash, cached on disk. |
+| `Scripts/MatchRecordView.gd` | What one of the players may know of the match's record ([MATCH_RECORD.md](../MatchRecord/MATCH_RECORD.md)). |
 | `Scripts/MatchState/ServerStateUpdateController.gd` | The board's end of both: `apply_state_data()` and `apply_player_profiles()`. |
 | `Scripts/MatchState/LocalMatchLink.gd` | Stands in for the Multiplayer scene when the tutorial or a puzzle plays on a host of its own, with no network. |
 
@@ -93,6 +94,14 @@ other side holds: a scripted opponent's hand is read from the host
 on a golem hidden from the viewer (`hidden_stamps`), which the board uses to
 show that stamp going on before the golem vanishes.
 
+The match's record is cut the same way before a board is told of it
+(`MatchRecordView`). It is the one part of the state that is not a snapshot:
+`match_news` has only what is new since the last state, and is there for one
+broadcast, so a state that is dropped or sent twice would leave a gap or a
+repeat in the board's copy. In a networked match it also has the position, for
+the file each board keeps, and once the match is over the whole record, packed
+(both codexes included: about 20 kB).
+
 ## Rules that bite
 
 - **RPC numbering.** Godot numbers a node's RPCs by their sorted names and
@@ -104,6 +113,9 @@ show that stamp going on before the golem vanishes.
   same number misreads it. The profile change of 2026-11-13 added, renamed and
   re-signed RPCs, so it needs one.
 - **The dedicated server** has to be redeployed whenever the version changes.
+- **A new field in the state** is no RPC change: an older build ignores it, and a
+  board that gets a state without it has to do with that. `match_news` came that
+  way, so a match on an older host has no move strip and no file.
 
 ## Testing
 

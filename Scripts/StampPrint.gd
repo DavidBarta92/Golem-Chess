@@ -27,6 +27,10 @@ enum Rarity {
 @export var stamp_shimmer_enabled: bool = false
 # The print's foil look, if any; the styles live in res://FoilStyles/.
 @export var foil_style: FoilStyle
+# A picture the size of the stamp's art whose opaque parts (its lines) the foil covers
+# with glitter, laid where the art lies: <art>_foil.png next to the art. Only a style
+# with glitter on lines (FoilStyle.line_gloss, line_glitter) shows it.
+@export var foil_mask: Texture2D
 @export var grant_in_default_collection: bool = false
 @export var default_collection_quantity: int = 1
 @export var square_color_a: Color = Color(0, 0, 0, 0)

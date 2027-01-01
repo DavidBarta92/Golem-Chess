@@ -44,6 +44,21 @@
 [ext_resource type="Resource" uid="uid://cb68tuctduyjw" path="res://StampPrints/Courtyard/the_golem_foil.tres" id="foil_the_golem"]
 [ext_resource type="Resource" uid="uid://b7j35s02ihu8c" path="res://StampPrints/Courtyard/war_drummer_foil.tres" id="foil_war_drummer"]
 [ext_resource type="Resource" uid="uid://duv7bheu1rmyd" path="res://StampPrints/Courtyard/warlord_foil.tres" id="foil_warlord"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/bear_foil.tres" id="foil_bear"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/blackbird_foil.tres" id="foil_blackbird"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/cat_foil.tres" id="foil_cat"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/crocodile_foil.tres" id="foil_crocodile"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/dog_foil.tres" id="foil_dog"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/dragon_foil.tres" id="foil_dragon"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/dragonhorse_foil.tres" id="foil_dragonhorse"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/duck_foil.tres" id="foil_duck"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/elephant_foil.tres" id="foil_elephant"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/fox_foil.tres" id="foil_fox"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/goat_foil.tres" id="foil_goat"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/heron_foil.tres" id="foil_heron"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/horse_foil.tres" id="foil_horse"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/rhinoceros_foil.tres" id="foil_rhinoceros"]
+[ext_resource type="Resource" path="res://StampPrints/Animals/turtle_foil.tres" id="foil_turtle"]
 
 [resource]
 script = ExtResource("9_6j6tf")
@@ -57,6 +72,6 @@ pack_normal_texture_path = "res://Assets/booster_normal.png"
 pack_roughness_texture_path = "res://Assets/booster_roughness.png"
 pack_foil_mask_texture_path = "res://Assets/booster_foil_mask.png"
 possible_stamps = Array[ExtResource("8_mi2ms")]([ExtResource("10_archer"), ExtResource("11_assassin"), ExtResource("12_berserk"), ExtResource("13_bishop"), ExtResource("14_duke"), ExtResource("15_gold_general"), ExtResource("16_knight"), ExtResource("17_lance"), ExtResource("18_prince"), ExtResource("19_silver_general"), ExtResource("20_the_golem"), ExtResource("21_war_drummer"), ExtResource("22_warlord"), ExtResource("23_bear"), ExtResource("24_blackbird"), ExtResource("25_cat"), ExtResource("26_crocodile"), ExtResource("27_dog"), ExtResource("28_dragon"), ExtResource("29_dragonhorse"), ExtResource("30_duck"), ExtResource("31_elephant"), ExtResource("32_fox"), ExtResource("33_goat"), ExtResource("34_heron"), ExtResource("35_horse"), ExtResource("36_rhinoceros"), ExtResource("37_turtle")])
-possible_stamp_prints = Array[ExtResource("7_vt7bh")]([ExtResource("foil_archer"), ExtResource("foil_assassin"), ExtResource("foil_berserk"), ExtResource("foil_bishop"), ExtResource("foil_duke"), ExtResource("foil_gold_general"), ExtResource("foil_knight"), ExtResource("foil_lance"), ExtResource("foil_prince"), ExtResource("foil_silver_general"), ExtResource("foil_the_golem"), ExtResource("foil_war_drummer"), ExtResource("foil_warlord")])
+possible_stamp_prints = Array[ExtResource("7_vt7bh")]([ExtResource("foil_archer"), ExtResource("foil_assassin"), ExtResource("foil_berserk"), ExtResource("foil_bishop"), ExtResource("foil_duke"), ExtResource("foil_gold_general"), ExtResource("foil_knight"), ExtResource("foil_lance"), ExtResource("foil_prince"), ExtResource("foil_silver_general"), ExtResource("foil_the_golem"), ExtResource("foil_war_drummer"), ExtResource("foil_warlord"), ExtResource("foil_bear"), ExtResource("foil_blackbird"), ExtResource("foil_cat"), ExtResource("foil_crocodile"), ExtResource("foil_dog"), ExtResource("foil_dragon"), ExtResource("foil_dragonhorse"), ExtResource("foil_duck"), ExtResource("foil_elephant"), ExtResource("foil_fox"), ExtResource("foil_goat"), ExtResource("foil_heron"), ExtResource("foil_horse"), ExtResource("foil_rhinoceros"), ExtResource("foil_turtle")])
 include_all_standard_prints = false
 price = 150

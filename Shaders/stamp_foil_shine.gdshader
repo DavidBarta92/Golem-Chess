@@ -38,10 +38,25 @@ float foil_print_area(vec2 uv) {
 	return area;
 }
 
+// The art's window, where the glitter lines may shine: the art layer cuts the art, and
+// so the lines drawn on it, to its window.
+float foil_art_window(vec2 uv) {
+	if (!has_art_area) {
+		return 1.0;
+	}
+	return smoothstep(0.0, max(edge_softness, 0.0001), foil_mask_value(texture(art_area_texture, uv)));
+}
+
 void fragment() {
 	float surface = foil_print_area(UV);
 	vec3 band = foil_band_color(UV);
 	vec3 light = band * foil_shine_strength + mix(vec3(1.0), band, 0.35) * foil_sparkle(UV);
+	if (foil_has_mask || foil_square_glitter > 0.0) {
+		float window = foil_art_window(UV);
+		light += foil_line_light(UV) * window;
+		// The square's glitter stays on its colour, round the art's window.
+		light += foil_square_light(UV) * (has_art_area ? 1.0 - window : 1.0);
+	}
 	// Added light times alpha: outside the stamp nothing is added, not even alpha.
 	COLOR = vec4(light, surface * COLOR.a);
 }

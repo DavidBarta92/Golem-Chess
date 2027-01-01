@@ -61,11 +61,16 @@ const LAST_MOVE_ARROW_WIDTH: float = 3.0
 const LAST_MOVE_ARROW_ENDPOINT_INSET: float = 6.0
 const LAST_MOVE_ARROW_HEAD_LENGTH: float = 9.0
 const LAST_MOVE_ARROW_HEAD_HALF_WIDTH: float = 6.0
+## The squares of a move shown again, under the arrow (show_told_move).
+const TOLD_SQUARE_COLOR: Color = Color(1.0, 0.85, 0.35, 0.35)
 
 var geometry
 var visuals
 var dots_node: Node
 var board_markers_node: Node2D
+## The last move's arrow, and what show_told_move() put on the board.
+var _last_move_arrow: Node2D
+var _told_move_node: Node2D
 var texture_holder_scene: PackedScene
 var cell_width: float = 36.0
 var board_size: int = 9
@@ -275,22 +280,51 @@ func add_last_move_arrow_marker() -> void:
 	if !get_piece_objects().has(to_pos):
 		return
 
-	add_board_arrow(from_pos, to_pos, LAST_MOVE_ARROW_COLOR, LAST_MOVE_ARROW_WIDTH)
+	_last_move_arrow = add_board_arrow(board_markers_node, from_pos, to_pos)
+	if _last_move_arrow != null:
+		_last_move_arrow.visible = _told_move_node == null
+
+## An earlier move pointed out on the board: its squares, and an arrow from the
+## first to the second when `is_way`. The last move's arrow makes room for it.
+func show_told_move(squares: Array[Vector2], is_way: bool) -> void:
+	hide_told_move()
+	if visuals == null or board_markers_node == null or !is_instance_valid(board_markers_node):
+		return
+	# Not among the markers, which every new state clears away.
+	_told_move_node = Node2D.new()
+	_told_move_node.name = "ToldMove"
+	_told_move_node.z_index = board_markers_node.z_index
+	board_markers_node.add_sibling(_told_move_node)
+	for square: Vector2 in squares:
+		visuals.create_square_fill(_told_move_node, square, TOLD_SQUARE_COLOR)
+	if is_way and squares.size() > 1:
+		add_board_arrow(_told_move_node, squares[0], squares[1])
+	if is_instance_valid(_last_move_arrow):
+		_last_move_arrow.visible = false
+
+func hide_told_move() -> void:
+	if _told_move_node == null:
+		return
+	if is_instance_valid(_told_move_node):
+		_told_move_node.queue_free()
+	_told_move_node = null
+	if is_instance_valid(_last_move_arrow):
+		_last_move_arrow.visible = true
 
 func add_board_square_fill(board_pos: Vector2, marker_color: Color):
 	if visuals == null:
 		return null
 	return visuals.create_square_fill(board_markers_node, board_pos, marker_color)
 
-func add_board_arrow(from_pos: Vector2, to_pos: Vector2, arrow_color: Color, line_width: float):
+func add_board_arrow(parent: Node2D, from_pos: Vector2, to_pos: Vector2) -> Polygon2D:
 	if visuals == null:
 		return null
 	return visuals.add_arrow(
-		board_markers_node,
+		parent,
 		from_pos,
 		to_pos,
-		arrow_color,
-		line_width,
+		LAST_MOVE_ARROW_COLOR,
+		LAST_MOVE_ARROW_WIDTH,
 		LAST_MOVE_ARROW_ENDPOINT_INSET,
 		LAST_MOVE_ARROW_HEAD_LENGTH,
 		LAST_MOVE_ARROW_HEAD_HALF_WIDTH,

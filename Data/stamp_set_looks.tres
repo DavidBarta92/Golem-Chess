@@ -2,12 +2,16 @@
 
 [ext_resource type="Script" uid="uid://dqj47fcj0u41d" path="res://Scripts/StampSetLooks.gd" id="1_script"]
 [ext_resource type="FontVariation" path="res://Fonts/NotoSerif-CondensedSemiBold.tres" id="2_structures_name"]
+[ext_resource type="FontVariation" path="res://Fonts/LondrinaSolid-Spaced.tres" id="3_animals_name"]
 
 [resource]
 script = ExtResource("1_script")
 name_fonts = Dictionary[String, Font]({
+"Animals": ExtResource("3_animals_name"),
 "Structures": ExtResource("2_structures_name")
 })
 name_font_sizes = Dictionary[String, int]({
+"Animals": 18,
 "Structures": 17
 })
+uppercase_name_sets = Array[String](["Animals"])

@@ -21,8 +21,9 @@
   them after a back view changes, and where to tune it.
 - [Docs/Style/FOIL.md](Docs/Style/FOIL.md) — foil prints: one foil style per
   set, the foil kept to the printed square, the Structures foil that takes its
-  pattern from each stamp's own art, the height maps, how the colours and the
-  shimmers follow the stamp's tilt there and back, and where to tune them.
+  pattern from each stamp's own art, the Animals glitter dust on lines and square,
+  the height maps, how the colours and the shimmers follow the stamp's tilt
+  there and back, and where to tune them.
 - [Docs/PackOpening/PACK_OPENING.md](Docs/PackOpening/PACK_OPENING.md) — opening a
   pack: the steps, rarity and its odds, where to tune it, the sounds.
 - [Docs/Cutting/CUTTING.md](Docs/Cutting/CUTTING.md) — mouse cuts against a line or
@@ -60,6 +61,11 @@
   matches: the player profile sent once and the state sent after every action,
   where new per-player or per-stamp data belongs, the RPC and version rules,
   and how to test with several instances.
+- [Docs/MatchRecord/MATCH_RECORD.md](Docs/MatchRecord/MATCH_RECORD.md) — the match
+  record: everything that happens in a match as one list and a file it can be
+  looked back from, what each player is told of it, the move strip behind the
+  top of the picture that shows it, what a new effect has to add to it, the tool
+  that prints and checks records, and how it differs from the CSV logs.
 - [Docs/SceneTransition/SCENE_TRANSITION.md](Docs/SceneTransition/SCENE_TRANSITION.md)
   — changing screens: the paper fade, waiting for the new screen to settle,
   warming the match and the Collection up at launch, and why scenes do not

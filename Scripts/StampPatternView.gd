@@ -103,6 +103,14 @@ func set_shimmer_space(origin: Vector2, visual_size: Vector2) -> void:
 	pattern_shimmer_material.set_shader_parameter("shimmer_size", visual_size)
 
 func _draw() -> void:
+	for marker: Dictionary in get_markers():
+		draw_texture_rect(marker["texture"], marker["rect"], false, marker["color"])
+
+## Everything this view shows, in the order it is drawn: {"texture", "rect",
+## "color"}, the rects in the view's own pixels. StampSigillum paints the same
+## into a picture.
+func get_markers() -> Array[Dictionary]:
+	var markers: Array[Dictionary] = []
 	var cell_size: float = minf(size.x, size.y) / float(GRID_SIZE)
 	var grid_size: float = cell_size * GRID_SIZE
 	var origin: Vector2 = (size - Vector2(grid_size, grid_size)) * 0.5
@@ -117,16 +125,17 @@ func _draw() -> void:
 
 			if row == 2 and col == 2:
 				if !has_marker:
-					_draw_marker_texture(center_texture, center, cell_size * GUIDE_MARKER_SIZE_RATIO, center_color)
+					_add_marker(markers, center_texture, center, cell_size * GUIDE_MARKER_SIZE_RATIO, center_color)
 			else:
 				if !has_marker:
-					_draw_marker_texture(guide_texture, center, cell_size * GUIDE_MARKER_SIZE_RATIO, guide_color)
+					_add_marker(markers, guide_texture, center, cell_size * GUIDE_MARKER_SIZE_RATIO, guide_color)
 
 			if movement_type != StampEffect.MOVEMENT_NONE:
-				_draw_movement_marker(center, cell_size, movement_type)
+				_add_movement_marker(markers, center, cell_size, movement_type)
 
 			if has_effect_marker:
-				_draw_effect_marker(center, cell_size)
+				_add_effect_marker(markers, center, cell_size)
+	return markers
 
 ## Whether the stamp's effect has squares of its own to mark. The other effects
 ## fill `effect_params` too, without meaning squares by it. The board marks a
@@ -166,36 +175,36 @@ func _get_pattern_value(pattern: Array, row: int, col: int) -> int:
 
 	return int(pattern_row[col])
 
-func _draw_movement_marker(center: Vector2, cell_size: float, movement_type: int) -> void:
+func _add_movement_marker(markers: Array[Dictionary], center: Vector2, cell_size: float, movement_type: int) -> void:
 	match movement_type:
 		StampEffect.MOVEMENT_MOVE_ONLY:
-			_draw_marker_texture(move_only_texture, center, cell_size * MARKER_SIZE_RATIO * move_only_size_scale, _get_marker_color(move_only_color))
+			_add_marker(markers, move_only_texture, center, cell_size * MARKER_SIZE_RATIO * move_only_size_scale, _get_marker_color(move_only_color))
 		StampEffect.MOVEMENT_CAPTURE_ONLY:
-			_draw_marker_texture(capture_only_texture, center, cell_size * MARKER_SIZE_RATIO * capture_only_size_scale, _get_marker_color(capture_only_color))
+			_add_marker(markers, capture_only_texture, center, cell_size * MARKER_SIZE_RATIO * capture_only_size_scale, _get_marker_color(capture_only_color))
 		_:
-			_draw_marker_texture(active_texture, center, cell_size * MARKER_SIZE_RATIO * active_size_scale, _get_marker_color(active_color))
+			_add_marker(markers, active_texture, center, cell_size * MARKER_SIZE_RATIO * active_size_scale, _get_marker_color(active_color))
 
-func _draw_effect_marker(center: Vector2, cell_size: float) -> void:
+func _add_effect_marker(markers: Array[Dictionary], center: Vector2, cell_size: float) -> void:
 	match effect_type:
 		StampEffect.TYPE_INVALID_SQUARES:
-			_draw_marker_texture(invalid_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(invalid_color))
+			_add_marker(markers, invalid_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(invalid_color))
 		StampEffect.TYPE_FROZEN_SQUARES:
-			_draw_marker_texture(frozen_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(frozen_color))
+			_add_marker(markers, frozen_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(frozen_color))
 		StampEffect.TYPE_MOVE_THRONE:
-			_draw_marker_texture(throne_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(base_color))
+			_add_marker(markers, throne_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(base_color))
 		StampEffect.TYPE_BOMB:
-			_draw_marker_texture(bomb_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(bomb_color))
+			_add_marker(markers, bomb_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(bomb_color))
 		StampEffect.TYPE_DECREASE_ENEMY_DURATIONS:
-			_draw_marker_texture(duration_down_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(duration_down_color))
+			_add_marker(markers, duration_down_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(duration_down_color))
 		_:
-			_draw_marker_texture(active_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(active_color))
+			_add_marker(markers, active_texture, center, cell_size * MARKER_SIZE_RATIO, _get_marker_color(active_color))
 
 func _get_marker_color(default_color: Color) -> Color:
 	return marker_color_override if marker_color_override.a > 0.0 else default_color
 
-func _draw_marker_texture(texture: Texture2D, center: Vector2, marker_size: float, marker_color: Color) -> void:
+func _add_marker(markers: Array[Dictionary], texture: Texture2D, center: Vector2, marker_size: float, marker_color: Color) -> void:
 	if texture == null or marker_size <= 0.0:
 		return
 
 	var rect: Rect2 = Rect2(center - Vector2.ONE * marker_size * 0.5, Vector2.ONE * marker_size)
-	draw_texture_rect(texture, rect, false, marker_color)
+	markers.append({"texture": texture, "rect": rect, "color": marker_color})

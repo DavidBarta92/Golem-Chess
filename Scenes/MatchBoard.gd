@@ -423,6 +423,9 @@ func get_crown_controller():
 func get_board_explainer():
 	return get_controller_registry().get_board_explainer()
 
+func get_match_log_controller():
+	return get_controller_registry().get_match_log_controller()
+
 func play_codex_page_turn_animation() -> void:
 	if codex_visual != null and is_instance_valid(codex_visual):
 		codex_visual.play_turn_page_animation()

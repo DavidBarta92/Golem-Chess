@@ -26,6 +26,14 @@ static func resolve_trigger(trigger: String, game_state: GameStateData, context:
 		effect_log_context = game_state.match_logger.create_effect_context(game_state, trigger, player_id, stamp, source_pos, context)
 
 	register_effect_activation(game_state, player_id, stamp.stamp_name, source_pos)
+	if game_state.match_record != null:
+		game_state.match_record.add("effect", {
+			"player": player_id,
+			"square": MatchRecord.square_name(source_pos),
+			"stamp": stamp.stamp_name,
+			"effect": stamp.effect_type,
+			"trigger": trigger,
+		})
 
 	var result: Dictionary = {}
 	match stamp.effect_type:
@@ -46,9 +54,13 @@ static func resolve_trigger(trigger: String, game_state: GameStateData, context:
 		StampEffect.TYPE_INVISIBLE_TO_ENEMY:
 			if source_piece != null:
 				source_piece.start_protection_window(BOARD_ZONE_EFFECT_TURNS)
+				if game_state.match_record != null:
+					record_golem_event(game_state, "hide", source_piece, source_pos, {"turns": BOARD_ZONE_EFFECT_TURNS})
 		StampEffect.TYPE_UNCAPTURABLE:
 			if source_piece != null:
 				result = {"shield_raised": source_piece.raise_shield()}
+				if game_state.match_record != null:
+					record_golem_event(game_state, "shield", source_piece, source_pos)
 		StampEffect.TYPE_INCREASE_OWN_DURATIONS:
 			result = resolve_duration_adjustment(game_state, player_id, stamp, source_piece, source_pos, board_size, player_id, 1)
 		StampEffect.TYPE_INCREASE_ENEMY_DURATIONS:
@@ -71,6 +83,31 @@ static func resolve_trigger(trigger: String, game_state: GameStateData, context:
 
 	return true
 
+## For the match's record, which there has to be: something that happened to
+## this golem, where it stands.
+static func record_golem_event(game_state: GameStateData, type: String, piece: Piece, piece_pos: Vector2, details: Dictionary = {}) -> void:
+	var data: Dictionary = {
+		"player": BoardConfig.get_player_id_for_color(piece.color),
+		"square": MatchRecord.square_name(piece_pos),
+	}
+	data.merge(details)
+	game_state.match_record.add(type, data)
+
+## For the match's record: a stamp an effect took out of one codex and put into
+## the other, the zones named as in register_stamp_transfer.
+static func record_stamp_transfer(game_state: GameStateData, how: String, stamp_name: String, from_player_id: int, source_zone: String, to_player_id: int, target_zone: String) -> void:
+	if game_state.match_record == null:
+		return
+	game_state.match_record.add("transfer", {
+		"how": how,
+		"stamp": stamp_name,
+		"print": game_state.last_removed_print_id,
+		"from": from_player_id,
+		"out_of": source_zone,
+		"to": to_player_id,
+		"into": target_zone,
+	})
+
 ## The golem at piece_pos has just been crowned: its stamp's crown_condition
 ## effect fires, if it has one.
 static func resolve_crown_trigger(game_state: GameStateData, player_id: int, piece_pos: Vector2, board_size: int = DEFAULT_BOARD_SIZE) -> bool:
@@ -91,9 +128,9 @@ static func resolve_crown_trigger(game_state: GameStateData, player_id: int, pie
 static func resolve_crown_point_change(game_state: GameStateData, target_player_id: int, delta: int) -> Dictionary:
 	var points_before: int = int(game_state.crown_points.get(target_player_id, 0))
 	if delta > 0:
-		game_state.gain_crown_point(target_player_id)
+		game_state.gain_crown_point(target_player_id, "effect")
 	else:
-		game_state.remove_crown_point(target_player_id)
+		game_state.remove_crown_point(target_player_id, "effect")
 	return {
 		"target_player_id": target_player_id,
 		"crown_points_before": points_before,
@@ -178,6 +215,7 @@ static func resolve_steal_stamp(game_state: GameStateData, player_id: int, stamp
 
 		var target_zone: String = give_stamp_to_player(game_state, player_id, stolen_stamp_name, max_hand_size)
 		register_stamp_transfer(game_state, source_player_id, player_id, stolen_stamp_name, source, target_zone)
+		record_stamp_transfer(game_state, "steal", stolen_stamp_name, source_player_id, source, player_id, target_zone)
 		stolen_stamps.append(stolen_stamp_name)
 		if game_state.match_logger != null:
 			game_state.match_logger.log_stamp_event(game_state, "steal_stamp", {
@@ -212,6 +250,13 @@ static func resolve_grant_stamp(game_state: GameStateData, player_id: int, stamp
 		if target_zone != "deleted":
 			granted_stamps.append(granted_stamp_name)
 		register_stamp_transfer(game_state, player_id, target_player_id, granted_stamp_name, source_zone, target_zone, source_pos)
+		if game_state.match_record != null:
+			game_state.match_record.add("transfer", {
+				"how": "grant",
+				"stamp": granted_stamp_name,
+				"to": target_player_id,
+				"into": target_zone,
+			})
 		if game_state.match_logger != null:
 			game_state.match_logger.log_stamp_event(game_state, "grant_stamp", {
 				"player_id": player_id,
@@ -255,6 +300,7 @@ static func resolve_give_stamp(game_state: GameStateData, player_id: int, stamp:
 		var target_zone: String = give_stamp_to_player(game_state, target_player_id, given_stamp_name, max_hand_size)
 		var animation_source_zone: String = "piece" if source_pos != Vector2(-1, -1) else "hand"
 		register_stamp_transfer(game_state, player_id, target_player_id, given_stamp_name, animation_source_zone, target_zone, source_pos)
+		record_stamp_transfer(game_state, "give", given_stamp_name, player_id, "hand", target_player_id, target_zone)
 		given_stamps.append(given_stamp_name)
 		if game_state.match_logger != null:
 			game_state.match_logger.log_stamp_event(game_state, "give_stamp", {
@@ -368,6 +414,12 @@ static func resolve_move_throne(game_state: GameStateData, player_id: int, stamp
 
 	var throne_before: Vector2 = get_throne_for_player(game_state, player_id)
 	game_state.player_thrones[player_id] = target_pos
+	if game_state.match_record != null and target_pos != throne_before:
+		game_state.match_record.add("throne", {
+			"player": player_id,
+			"from": MatchRecord.square_name(throne_before),
+			"to": MatchRecord.square_name(target_pos),
+		})
 	resolve_pending_respawns_for_all_players(game_state)
 	DebugLog.info("Throne moved: player=%d, new_throne=%s" % [player_id, target_pos])
 	return {
@@ -395,6 +447,8 @@ static func resolve_board_zone_effect(game_state: GameStateData, player_id: int,
 		"skip_next_tick": true,
 		"source_pos": [source_pos.x, source_pos.y],
 	})
+	if game_state.match_record != null:
+		game_state.match_record.add("zone", MatchRecord.describe_zone(game_state.board_effects.back()))
 	DebugLog.info("Board effect added: type=%s, squares=%d" % [stamp.effect_type, squares.size()])
 	return {
 		"target_player_id": target_player_id,
@@ -456,6 +510,17 @@ static func resolve_bomb(game_state: GameStateData, player_id: int, stamp: Stamp
 			enemy_pieces_affected += 1
 
 	register_bomb_effect(game_state, player_id, stamp.stamp_name, source_pos, get_effect_squares(stamp, source_pos, board_size, effect_color), positions_to_remove, shielded_positions)
+	if game_state.match_record != null:
+		game_state.match_record.add("blast", {
+			"player": player_id,
+			"stamp": stamp.stamp_name,
+			"square": MatchRecord.square_name(source_pos),
+			"squares": MatchRecord.square_names(get_effect_squares(stamp, source_pos, board_size, effect_color)),
+			"taken": MatchRecord.square_names(positions_to_remove),
+			"shielded": MatchRecord.square_names(shielded_positions),
+		})
+		for shielded_pos: Vector2 in shielded_positions:
+			record_golem_event(game_state, "shield_broken", game_state.get_piece(shielded_pos), shielded_pos)
 
 	for target_pos: Vector2 in positions_to_remove:
 		remove_piece_as_effect_capture(game_state, player_id, target_pos)
@@ -588,6 +653,8 @@ static func adjust_piece_duration(game_state: GameStateData, effect_owner_player
 	if piece.turns_remaining <= 0:
 		result["expired"] = true
 		expire_piece_stamp_due_to_duration_adjustment(game_state, effect_owner_player_id, piece_owner_player_id, piece_pos, piece, affected_stamp, board_size)
+	elif game_state.match_record != null:
+		record_golem_event(game_state, "steps", piece, piece_pos, {"from": before, "to": piece.turns_remaining, "by": "effect"})
 
 	return result
 
@@ -596,12 +663,22 @@ static func expire_piece_stamp_due_to_duration_adjustment(game_state: GameStateD
 		return
 
 	piece.detach_stamp()
+	if game_state.match_record != null:
+		record_golem_event(game_state, "expire", piece, piece_pos, MatchRecord.describe_expired(expired_stamp, "effect"))
 
 	if MoveRules.is_returner_stamp(expired_stamp):
 		return_stamp_to_owner_deck(game_state, piece_owner_player_id, expired_stamp.stamp_name, piece_pos, "expired_returner", expired_stamp)
 		return
 
 	register_stamp_expiration(game_state, piece_owner_player_id, expired_stamp.stamp_name, piece_pos)
+	if game_state.match_logger != null:
+		game_state.match_logger.log_stamp_event(game_state, "expire_stamp", {
+			"player_id": piece_owner_player_id,
+			"stamp": expired_stamp,
+			"piece": piece,
+			"piece_pos": piece_pos,
+			"reason": "duration_effect",
+		})
 	resolve_trigger(StampEffect.TRIGGER_ON_EXPIRE, game_state, {
 		"player_id": piece_owner_player_id,
 		"piece": piece,
@@ -638,6 +715,8 @@ static func remove_piece_as_effect_capture(game_state: GameStateData, effect_own
 	var target_player_id: int = BoardConfig.get_player_id_for_color(target_piece.color)
 	var target_stamp: Stamp = target_piece.affixed_stamp
 	var target_was_returner: bool = is_returner_piece(target_piece)
+	if game_state.match_record != null:
+		game_state.match_record.add("removed", {"golem": MatchRecord.describe_golem(target_pos, target_piece)})
 
 	# Off the board before its own on_captured effect fires: a bomb there must
 	# not find it again, so a chain of bombs ends.
@@ -665,7 +744,7 @@ static func respawn_captured_piece(game_state: GameStateData, captured_piece: Pi
 	# Captured or blown up alike: the crown goes back to its owner, whose meter
 	# starts again from 0 (GameStateData.gain_crown_point).
 	if captured_piece.has_crown:
-		game_state.crown_points[player_id] = 0
+		game_state.set_crown_points(player_id, 0, "crown_lost")
 	captured_piece.has_crown = false
 	if release_pending_respawn_piece(game_state, player_id):
 		return true
@@ -679,14 +758,20 @@ static func respawn_captured_piece(game_state: GameStateData, captured_piece: Pi
 	captured_piece.position = respawn_pos
 	captured_piece.set_respawn_cooldown(GameConfig.RESPAWN_COOLDOWN_OWN_TURNS)
 	game_state.set_piece(respawn_pos, captured_piece)
+	if game_state.match_record != null:
+		record_golem_event(game_state, "respawn", captured_piece, respawn_pos)
 	return true
 
+## Frees the player's golem that is locked after an earlier capture; the one
+## captured now is then out for good. False when none is locked.
 static func release_pending_respawn_piece(game_state: GameStateData, player_id: int) -> bool:
 	var player_color: int = get_color_for_player_id(player_id)
 	for position_value in game_state.pieces:
 		var piece: Piece = game_state.pieces[position_value] as Piece
 		if piece != null and piece.color == player_color and piece.is_respawn_locked():
 			piece.set_respawn_cooldown(0)
+			if game_state.match_record != null:
+				record_golem_event(game_state, "out", piece, Vector2(-1, -1), {"freed": MatchRecord.square_name(piece.position)})
 			return true
 
 	var pending_respawns: Array = get_pending_respawns_for_player(game_state, player_id)
@@ -694,6 +779,8 @@ static func release_pending_respawn_piece(game_state: GameStateData, player_id: 
 		var pending_piece: Piece = pending_piece_value as Piece
 		if pending_piece != null and pending_piece.color == player_color and pending_piece.is_respawn_locked():
 			pending_piece.set_respawn_cooldown(0)
+			if game_state.match_record != null:
+				record_golem_event(game_state, "out", pending_piece, Vector2(-1, -1))
 			return true
 	return false
 
@@ -720,6 +807,8 @@ static func queue_pending_respawn_piece(game_state: GameStateData, captured_piec
 	var pending_respawns: Array = get_pending_respawns_for_player(game_state, player_id)
 	pending_respawns.append(captured_piece)
 	game_state.pending_respawns[player_id] = pending_respawns
+	if game_state.match_record != null:
+		record_golem_event(game_state, "wait", captured_piece, Vector2(-1, -1), {"from": MatchRecord.square_name(source_pos)})
 	register_pending_respawn_queue(game_state, {
 		"player_id": player_id,
 		"piece_color": captured_piece.color,
@@ -756,6 +845,8 @@ static func resolve_pending_respawns_for_player(game_state: GameStateData, playe
 
 		piece.position = respawn_pos
 		game_state.set_piece(respawn_pos, piece)
+		if game_state.match_record != null:
+			record_golem_event(game_state, "respawn", piece, respawn_pos, {"waited": true, "free": !piece.is_respawn_locked()})
 		var arrival: Dictionary = {
 			"player_id": player_id,
 			"piece_color": piece.color,
@@ -800,6 +891,14 @@ static func return_stamp_to_owner_deck(game_state: GameStateData, owner_player_i
 		var stamp_index: int = int(stamp.get_meta("codex_stamp_index", -1)) if stamp != null else -1
 		var print_id: String = str(stamp.get_meta("print_id", "")) if stamp != null else ""
 		game_state.return_stamp_to_codex_page(owner_player_id, stamp_name, page_index, stamp_index, print_id)
+		if game_state.match_record != null:
+			game_state.match_record.add("return", {
+				"player": owner_player_id,
+				"square": MatchRecord.square_name(source_pos),
+				"stamp": stamp_name,
+				"print": print_id,
+				"by": reason,
+			})
 		register_stamp_transfer(game_state, owner_player_id, owner_player_id, stamp_name, "piece", "codex", source_pos)
 		if game_state.match_logger != null:
 			game_state.match_logger.log_stamp_event(game_state, "return_to_deck", {
@@ -844,6 +943,11 @@ static func tick_board_effects(game_state: GameStateData) -> void:
 		if turns_remaining > 0:
 			effect["turns_remaining"] = turns_remaining
 			remaining_effects.append(effect)
+		elif game_state.match_record != null:
+			game_state.match_record.add("zone_end", {
+				"effect": str(effect.get("effect_type", "")),
+				"squares": MatchRecord.square_names(effect.get("squares", [])),
+			})
 
 	game_state.board_effects = remaining_effects
 
@@ -855,7 +959,10 @@ static func tick_piece_protection_windows(game_state: GameStateData) -> void:
 	for position_value in game_state.pieces:
 		var piece: Piece = game_state.pieces[position_value] as Piece
 		if piece != null:
+			var was_protected: bool = game_state.match_record != null and piece.has_active_protection()
 			piece.tick_protection_window()
+			if was_protected and !piece.has_active_protection():
+				record_golem_event(game_state, "show", piece, position_value)
 
 static func is_square_invalid(board_effects: Array, pos: Vector2, player_id: int = -1) -> bool:
 	return has_square_effect(board_effects, StampEffect.TYPE_INVALID_SQUARES, pos, player_id)

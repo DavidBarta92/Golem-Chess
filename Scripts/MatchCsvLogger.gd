@@ -1,6 +1,11 @@
 extends RefCounted
 class_name MatchCsvLogger
 
+## The matches as tables, for the balance: one row per move, stamp, effect and
+## turn, all matches in the same few files. What a single match needs to be
+## looked back - the crown, the golems that come back, the shields, the clocks -
+## is in its record (MatchRecord), under the same match_id.
+##
 ## The columns still say "base" for the throne, and a win is "base_reached": the
 ## names from before the rename, so old and new logs read as one.
 const DEFAULT_LOG_DIR: String = "user://ai_match_logs"
@@ -69,6 +74,10 @@ var match_finished: bool = false
 var initial_decks: Dictionary = {}
 var starting_hands: Dictionary = {}
 var log_dir_override: String = ""
+## File name -> FileAccess, open until the match is over. With a virus scanner
+## watching, opening a file takes some 20 ms on Windows, and a single move
+## writes three rows or more.
+var open_files: Dictionary = {}
 
 func set_log_dir(log_dir: String) -> void:
 	log_dir_override = log_dir.strip_edges().replace("\\", "/")
@@ -97,6 +106,11 @@ func start_match(game_state: GameStateData) -> void:
 		1: duplicate_string_array(game_state.player_hands.get(1, [])),
 	}
 
+	# All of them now, not when the first move or effect needs one.
+	open_file("turn_events.csv", TURN_HEADERS)
+	open_file("stamp_events.csv", STAMP_HEADERS)
+	open_file("move_events.csv", MOVE_HEADERS)
+	open_file("effect_events.csv", EFFECT_HEADERS)
 	log_turn_snapshot(game_state, "match_start")
 	log_starting_stamps(game_state, 0)
 	log_starting_stamps(game_state, 1)
@@ -149,6 +163,7 @@ func log_match_end(game_state: GameStateData, win_condition: String) -> void:
 		row["game_version"] = GameConfig.get_game_version()
 	append_row(match_file_name, match_headers, row)
 	log_turn_snapshot(game_state, "match_end")
+	open_files.clear()
 	refresh_stamp_balance_report()
 
 func log_turn_snapshot(game_state: GameStateData, event_type: String) -> void:
@@ -275,10 +290,12 @@ func log_move_event(game_state: GameStateData, context: Dictionary, win_conditio
 	var to_pos: Vector2 = StampEffectResolver.as_vector2(context.get("to_pos", Vector2(-1, -1)), Vector2(-1, -1))
 	var stamp: Stamp = context.get("stamp", null) as Stamp
 	var captured_stamp: Stamp = context.get("captured_stamp", null) as Stamp
-	var moving_piece_after: Piece = game_state.get_piece(to_pos)
+	# A strike on a shield leaves the striker where it was.
+	var stayed: bool = win_condition_after == "shield_strike"
+	var moving_piece_after: Piece = game_state.get_piece(from_pos if stayed else to_pos)
 	var turns_after: int = moving_piece_after.turns_remaining if moving_piece_after != null else 0
 	var before_distance: int = int(context.get("distance_to_enemy_base_before", 0))
-	var after_distance: int = int(context.get("distance_to_enemy_base_after", 0))
+	var after_distance: int = before_distance if stayed else int(context.get("distance_to_enemy_base_after", 0))
 	var row: Dictionary = {
 		"session_id": session_id,
 		"match_id": match_id,
@@ -310,7 +327,7 @@ func log_move_event(game_state: GameStateData, context: Dictionary, win_conditio
 		"distance_to_enemy_base_before": before_distance,
 		"distance_to_enemy_base_after": after_distance,
 		"base_progress": before_distance - after_distance,
-		"did_enter_enemy_base": bool(context.get("did_enter_enemy_base", false)),
+		"did_enter_enemy_base": bool(context.get("did_enter_enemy_base", false)) and !stayed,
 		"win_condition_after": win_condition_after,
 		"valid_moves_from_before": context.get("valid_moves_from_before", []),
 		"hand_snapshot": context.get("hand_snapshot", []),
@@ -402,29 +419,33 @@ func log_starting_stamps(game_state: GameStateData, player_id: int) -> void:
 		})
 
 func append_row(file_name: String, headers: Array, row: Dictionary) -> void:
-	var path: String = get_log_file_path(file_name)
-	var needs_header: bool = !FileAccess.file_exists(path)
-	var file: FileAccess = null
-	if needs_header:
-		file = FileAccess.open(path, FileAccess.WRITE)
-	else:
-		file = FileAccess.open(path, FileAccess.READ_WRITE)
-
+	var file: FileAccess = open_file(file_name, headers)
 	if file == null:
-		push_warning("Could not open CSV log file: %s" % path)
 		return
-
-	if needs_header:
-		file.store_line(csv_line(headers))
-	else:
-		file.seek_end()
 
 	var values: Array = []
 	for header_value in headers:
 		var header: String = str(header_value)
 		values.append(row.get(header, ""))
+	# Another running copy of the game may have added rows since.
+	file.seek_end()
 	file.store_line(csv_line(values))
-	file.close()
+	file.flush()
+
+## The file to append to, with its header line if it is new.
+func open_file(file_name: String, headers: Array) -> FileAccess:
+	if open_files.has(file_name):
+		return open_files[file_name]
+	var path: String = get_log_file_path(file_name)
+	var needs_header: bool = !FileAccess.file_exists(path)
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE if needs_header else FileAccess.READ_WRITE)
+	if file == null:
+		push_warning("Could not open CSV log file: %s" % path)
+		return null
+	if needs_header:
+		file.store_line(csv_line(headers))
+	open_files[file_name] = file
+	return file
 
 func csv_line(values: Array) -> String:
 	var escaped_values: Array[String] = []

@@ -15,6 +15,7 @@ func apply_state_data(state_data: Dictionary) -> void:
 	# has waited for the animations.
 	if match_board == null or !match_board.is_inside_tree():
 		return
+	match_board.get_match_log_controller().take_news(state_data.get("match_news", {}))
 	var pieces_data: Dictionary = {}
 	for piece_value in state_data.get("pieces", []):
 		var piece_data: Dictionary = piece_value
@@ -59,7 +60,8 @@ func apply_state_data(state_data: Dictionary) -> void:
 		state_data.get("turn_action_state", {}),
 		state_data.get("player_clock_seconds", {}),
 		state_data.get("recent_effect_activations", []),
-		state_data.get("player_hand_prints", {})
+		state_data.get("player_hand_prints", {}),
+		match_board.get_match_log_controller().get_event_count()
 	)
 
 ## The players' names and portraits, as NetworkGameHost.broadcast_player_profiles
@@ -101,7 +103,8 @@ func update_from_server_state(
 	turn_action_state: Dictionary = {},
 	player_clock_seconds: Dictionary = {},
 	recent_effect_activations: Array = [],
-	player_hand_prints: Dictionary = {}
+	player_hand_prints: Dictionary = {},
+	logged_event_count: int = 0
 ) -> void:
 	await wait_for_active_state_visual_animations()
 	if match_board == null or !match_board.is_inside_tree():
@@ -253,6 +256,7 @@ func update_from_server_state(
 		"server_ending_color": server_ending_color,
 		"server_game_over": server_game_over,
 		"winner_player": winner_player,
+		"logged_event_count": logged_event_count,
 	}
 	if !bomb_warning_animations.is_empty():
 		match_board.get_server_state_visual_update_controller().defer_for_bomb_warning(bomb_warning_animations, visual_context)

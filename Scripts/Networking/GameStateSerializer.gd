@@ -14,6 +14,9 @@ class_name GameStateSerializer
 ## they get the page counts and which page is open, which the table shows
 ## anyway. A stamp's print (StampPrint) goes next to the stamp wherever the
 ## viewer may see the stamp: "" is its standard print.
+##
+## The news of the match's record come cut for each player already
+## (MatchRecordView).
 
 static func serialize_for_player(game_state: GameStateData, viewer_player_id: int) -> Dictionary:
 	var data = {
@@ -45,6 +48,7 @@ static func serialize_for_player(game_state: GameStateData, viewer_player_id: in
 		# a golem out of the viewer's sight still shows its crown (has_crown below).
 		"crown_points": game_state.crown_points.duplicate(),
 		"crown_points_required": game_state.crown_points_required,
+		"match_news": game_state.match_record.news.get(viewer_player_id, {}) if game_state.match_record != null else {},
 	}
 
 	for pos in game_state.pieces:

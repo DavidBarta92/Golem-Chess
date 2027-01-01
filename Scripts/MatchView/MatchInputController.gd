@@ -140,8 +140,9 @@ func handle_input(event: InputEvent) -> void:
 	var shown_pos: Vector2 = invalid_board_pos
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		# On the info beside the board, which is there to be read.
-		if match_board.get_stamp_hover_preview_controller().has_cursor():
+		# On the info beside the board, or the move strip's, which are there to
+		# be read.
+		if match_board.get_stamp_hover_preview_controller().has_cursor() or match_board.get_match_log_controller().has_cursor():
 			return
 		# Any click puts the pattern away; a right-click on another piece
 		# brings up that one's, and a left one goes on to do its own work.
@@ -293,7 +294,7 @@ func send_move_action(from_pos: Vector2, to_pos: Vector2) -> void:
 	})
 
 func is_mouse_out() -> bool:
-	return match_board.get_mouse_board_position() == invalid_board_pos
+	return match_board.get_match_log_controller().has_cursor() or match_board.get_mouse_board_position() == invalid_board_pos
 
 func update_hovered_piece() -> void:
 	if match_board.state or _pattern_pos != invalid_board_pos:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StampPrint" format=3]
+
+[ext_resource type="Script" uid="uid://jywk3em8fjkn" path="res://Scripts/StampPrint.gd" id="1_script"]
+[ext_resource type="Resource" path="res://FoilStyles/animals_glitter.tres" id="2_foil"]
+[ext_resource type="Texture2D" path="res://Assets/Stamps/Animals/bear_foil.png" id="3_mask"]
+
+[resource]
+script = ExtResource("1_script")
+print_id = "bear.foil"
+stamp_code = "bear"
+variant_id = "foil"
+variant_name = "Foil"
+foil_style = ExtResource("2_foil")
+foil_mask = ExtResource("3_mask")

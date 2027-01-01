@@ -502,6 +502,13 @@ portrait initial (44): sizes in `LabelSettings`, the face from `DisplayLabel`.
   Its display cut, Noto Serif Display, matches the sample better at large
   sizes, but at 16-19 px its hairlines vanish in the stamps' halftone (the W
   of "War" fell apart); the text cut keeps them.
+  Animals has Londrina Solid (OFL, `Fonts/LondrinaSolid-OFL.txt`), size 18,
+  1 px apart (`Fonts/LondrinaSolid-Spaced.tres`), in capitals
+  (`uppercase_name_sets`), after the user's samples: the hand-cut block
+  capitals of linocut-style bird stamps. The font has no ő or ű; the names are
+  English, and a missing letter falls back to a system font. Close seconds:
+  Ranchers (heavier, nearer the big "ÍSLAND" sample) and Freckle Face (more
+  of a cartoon).
   The duration has a raised mark after it, like the currency after a stamp's
   price: an hourglass, for the turns the stamp lasts. It is the text of
   `DurationLabel/UnitLabel` (22), ⧗ (U+29D7), the same in every language, as

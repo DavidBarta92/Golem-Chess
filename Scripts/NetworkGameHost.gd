@@ -29,7 +29,8 @@ func should_use_codex_bridge() -> bool:
 	return OS.is_debug_build() and GameConfig.is_singleplayer and !is_local_scripted_match()
 
 ## A board played with no network and no opponent of its own - the tutorial, a
-## puzzle (LocalMatchLink). It keeps no match log and no Codex bridge.
+## puzzle (LocalMatchLink). It keeps no match log, no match record and no Codex
+## bridge.
 func is_local_scripted_match() -> bool:
 	return multiplayer_node != null and multiplayer_node.has_method("is_local_scripted_match") and bool(multiplayer_node.is_local_scripted_match())
 
@@ -60,6 +61,7 @@ func initialize_game(board_data: Array):
 	game_state.player_clock_seconds = {0: CHESS_CLOCK_SECONDS, 1: CHESS_CLOCK_SECONDS}
 	game_state.begin_crown_points(GameConfig.crown_points_required, GameConfig.crown_second_player_head_start)
 	setup_match_logging()
+	start_match_record()
 
 	DebugLog.info("NetworkGameHost: game state initialized")
 
@@ -206,6 +208,7 @@ func process(delta: float) -> void:
 	broadcast_full_state()
 
 func detach_multiplayer_node() -> void:
+	close_match_record()
 	multiplayer_node = null
 
 func create_starting_deck_for_player_id(player_id: int) -> Array[String]:
@@ -235,6 +238,38 @@ func setup_match_logging() -> void:
 		game_state.match_logger.set_log_dir(GameConfig.get_dedicated_server_log_dir())
 		DebugLog.info("Dedicated match CSV logs: %s" % GameConfig.get_dedicated_server_log_dir())
 	game_state.match_logger.start_match(game_state)
+
+## Starts the match's record (MatchRecord): every match played through the
+## Multiplayer scene has one, the networked ones too. It shares the id of the
+## CSV logs, where those are kept as well.
+func start_match_record() -> void:
+	if multiplayer_node == null or is_local_scripted_match():
+		return
+	var profiles: Dictionary = multiplayer_node.get_public_player_profiles() if multiplayer_node.has_method("get_public_player_profiles") else {}
+	var player_names: Array[String] = []
+	for player_id in [0, 1]:
+		player_names.append(str(profiles.get(player_id, {}).get("name", "")))
+	var record := MatchRecord.new()
+	record.begin(game_state, game_state.match_logger.match_id if game_state.match_logger != null else "", player_names)
+	game_state.match_record = record
+
+func record_event(type: String, data: Dictionary) -> void:
+	if game_state.match_record != null:
+		game_state.match_record.add(type, data)
+
+## The match is being left. With no result yet, the record says so and ends
+## here, whatever an AI still at its turn goes on to do. No state goes out any
+## more, so the board here is told on its own: it may have a file to finish.
+func close_match_record() -> void:
+	if game_state == null or game_state.match_record == null:
+		return
+	if !game_state.game_over:
+		game_state.match_record.add(MatchRecord.LEFT)
+		game_state.match_record.close_action(game_state)
+		var match_board = get_match_board()
+		if match_board != null and !GameConfig.is_dedicated_server:
+			match_board.get_match_log_controller().take_news(game_state.match_record.news.get(get_viewer_player_id_for_peer(1), {}))
+	game_state.match_record = null
 
 func should_log_match() -> bool:
 	if is_local_scripted_match():
@@ -316,6 +351,14 @@ func handle_affix_stamp(action: Dictionary):
 		stamp.set_meta("codex_page_index", int(consumed_stamp.get("page_index", game_state.get_current_page_index(player_id))))
 		stamp.set_meta("codex_stamp_index", int(consumed_stamp.get("stamp_index", hand_index)))
 		stamp.set_meta("print_id", str(consumed_stamp.get("print_id", "")))
+		record_event("affix", {
+			"player": player_id,
+			"square": MatchRecord.square_name(piece_pos),
+			"stamp": stamp_name,
+			"print": str(consumed_stamp.get("print_id", "")),
+			"steps": stamp.duration,
+			"covers": piece_stamp_before,
+		})
 		StampEffectResolver.cover_piece_stamp(game_state, player_id, piece, piece_pos)
 		piece.affix_stamp(stamp, true)
 		game_state.affixed_stamp_this_turn[player_id] = true
@@ -342,7 +385,7 @@ func handle_affix_stamp(action: Dictionary):
 		DebugLog.info("Stamp affixed successfully")
 		if is_first_turn_for_player(player_id) and int(game_state.affixed_stamp_count_this_turn.get(player_id, 0)) >= DeckManager.HAND_SIZE:
 			DebugLog.info("Three first-turn stamps affixed. Ending turn for player: %d" % player_id)
-			end_current_turn()
+			end_current_turn("third_stamp")
 			return
 		broadcast_full_state()
 
@@ -418,6 +461,7 @@ func handle_move_piece(action: Dictionary):
 	var captured_piece_owner_player_id: int = BoardConfig.get_player_id_for_color(captured_piece.color) if captured_piece != null else -1
 	var move_log_context: Dictionary = create_move_log_context(player_id, from_pos, to_pos, piece, captured_piece)
 	var moving_piece_visible_to_enemy: bool = !StampEffectResolver.piece_has_affixed_effect(piece, StampEffect.TYPE_INVISIBLE_TO_ENEMY)
+	record_move(player_id, piece, from_pos, to_pos, !moving_piece_visible_to_enemy, {"captured": MatchRecord.describe_golem(to_pos, captured_piece)})
 
 	if captured_piece != null:
 		DebugLog.info("Piece captured at: %s" % to_pos)
@@ -454,7 +498,7 @@ func handle_move_piece(action: Dictionary):
 			log_move_result(move_log_context, "capturing_piece_removed")
 			game_state.moved_piece_this_turn[player_id] = true
 			log_turn_snapshot("after_move")
-			end_current_turn()
+			end_current_turn("move")
 			return
 
 	if captured_piece != null && piece.affixed_stamp != null:
@@ -480,8 +524,9 @@ func handle_move_piece(action: Dictionary):
 	var player_color: int = StampEffectResolver.get_color_for_player_id(player_id)
 	if piece.has_crown && piece.color == player_color && to_pos == opponent_throne:
 		DebugLog.info("Opponent throne reached by the crowned golem. Player %d wins." % player_id)
+		# The move before the end it brings, which closes the match's log.
+		log_move_result(move_log_context, "base_reached")
 		finish_game(player_id, "base_reached")
-		log_move_result(move_log_context, game_state.win_condition)
 		broadcast_full_state()
 		return
 
@@ -511,7 +556,24 @@ func handle_move_piece(action: Dictionary):
 	log_turn_snapshot("after_move")
 
 	DebugLog.info("Move complete. Ending turn for player: %s" % game_state.current_turn_player)
-	end_current_turn()
+	end_current_turn("move")
+
+## The move for the match's record. `target` says what it hit: {"captured":
+## golem}, or {"struck": golem} when that golem's shield took the blow and the
+## one who moved stays where it was.
+func record_move(player_id: int, piece: Piece, from_pos: Vector2, to_pos: Vector2, hidden_from_enemy: bool, target: Dictionary) -> void:
+	var data: Dictionary = {
+		"player": player_id,
+		"from": MatchRecord.square_name(from_pos),
+		"to": MatchRecord.square_name(to_pos),
+		"stamp": piece.affixed_stamp.stamp_name,
+		"print": str(piece.affixed_stamp.get_meta("print_id", "")),
+		"crown": piece.has_crown,
+		"shared": piece.color != StampEffectResolver.get_color_for_player_id(player_id),
+		"hidden": hidden_from_enemy,
+	}
+	data.merge(target)
+	record_event("move", data)
 
 ## A strike on a shielded golem: the shield breaks and the striker stays on its
 ## own square. It is the turn's move all the same - the stamp gives a step for
@@ -521,7 +583,9 @@ func handle_shield_strike(player_id: int, piece: Piece, from_pos: Vector2, to_po
 	var target: Piece = game_state.get_piece(to_pos)
 	var move_log_context: Dictionary = create_move_log_context(player_id, from_pos, to_pos, piece, null)
 	var striker_visible_to_enemy: bool = !StampEffectResolver.piece_has_affixed_effect(piece, StampEffect.TYPE_INVISIBLE_TO_ENEMY)
+	record_move(player_id, piece, from_pos, to_pos, !striker_visible_to_enemy, {"struck": MatchRecord.describe_golem(to_pos, target)})
 	target.break_shield()
+	record_golem_event("shield_broken", target, to_pos)
 	record_last_move(player_id, from_pos, to_pos, striker_visible_to_enemy, null)
 	game_state.last_move["shield_strike"] = true
 	DebugLog.info("Shield broken at %s by the golem on %s." % [to_pos, from_pos])
@@ -532,10 +596,14 @@ func handle_shield_strike(player_id: int, piece: Piece, from_pos: Vector2, to_po
 		broadcast_full_state()
 		return
 
-	log_move_result(move_log_context, "")
+	log_move_result(move_log_context, "shield_strike")
 	game_state.moved_piece_this_turn[player_id] = true
 	log_turn_snapshot("after_move")
-	end_current_turn()
+	end_current_turn("move")
+
+func record_golem_event(type: String, piece: Piece, piece_pos: Vector2, details: Dictionary = {}) -> void:
+	if game_state.match_record != null:
+		StampEffectResolver.record_golem_event(game_state, type, piece, piece_pos, details)
 
 func handle_end_turn(action: Dictionary):
 	var player_id: int = int(action.player_id)
@@ -544,7 +612,7 @@ func handle_end_turn(action: Dictionary):
 	if !can_end_turn_by_button(player_id):
 		push_warning("End turn rejected for player %d: a move is required unless the first-turn or frozen-piece exception applies." % player_id)
 		return
-	end_current_turn()
+	end_current_turn("button")
 
 ## Last resort for an AI that has tried turning the page, affixing and moving
 ## and still cannot close its turn by the rules. Without it the AI sits on the
@@ -553,7 +621,7 @@ func force_end_turn_for_ai(player_id: int) -> bool:
 	if game_state.game_over or game_state.current_turn_player != player_id:
 		return false
 	push_warning("AI player %d found no legal way to finish its turn; ending it." % player_id)
-	end_current_turn()
+	end_current_turn("forced")
 	return true
 
 ## A scripted player's turn handed back with nothing done - which the rules
@@ -561,10 +629,11 @@ func force_end_turn_for_ai(player_id: int) -> bool:
 func pass_turn(player_id: int) -> bool:
 	if game_state.game_over or game_state.current_turn_player != player_id or !scripted_player_ids.has(player_id):
 		return false
-	end_current_turn()
+	end_current_turn("passed")
 	return true
 
-func end_current_turn():
+## `ended_by` is what closed the turn, for the match's record.
+func end_current_turn(ended_by: String):
 	if game_state.game_over:
 		return
 
@@ -575,12 +644,14 @@ func end_current_turn():
 	# Before the turn's point, so a set broken this turn starts again from 0 the
 	# way a captured crown's meter does.
 	game_state.refresh_se_tenant_crown_points()
+	record_event(MatchRecord.TURN, {"player": 1 - ending_player_id, "ended_by": ended_by})
 	game_state.switch_turn()
 	advance_logged_turn()
 	StampEffectResolver.tick_board_effects(game_state)
 	StampEffectResolver.tick_piece_protection_windows(game_state)
-	finish_if_player_has_no_valid_turn(game_state.current_turn_player)
+	# The turn before the end it may bring, which closes the match's log.
 	log_turn_snapshot("turn_end")
+	finish_if_player_has_no_valid_turn(game_state.current_turn_player)
 	DebugLog.info("Turn ended. Next player: %s" % game_state.current_turn_player)
 	broadcast_full_state()
 
@@ -600,9 +671,13 @@ func consume_moved_piece_duration(player_id: int, piece: Piece, piece_pos: Vecto
 	if piece == null or piece.affixed_stamp == null:
 		return
 
+	var steps_before: int = piece.turns_remaining
 	var expired_stamp: Stamp = piece.use_turn()
 	if expired_stamp == null:
+		if piece.turns_remaining != steps_before:
+			record_golem_event("steps", piece, piece_pos, {"from": steps_before, "to": piece.turns_remaining, "by": "move"})
 		return
+	record_golem_event("expire", piece, piece_pos, MatchRecord.describe_expired(expired_stamp, "move"))
 
 	if MoveRules.is_returner_stamp(expired_stamp):
 		handle_expired_returner_stamp(player_id, expired_stamp, piece_pos)
@@ -662,6 +737,7 @@ func finish_game(winner_player: int, win_condition: String = "unknown"):
 	game_state.game_over = true
 	game_state.winner_player = winner_player
 	game_state.win_condition = win_condition
+	record_event(MatchRecord.END, {"winner": winner_player, "reason": win_condition})
 	if game_state.match_logger != null:
 		game_state.match_logger.log_match_end(game_state, win_condition)
 
@@ -736,6 +812,9 @@ func is_valid_move(_piece: Piece, from_pos: Vector2, to_pos: Vector2, player_id:
 func broadcast_full_state():
 	DebugLog.info("Broadcasting full state")
 	state_revision += 1
+	# Every action ends in a broadcast.
+	if game_state.match_record != null:
+		game_state.match_record.close_action(game_state)
 	if multiplayer_node == null or !is_instance_valid(multiplayer_node):
 		DebugLog.info("State broadcast skipped: multiplayer node is no longer available")
 		return
@@ -764,6 +843,8 @@ func broadcast_full_state():
 	game_state.recent_effect_activations.clear()
 	game_state.recent_pending_respawn_queues.clear()
 	game_state.recent_pending_respawn_arrivals.clear()
+	if game_state.match_record != null:
+		game_state.match_record.news.clear()
 	DebugLog.info("State broadcast complete")
 
 ## Sends one remote peer the state as that peer's player sees it. Outside a
@@ -856,6 +937,13 @@ func return_stamp_to_player_deck(player_id: int, stamp: Stamp, reason: String, p
 	# The print goes back with it, as in StampEffectResolver.return_stamp_to_owner_deck.
 	var print_id: String = str(stamp.get_meta("print_id", ""))
 	game_state.return_stamp_to_codex_page(player_id, stamp.stamp_name, page_index, stamp_index, print_id)
+	record_event("return", {
+		"player": player_id,
+		"square": MatchRecord.square_name(piece_pos),
+		"stamp": stamp.stamp_name,
+		"print": print_id,
+		"by": reason,
+	})
 	StampEffectResolver.register_stamp_transfer(game_state, player_id, player_id, stamp.stamp_name, "piece", "codex", piece_pos)
 	log_stamp_returned_to_deck(player_id, stamp, piece_pos, reason)
 

@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://ittara214bp0" path="res://Assets/4b.png" id="1_6j4oi"]
 [ext_resource type="Resource" uid="uid://1fis6807ij4u" path="res://PieceVisualSets/Courtyard/assassin.tres" id="2_4r2et"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="3_7l2ky"]
-[ext_resource type="Texture2D" uid="uid://bhxllcso6b8be" path="res://Assets/numare_image.svg" id="4_hcif3"]
+[ext_resource type="Texture2D" uid="uid://du17yl5cwjili" path="res://Assets/Stamps/Animals/bear.png" id="4_6j4oi"]
 [ext_resource type="Texture2D" uid="uid://dhox745pjuy07" path="res://Assets/4w.png" id="5_6i8tx"]
 
 [resource]
@@ -13,12 +13,15 @@ stamp_code = "bear"
 Set = "Animals"
 duration = 2
 estimated_value = 15.09
-stamp_art = ExtResource("4_hcif3")
+stamp_art = ExtResource("4_6j4oi")
 piece_visuals = ExtResource("2_4r2et")
 white_piece_texture = ExtResource("5_6i8tx")
 black_piece_texture = ExtResource("1_6j4oi")
 description = "No special effect."
 effect_trigger = "on_capture"
-square_color_a = Color(0.2784314, 0.17254902, 0.14117648, 1)
-square_color_b = Color(0.2784314, 0.17254902, 0.14117648, 1)
-movement_pattern = Array[Array]([[1, 0, 0, 0, 1], [0, 0, 1, 0, 0], [0, 0, 0, 0, 0], [0, 0, 2, 0, 0], [2, 0, 0, 0, 2]])
+square_color_a = Color(0.91764706, 0.59607846, 0.29803923, 1)
+square_color_b = Color(0.91764706, 0.59607846, 0.29803923, 1)
+name_color = Color(0.18039216, 0.105882354, 0.11372549, 1)
+duration_color = Color(0.18039216, 0.105882354, 0.11372549, 1)
+marker_color = Color(0.18039216, 0.105882354, 0.11372549, 1)
+movement_pattern = Array[Array]([[0, 1, 0, 1, 0], [0, 0, 1, 0, 0], [0, 0, 0, 0, 0], [0, 0, 2, 0, 0], [2, 0, 0, 0, 2]])

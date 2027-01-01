@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://ittara214bp0" path="res://Assets/4b.png" id="1_5j8l4"]
 [ext_resource type="Resource" uid="uid://1fis6807ij4u" path="res://PieceVisualSets/Courtyard/assassin.tres" id="2_ygro5"]
 [ext_resource type="Script" uid="uid://ceu346mj3mqc5" path="res://Scripts/Stamp.gd" id="3_o5fku"]
-[ext_resource type="Texture2D" uid="uid://bhxllcso6b8be" path="res://Assets/numare_image.svg" id="4_u2rqg"]
+[ext_resource type="Texture2D" uid="uid://dn1m6sk7nkpnb" path="res://Assets/Stamps/Animals/fox.png" id="4_dclyr"]
 [ext_resource type="Texture2D" uid="uid://dhox745pjuy07" path="res://Assets/4w.png" id="5_ntdud"]
 
 [resource]
@@ -13,13 +13,18 @@ stamp_code = "fox"
 Set = "Animals"
 duration = 2
 estimated_value = 20.88
-stamp_art = ExtResource("4_u2rqg")
+stamp_art = ExtResource("4_dclyr")
 piece_visuals = ExtResource("2_ygro5")
 white_piece_texture = ExtResource("5_ntdud")
 black_piece_texture = ExtResource("1_5j8l4")
 description = "No special effect."
 effect_type = "invisible_to_enemy"
 effect_trigger = "on_move"
-square_color_a = Color(0.91764706, 0.59607846, 0.29803923, 1)
-square_color_b = Color(0.91764706, 0.59607846, 0.29803923, 1)
+square_color_a = Color(0.11372549, 0.1764706, 0.42352942, 1)
+square_color_b = Color(0.12156863, 0.18039216, 0.43529412, 1)
+name_color = Color(1, 1, 1, 1)
+duration_color = Color(1, 1, 1, 1)
+duration_outline_color = Color(0.12156863, 0.18039216, 0.43529412, 1)
+duration_outline_size = 5
+marker_color = Color(1, 1, 1, 1)
 movement_pattern = Array[Array]([[0, 1, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 1, 0, 1, 0]])
